@@ -39,6 +39,16 @@ A calm, ambient representation of Claude's state that you can leave open on a se
 
 It is not decoration. **It is a status channel**, and the visual scene is one way to render it.
 
+## What it looks like
+
+Ambient mode (full screen, `A` key). Each frame comes from the plugin's real pipeline — hook relay → local bridge → page — fed with a scripted sequence of hook events.
+
+| | |
+|---|---|
+| ![Thinking](img/ambient-thinking.jpg) **Thinking** — rings breathe while Claude reasons | ![Using tools](img/ambient-tools.jpg) **Using tools** — each bubble is the actual call |
+| ![Subagents](img/ambient-subagents.jpg) **Subagents** — each one orbits the main scene | ![Needs you](img/ambient-attention.jpg) **Needs you** — amber, with the permission message |
+| ![Done](img/ambient-done.jpg) **Done** — a single settling pulse | ![Compacting](img/ambient-compacting.jpg) **Compacting** — collapses into a core; the ring shows 85 % context in amber |
+
 ## What the prototype proves
 
 Deus Ex Machina works end to end today with nothing but documented extension points:
