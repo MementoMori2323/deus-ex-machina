@@ -4,10 +4,15 @@
   "description": "A live visual environment that reacts to what Claude Code is actually doing.",
   "license": "MIT",
   "private": true,
-  "bin": { "deus-ex-machina": "bridge/server.js" },
+  "bin": {
+    "deus-ex-machina": "bridge/server.js"
+  },
   "scripts": {
     "start": "node bridge/server.js",
+    "open": "node scripts/open.js",
     "test": "node --test test/*.test.js"
   },
-  "engines": { "node": ">=18" }
+  "engines": {
+    "node": ">=18"
+  }
 }

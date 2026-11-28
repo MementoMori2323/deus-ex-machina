@@ -25,7 +25,7 @@ Requires Node 18+ and Claude Code.
 
 Or, from a local clone: `claude --plugin-dir /path/to/deus-ex-machina`.
 
-Then open **http://127.0.0.1:7777** and use Claude Code as usual. The bridge starts on its own with the first hook event; you can also run it yourself with `npm start`.
+Then type **`/deus`** in Claude Code: it starts the bridge if needed and opens the live view in your browser (**http://127.0.0.1:7777**). Use Claude Code as usual. The bridge also starts on its own with the first hook event; `npm start` runs it in the foreground with an event log.
 
 **Without the plugin system** — add the hooks to `~/.claude/settings.json` (replace the path):
 
@@ -77,6 +77,7 @@ Then open **http://127.0.0.1:7777** and use Claude Code as usual. The bridge sta
 ```bash
 npm test      # bridge + hook tests (node:test, zero dependencies)
 npm start     # run the bridge in the foreground with a log of every event
+npm run open  # same as /deus: start the bridge if needed and open the page
 ```
 
 Keyboard on the page: `1`–`6` force a state · `Space` demo cycle · `A` ambient (full screen).
@@ -88,7 +89,7 @@ Keyboard on the page: `1`–`6` force a state · `Space` demo cycle · `A` ambie
 **Deus Ex Machina** convierte los hooks de Claude Code en una escena viva: piensa (anillos que respiran), usa herramientas (líneas de energía y burbujas con la llamada real), lanza subagentes (mini-escenas orbitando), pide permiso (todo se tensa en ámbar), compacta (todo colapsa a un núcleo) y termina (un pulso de cierre). El anillo exterior es el uso real de contexto.
 
 1. Instala el plugin: `/plugin marketplace add MementoMori2323/deus-ex-machina` y `/plugin install deus-ex-machina@deus-ex-machina`.
-2. Abre **http://127.0.0.1:7777**.
+2. Escribe **`/deus`** en Claude Code: abre la escena en tu navegador (http://127.0.0.1:7777).
 3. Trabaja con Claude Code. La insignia pasa a **En vivo**.
 
 Todo corre en tu máquina; el puente solo escucha en `127.0.0.1`.
