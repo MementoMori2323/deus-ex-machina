@@ -127,7 +127,9 @@ A partir de ahí se activa en todas tus sesiones sin flags extra.
 
 ### 4.5. Abrir la escena
 
-Abre **http://127.0.0.1:7777** en el navegador y escríbele algo a Claude. La insignia pasa a **En vivo**.
+Escribe **`/deus`** en Claude Code. Arranca el puente si hace falta y abre **http://127.0.0.1:7777** en tu navegador. Escríbele algo a Claude: la insignia pasa a **En vivo**.
+
+> Si otro plugin también tiene un comando `/deus`, usa el nombre completo: `/deus-ex-machina:deus`.
 
 ---
 
@@ -151,15 +153,17 @@ Directamente desde GitHub (cuando esté en `main`):
 /plugin install deus-ex-machina@deus-ex-machina
 ```
 
-Luego abre **http://127.0.0.1:7777**.
+Luego escribe **`/deus`** en Claude Code (o abre **http://127.0.0.1:7777**).
 
 ---
 
 ## 6. Uso diario
 
 1. Abre Claude Code como siempre.
-2. Deja **http://127.0.0.1:7777** abierto en una pestaña, en un segundo monitor o en **modo ambiente** (tecla `A`, pantalla completa).
+2. Escribe **`/deus`**: arranca el puente si no está corriendo y abre la escena en tu navegador. Déjala en una pestaña, en un segundo monitor o en **modo ambiente** (tecla `A`, pantalla completa).
 3. Trabaja. La escena sigue a Claude sola.
+
+Fuera de Claude Code, lo mismo se hace con `npm run open` desde la carpeta del repo.
 
 ### Arrancar el puente a mano (opcional)
 
@@ -395,6 +399,10 @@ deus-ex-machina/
 │   └── send.js              # relé hook → puente (nunca bloquea, autoarranca el puente)
 ├── bridge/
 │   └── server.js            # puente: máquina de estados + SSE + sirve la página
+├── commands/
+│   └── deus.md              # comando /deus: arranca el puente y abre la escena
+├── scripts/
+│   └── open.js              # lógica de /deus y de `npm run open`
 ├── web/
 │   └── index.html           # la escena (HTML + CSS + JS en un solo archivo)
 ├── test/
@@ -465,8 +473,9 @@ Cualquier otra herramienta puede escuchar `/events` o consultar `/state` para re
 ## 15. Desarrollo y tests
 
 ```bash
-npm test     # 5 tests de extremo a extremo, sin dependencias
-npm start    # puente en primer plano con registro
+npm test       # 6 tests de extremo a extremo, sin dependencias
+npm start      # puente en primer plano con registro
+npm run open   # lo mismo que /deus
 ```
 
 Los tests arrancan el puente en un puerto aleatorio, le envían eventos reales a través de `hooks/send.js` y comprueban:
@@ -475,7 +484,8 @@ Los tests arrancan el puente en un puerto aleatorio, le envían eventos reales a
 2. el ciclo completo: inicio → pensando → subagente → herramienta del subagente → permiso → compactación (con caída del contexto) → fin → cierre de sesión;
 3. que `/events` emite por SSE y que la página se sirve en modo puente;
 4. que rechaza `POST` desde orígenes web ajenos;
-5. que el hook sale limpio aunque el puente esté caído.
+5. que el hook sale limpio aunque el puente esté caído;
+6. que `/deus` (`scripts/open.js`) arranca el puente si está caído y devuelve la URL.
 
 ### Simular eventos a mano
 
@@ -509,7 +519,7 @@ Todo está en `web/index.html`:
 ## 17. Guion para una demo
 
 1. **Prepara** un proyecto pequeño con un test que falle y algo que se pueda pedir en un solo prompt.
-2. Arranca el puente con `npm start` en una ventana visible (el registro impresiona) y la escena en **modo ambiente** en otra pantalla.
+2. Arranca el puente con `npm start` en una ventana visible (el registro impresiona) y abre la escena con **`/deus`**; ponla en **modo ambiente** en otra pantalla.
 3. Enseña primero el **modo Simulado** 10 segundos: "esto es la demo".
 4. Pide a Claude: *"Arregla el test que falla y explícame el cambio"*. Señala:
    - el paso a **En vivo** y a *Deep focus* al enviar el prompt;

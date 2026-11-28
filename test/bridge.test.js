@@ -88,3 +88,15 @@ test('hook exits cleanly when the bridge is down', () => {
   const r = spawnSync(process.execPath, [path.join(ROOT, 'hooks/send.js')], { input: '{}', env: { ...env, DEUS_PORT: '1' } });
   assert.strictEqual(r.status, 0);
 });
+
+test('open script starts the bridge when it is down and prints the URL', async () => {
+  const port = String(+PORT + 1);
+  const e = { ...env, DEUS_PORT: port, DEUS_NO_BROWSER: '1' };
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts/open.js')], { env: e, encoding: 'utf8' });
+  assert.strictEqual(r.status, 0);
+  assert.match(r.stdout, new RegExp('http://127\\.0\\.0\\.1:' + port));
+  assert.ok((await fetch('http://127.0.0.1:' + port + '/health')).ok);
+  const r2 = spawnSync(process.execPath, [path.join(ROOT, 'scripts/open.js')], { env: e, encoding: 'utf8' });
+  assert.match(r2.stdout, /live view/);
+  spawnSync('pkill', ['-f', 'bridge/server.js']);
+});
