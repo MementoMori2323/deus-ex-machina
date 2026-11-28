@@ -1,0 +1,11 @@
+{
+  "name": "deus-ex-machina",
+  "owner": { "name": "Abaham Tardencilla" },
+  "plugins": [
+    {
+      "name": "deus-ex-machina",
+      "source": "./",
+      "description": "Live visual environment driven by Claude Code hooks."
+    }
+  ]
+}

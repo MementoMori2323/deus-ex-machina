@@ -1,0 +1,13 @@
+{
+  "name": "deus-ex-machina",
+  "version": "1.0.0",
+  "description": "A live visual environment that reacts to what Claude Code is actually doing.",
+  "license": "MIT",
+  "private": true,
+  "bin": { "deus-ex-machina": "bridge/server.js" },
+  "scripts": {
+    "start": "node bridge/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": { "node": ">=18" }
+}
