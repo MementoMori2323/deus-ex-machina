@@ -198,6 +198,7 @@ Salida típica:
 | `1`–`6` | Forzar un estado (útil para enseñar cada uno) |
 | `Espacio` | Activar/pausar el ciclo de demo |
 | `A` | Modo ambiente (pantalla completa) |
+| `U` | Activar/desactivar la variante Ultracode |
 | `Esc` o clic | Salir del modo ambiente |
 
 ---
@@ -212,6 +213,29 @@ Salida típica:
 | 4 | ✓ **Clarity** — Completo | verde agua | `Stop` | El turno terminó. Todo se asienta y un pulso marca el cierre. |
 | 5 | ! **Alert** — Necesita atención | ámbar | `Notification` de permiso, `PermissionRequest`, `PostToolUseFailure` | Claude espera tu permiso o una herramienta falló. Todo vibra en ámbar. |
 | 6 | ◉ **Compacting** — Compactando | cian | `PreCompact` | Claude resume su contexto. Todo colapsa hacia un núcleo. |
+
+### Variante Ultracode (fuego)
+
+Cuando la sesión tiene **Ultracode** activo, todos los estados pasan a su versión "en llamas":
+
+| Estado | En Ultracode |
+|---|---|
+| Todos | Suelo de llamas, paleta hacia el fuego, movimiento un 35 % más rápido, badge **ULTRACODE** y brillo rojo alrededor |
+| Pensando | Anillos calientes que sueltan chispas en espiral |
+| Herramientas | Chispas disparadas en la dirección del flujo |
+| Subagentes | Mini-escenas teñidas de fuego y contador de agentes en la cabecera (`· 5 agents`) |
+| Necesita atención | Brasas que suben rápido y llamas que parpadean |
+| Completo | Explosión de chispas desde el centro |
+| Compactando | Las brasas caen hacia el núcleo |
+
+Cómo se detecta, por orden:
+
+1. Un campo de esfuerzo en el payload del hook (`ultracode`, `effort`), si tu versión de Claude Code lo envía.
+2. `/effort ultracode on` / `off` en el prompt o en el transcript. Dura toda la sesión.
+3. `DEUS_ULTRA=1` antes de lanzar `claude`: úsalo si arrancas con `claude --effort ultracode`, porque ese flag no llega a los hooks.
+4. Las palabras `ultracode` o `ultrathink` en un prompt: solo ese turno.
+
+En la página: botón **Ultracode** o tecla `U`. Para comprobar la detección, abre `http://127.0.0.1:7777/state` y mira `"ultra": true`.
 
 ### Subagentes y sesiones paralelas
 
@@ -265,6 +289,7 @@ Variables de entorno. Defínelas **antes** de lanzar `claude` (el hook las hered
 | `DEUS_PORT` | `7777` | Puerto del puente. Debe ser el mismo para el hook y el servidor. |
 | `DEUS_CONTEXT_WINDOW` | `200000` | Tokens que equivalen al 100 % del anillo. Usa `1000000` con modelos de 1M de contexto. |
 | `DEUS_HOST` | `127.0.0.1` | Interfaz donde escucha el puente. No la cambies salvo que sepas lo que haces. |
+| `DEUS_ULTRA` | — | `1` fuerza la variante Ultracode (para sesiones lanzadas con `claude --effort ultracode`). |
 | `DEUS_NO_AUTOSTART` | — | Si existe, el hook no arranca el puente; tendrás que hacerlo tú. |
 | `DEUS_QUIET` | — | Si existe, el puente no imprime el registro de eventos. |
 

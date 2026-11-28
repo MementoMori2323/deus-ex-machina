@@ -61,6 +61,7 @@ Then type **`/deus`** in Claude Code: it starts the bridge if needed and opens t
 | `SessionEnd` | session removed |
 
 - **Context ring**: real token usage of the last assistant message, read from the session transcript (`DEUS_CONTEXT_WINDOW`, default 200000).
+- **Ultracode variant**: with `/effort ultracode on` (or `DEUS_ULTRA=1`) every state catches fire: a living flame floor, sparks, faster motion, an ULTRACODE badge, a spark burst when the turn finishes and a running count of parallel subagents. `ultrathink`/`ultracode` in a single prompt lights it for that turn only. Toggle it by hand with the `U` key.
 - **Several sessions** at once: the most recently active one drives the main scene; the others show up as orbiting mini-scenes.
 - **Live / Simulated badge**: always honest. With no bridge (or the bridge silent for 60 s) the page falls back to the demo cycle.
 
@@ -70,6 +71,7 @@ Then type **`/deus`** in Claude Code: it starts the bridge if needed and opens t
 |---|---|---|
 | `DEUS_PORT` | `7777` | bridge port (hook and server) |
 | `DEUS_CONTEXT_WINDOW` | `200000` | tokens used to compute the context ring (e.g. `1000000` for 1M-context models) |
+| `DEUS_ULTRA` | — | `1` forces the Ultracode variant (use it when you start with `claude --effort ultracode`) |
 | `DEUS_NO_AUTOSTART` | — | don't let the hook launch the bridge |
 | `DEUS_QUIET` | — | silence the bridge log |
 

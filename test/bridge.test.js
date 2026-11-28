@@ -95,8 +95,43 @@ test('open script starts the bridge when it is down and prints the URL', async (
   const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts/open.js')], { env: e, encoding: 'utf8' });
   assert.strictEqual(r.status, 0);
   assert.match(r.stdout, new RegExp('http://127\\.0\\.0\\.1:' + port));
-  assert.ok((await fetch('http://127.0.0.1:' + port + '/health')).ok);
+  const hr = await fetch('http://127.0.0.1:' + port + '/health');
+  assert.ok(hr.ok);
+  const pid = +hr.headers.get('x-deus-pid');
   const r2 = spawnSync(process.execPath, [path.join(ROOT, 'scripts/open.js')], { env: e, encoding: 'utf8' });
   assert.match(r2.stdout, /live view/);
-  spawnSync('pkill', ['-f', 'bridge/server.js']);
+  process.kill(pid);
+});
+
+test('ultracode is session-scoped: /effort toggles it, keywords light a single turn', async () => {
+  const b = { session_id: 'u1', cwd: '/x/u' };
+  const st = async () => (await state()).ultra;
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'fix the login bug' });
+  assert.strictEqual(await st(), false);
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: '/effort ultracode on' });
+  assert.strictEqual(await st(), true);
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'migrate the whole API to v2' });
+  assert.strictEqual(await st(), true, 'stays on across turns');
+  const s = await state();
+  assert.ok(!JSON.stringify(s).includes('migrate'), 'prompt must not leak');
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: '/effort ultracode off' });
+  assert.strictEqual(await st(), false);
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'ultrathink about this one' });
+  assert.strictEqual(await st(), true, 'keyword lights this turn');
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'thanks' });
+  assert.strictEqual(await st(), false, 'and only this turn');
+  hook({ ...b, hook_event_name: 'PreToolUse', tool_name: 'Read', tool_input: {}, effort: 'ultracode' });
+  assert.strictEqual(await st(), true, 'payload field wins when present');
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
+test('ultracode set in the transcript is picked up', async () => {
+  const tr = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'deus-')), 't.jsonl');
+  fs.writeFileSync(tr, JSON.stringify({ type: 'user', message: { content: '<command-name>/effort</command-name><command-args>ultracode on</command-args>' } }) + '\n');
+  hook({ session_id: 'u2', transcript_path: tr, hook_event_name: 'UserPromptSubmit', prompt: 'go' });
+  assert.strictEqual((await state()).ultra, true);
+  fs.appendFileSync(tr, JSON.stringify({ type: 'user', message: { content: '<command-name>/effort</command-name><command-args>ultracode off</command-args>' } }) + '\n');
+  hook({ session_id: 'u2', transcript_path: tr, hook_event_name: 'PreToolUse', tool_name: 'Read', tool_input: {} });
+  assert.strictEqual((await state()).ultra, false);
+  hook({ session_id: 'u2', hook_event_name: 'SessionEnd' });
 });
