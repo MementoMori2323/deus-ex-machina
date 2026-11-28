@@ -1,1 +1,94 @@
-# deus-ex-machina
+# Deus Ex Machina
+
+A live visual environment that reacts to what **Claude Code is actually doing**: thinking, calling tools, running subagents, waiting for permission, compacting its context, or finishing a turn.
+
+*Un entorno visual en vivo que reacciona a lo que Claude Code está haciendo de verdad.* (Español abajo.)
+
+```
+Claude Code ──hooks──▶ hooks/send.js ──POST /hook──▶ bridge/server.js ──SSE /events──▶ web/index.html
+                        (never blocks)                 (127.0.0.1 only)                 (canvas scene)
+```
+
+## Quick start
+
+Requires Node 18+ and Claude Code.
+
+**As a plugin (recommended)**
+
+```bash
+# inside Claude Code
+/plugin marketplace add MementoMori2323/deus-ex-machina
+/plugin install deus-ex-machina@deus-ex-machina
+```
+
+Or, from a local clone: `claude --plugin-dir /path/to/deus-ex-machina`.
+
+Then open **http://127.0.0.1:7777** and use Claude Code as usual. The bridge starts on its own with the first hook event; you can also run it yourself with `npm start`.
+
+**Without the plugin system** — add the hooks to `~/.claude/settings.json` (replace the path):
+
+```json
+{
+  "hooks": {
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "node /path/to/deus-ex-machina/hooks/send.js" }] }],
+    "PreToolUse":       [{ "matcher": "*", "hooks": [{ "type": "command", "command": "node /path/to/deus-ex-machina/hooks/send.js" }] }]
+  }
+}
+```
+
+…and the same entry for every event listed in [`hooks/hooks.json`](hooks/hooks.json).
+
+## What maps to what
+
+| Claude Code hook | Scene |
+|---|---|
+| `SessionStart` | ○ Quiet — idle (◎ after a compaction, Claude keeps working) |
+| `UserPromptSubmit` | ◎ Deep focus — thinking |
+| `PreToolUse` / `PostToolUse` | ≋ Flow — a bubble shows the real call (`Edit · auth.ts`, `Bash · npm test`…) |
+| `PostToolUseFailure`, `Notification` (permission) | ! Alert — amber, with the message |
+| `SubagentStart` / `SubagentStop`, `Task`/`Agent` tool | mini-scenes orbiting the main one, one per subagent |
+| `Stop` | ✓ Clarity — the turn is done, settles to idle after 12 s |
+| `PreCompact` | ◉ Compacting — everything collapses into a core |
+| `SessionEnd` | session removed |
+
+- **Context ring**: real token usage of the last assistant message, read from the session transcript (`DEUS_CONTEXT_WINDOW`, default 200000).
+- **Several sessions** at once: the most recently active one drives the main scene; the others show up as orbiting mini-scenes.
+- **Live / Simulated badge**: always honest. With no bridge (or the bridge silent for 60 s) the page falls back to the demo cycle.
+
+## Configuration
+
+| Variable | Default | |
+|---|---|---|
+| `DEUS_PORT` | `7777` | bridge port (hook and server) |
+| `DEUS_CONTEXT_WINDOW` | `200000` | tokens used to compute the context ring (e.g. `1000000` for 1M-context models) |
+| `DEUS_NO_AUTOSTART` | — | don't let the hook launch the bridge |
+| `DEUS_QUIET` | — | silence the bridge log |
+
+## Privacy & safety
+
+- The bridge binds to `127.0.0.1` and rejects hook posts from foreign web origins.
+- Nothing leaves your machine; prompts are never displayed or stored.
+- The hook never writes to stdout, times out in under a second and always exits 0, so it can't block or alter Claude.
+
+## Development
+
+```bash
+npm test      # bridge + hook tests (node:test, zero dependencies)
+npm start     # run the bridge in the foreground with a log of every event
+```
+
+Keyboard on the page: `1`–`6` force a state · `Space` demo cycle · `A` ambient (full screen).
+
+---
+
+## Español
+
+**Deus Ex Machina** convierte los hooks de Claude Code en una escena viva: piensa (anillos que respiran), usa herramientas (líneas de energía y burbujas con la llamada real), lanza subagentes (mini-escenas orbitando), pide permiso (todo se tensa en ámbar), compacta (todo colapsa a un núcleo) y termina (un pulso de cierre). El anillo exterior es el uso real de contexto.
+
+1. Instala el plugin: `/plugin marketplace add MementoMori2323/deus-ex-machina` y `/plugin install deus-ex-machina@deus-ex-machina`.
+2. Abre **http://127.0.0.1:7777**.
+3. Trabaja con Claude Code. La insignia pasa a **En vivo**.
+
+Todo corre en tu máquina; el puente solo escucha en `127.0.0.1`.
+
+Concepto: Abe · MIT License
