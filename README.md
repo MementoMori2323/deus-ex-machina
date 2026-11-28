@@ -4,6 +4,8 @@ A live visual environment that reacts to what **Claude Code is actually doing**:
 
 *Un entorno visual en vivo que reacciona a lo que Claude Code está haciendo de verdad.* (Español abajo.)
 
+📖 **Guía completa en español:** [docs/GUIA.md](docs/GUIA.md) — instalación en Windows/macOS/Linux, estados, configuración, solución de problemas, API y guion de demo.
+
 ```
 Claude Code ──hooks──▶ hooks/send.js ──POST /hook──▶ bridge/server.js ──SSE /events──▶ web/index.html
                         (never blocks)                 (127.0.0.1 only)                 (canvas scene)
