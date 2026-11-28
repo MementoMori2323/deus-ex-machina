@@ -25,6 +25,8 @@ canvas{width:100%;height:100%;display:block}
 .hud{position:absolute;left:16px;top:14px;right:120px;color:#ecebe6;pointer-events:none}
 .hud .nm{display:flex;align-items:center;gap:8px;font:600 18px var(--f-disp);letter-spacing:.01em;transition:opacity .3s}
 .hud .gl{font:15px var(--f-mono);width:18px;text-align:center;opacity:.9}
+.hud .ul{display:none;font:600 10px var(--f-mono);letter-spacing:.12em;padding:2px 7px;border-radius:999px;color:#1a0a04;background:linear-gradient(90deg,#ffd36a,#ff7a2e,#e8332a);box-shadow:0 0 12px rgba(255,110,40,.7)}
+.stage.ultra .hud .ul{display:inline-block}
 .hud .ss{display:block;font-size:12px;opacity:.72;transition:opacity .3s}
 .hud .cx{display:block;font:11px var(--f-mono);opacity:.6;margin-top:2px;font-variant-numeric:tabular-nums}
 .hud.sw .nm,.hud.sw .ss{opacity:0}
@@ -94,7 +96,7 @@ body.amb .hint{display:block;animation:fade 3.5s forwards}
 
 <div class="stage" id="stage">
 <canvas id="c" aria-hidden="true"></canvas>
-<div class="hud" id="hud"><span class="nm"><span class="gl" id="hg"></span><span id="hn"></span></span><span class="ss" id="hs"></span><span class="cx" id="hc"></span></div>
+<div class="hud" id="hud"><span class="nm"><span class="gl" id="hg"></span><span id="hn"></span><span class="ul">ULTRACODE</span></span><span class="ss" id="hs"></span><span class="cx" id="hc"></span></div>
 <div class="badge" id="badge"><i></i><span id="bt"></span></div>
 <div class="agents" id="agents"></div>
 <div class="hint" data-t="hint"></div>
@@ -119,10 +121,11 @@ body.amb .hint{display:block;animation:fade 3.5s forwards}
 <div class="sl"><div class="r"><label for="cu" data-t="sCu"></label><output id="cuo">35</output></div><input type="range" id="cu" min="0" max="100" value="35"></div>
 </div>
 
-<div class="grid">
+<div class="grid four">
 <button id="auto" aria-pressed="true"></button>
 <button id="snd" aria-pressed="false"></button>
 <button id="amb"></button>
+<button id="ult" aria-pressed="false"></button>
 </div>
 
 <details id="how">
@@ -153,7 +156,7 @@ howT:'Cómo funciona',howP1:'Cada estado corresponde a un evento real del ciclo 
 ev:['Sin eventos','Prompt enviado','Antes de una herramienta','Fin del turno','Error o permiso pendiente','Antes de compactar'],
 howP2:'Lo que es real y lo que no:',
 b1:'La insignia dice siempre si lo que ves es una señal real de Claude o una simulación de demostración.',b2:'Con el puente local activo, cada hook de Claude Code (prompt, herramientas, subagentes, permisos, compactación) mueve la escena en tiempo real, y el anillo muestra el uso de contexto leído del transcript. Sin señal, la página vuelve sola a la demo.',b3:'Todo ocurre en tu máquina: el puente escucha solo en 127.0.0.1 y no envía datos a ningún lado.',b4:'Respeta la preferencia de movimiento reducido, se pausa cuando la pestaña no está visible y baja la carga si el dispositivo va lento.',
-waitCC:'Conectado. Esperando a Claude Code…',lost:'Puente desconectado. Volviendo a la demo.',foot:'Concepto: Abe',keys:'Teclas: 1–6 estado · Espacio ciclo · A ambiente'},
+waitCC:'Conectado. Esperando a Claude Code…',lost:'Puente desconectado. Volviendo a la demo.',foot:'Concepto: Abe',keys:'Teclas: 1–6 estado · Espacio ciclo · A ambiente · U ultracode',ultOn:'Ultracode: activo',ultOff:'Ultracode: apagado',agentsN:'agentes'},
 en:{sub:'A visual environment that changes with what Claude is actually doing: thinking, using tools, compacting or finishing.',hint:'Tap or press Esc to exit',lState:'State',lCtx:'Kind of work',lTheme:'Theme',sCx:'Task complexity',sIn:'Intensity',sAg:'Active agents',sCu:'Context used',
 autoOn:'Demo cycle: on',autoOff:'Demo cycle: paused',sndOn:'Sound: on',sndOff:'Sound: off',sndNo:'Sound unavailable',amb:'Ambient mode',
 sim:'Simulated',live:'Live',ctxP:'Context',agent:'Agent',ann:'State: ',
@@ -168,7 +171,7 @@ howT:'How it works',howP1:'Each state maps to a real event in Claude’s working
 ev:['No events','Prompt submitted','Before a tool call','Turn finished','Error or pending permission','Before compaction'],
 howP2:'What is real and what is not:',
 b1:'The badge always says whether you are seeing a real signal from Claude or a demo simulation.',b2:'With the local bridge running, every Claude Code hook (prompt, tools, subagents, permissions, compaction) moves the scene in real time, and the ring shows context usage read from the transcript. With no signal the page falls back to the demo on its own.',b3:'Everything happens on your machine: the bridge listens on 127.0.0.1 only and sends no data anywhere.',b4:'It honors reduced-motion settings, pauses when the tab is hidden and lowers its load on slow devices.',
-waitCC:'Connected. Waiting for Claude Code…',lost:'Bridge disconnected. Back to the demo.',foot:'Concept: Abe',keys:'Keys: 1–6 state · Space cycle · A ambient'}};
+waitCC:'Connected. Waiting for Claude Code…',lost:'Bridge disconnected. Back to the demo.',foot:'Concept: Abe',keys:'Keys: 1–6 state · Space cycle · A ambient · U ultracode',ultOn:'Ultracode: on',ultOff:'Ultracode: off',agentsN:'agents'}};
 var HOOK=['SessionStart','UserPromptSubmit','PreToolUse','Stop','Notification','PreCompact'];
 var L='es';try{L=localStorage.getItem('ca-lang')||((navigator.language||'').slice(0,2)==='es'?'es':'en');}catch(e){L=(navigator.language||'').slice(0,2)==='es'?'es':'en';}
 function t(k){return T[L][k];}
@@ -183,16 +186,58 @@ var S=[
 var CTX=[null,[90,205,235],[240,180,125],[160,215,120]];
 var THM=[[217,119,87],null,[70,150,230],[80,190,120]];
 var rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches,sc=rm?0.35:1;
-var proj='',src='',M=0.8,CF=0.5,IN=0.7,QL=1,cc=0,th=0,CU=0.35,CUd=0.35,hist=[],snd=false,st=0,auto=true,tAuto=0,na=3,i,live=false,lastTs=0;
+var NAG=0,ultra=false,UL=0,FIRE=[255,105,40],proj='',src='',M=0.8,CF=0.5,IN=0.7,QL=1,cc=0,th=0,CU=0.35,CUd=0.35,hist=[],snd=false,st=0,auto=true,tAuto=0,na=3,i,live=false,lastTs=0;
 try{th=+(localStorage.getItem('ca-theme')||0)||0;}catch(e){}
 function mix(b,c,f){return c?[b[0]*(1-f)+c[0]*f,b[1]*(1-f)+c[1]*f,b[2]*(1-f)+c[2]*f]:b;}
-function tint(k){return mix(mix(S[k].rgb,CTX[cc],.35),THM[th],.28);}
+function tint(k){return mix(mix(mix(S[k].rgb,CTX[cc],.35),THM[th],.28),k===4?[255,70,30]:FIRE,UL*(k===5?0.3:0.5));}
 var FLOW=[{st:0,d:3},{st:1,d:4.5},{st:2,d:6,tools:['Read src/app/page.tsx','Grep "useAuth"','Edit lib/auth.ts','Bash · npm test']},{st:4,d:3,note:1},{st:2,d:5,tools:['Read test output','Edit lib/auth.ts','Bash · npm test ✓']},{st:3,d:3.5},{st:5,d:4.5}],fi=-1,ftool=0;
 var sayT='',sayN=0,sayKey='';
 function say(x){if(x===sayT)return;sayT=x;sayN=rm?x.length:0;}
 function stLabel(k){return (auto&&cc===1&&fi>=0&&FLOW[fi].st===k)?t('st')[k]+' · '+t('flow')[fi]:t('st')[k];}
 function nxt(s){if(s===5)return 3;if(s===2){if(CU>0.8)return 5;return Math.random()<0.3?4:3;}return s===4?2:(s+1)%4;}
 
+
+// ---- Ultra mode: fire layer (flame floor + embers), main scene only ----
+var EMB=[],EMAX=420,ESP=0,FF=[0.35,0.75,0.85,0.6,1,0.45],ER=[22,60,95,40,130,70];
+function heat(h){return h>0.75?[255,235,190]:h>0.45?[255,170,60]:h>0.2?[255,95,30]:[170,35,20];}
+function emit(o,k){
+var W=o.W,H=o.H,cx=o.cx,cy=o.cy,mn=o.mn,a,r,p={life:0,max:0.9+Math.random()*1.6,b:1};
+if(k===0){p.x=Math.random()*W;p.y=H+4;p.vx=(Math.random()-0.5)*20;p.vy=-(30+Math.random()*50);}
+else if(k===1){a=Math.random()*6.283;r=mn*(0.16+Math.random()*0.27);p.x=cx+Math.cos(a)*r;p.y=cy+Math.sin(a)*r;p.vx=-Math.sin(a)*60;p.vy=Math.cos(a)*60-40;}
+else if(k===2){p.x=Math.random()*W*0.9;p.y=cy+(Math.random()-0.5)*H*0.7;p.vx=160+Math.random()*220;p.vy=-(10+Math.random()*50);p.max*=0.8;}
+else if(k===3){p.x=Math.random()*W;p.y=H+4;p.vx=(Math.random()-0.5)*16;p.vy=-(25+Math.random()*35);}
+else if(k===4){a=Math.random()*6.283;r=mn*(0.08+Math.random()*0.38);p.x=cx+Math.cos(a)*r;p.y=cy+Math.sin(a)*r;p.vx=(Math.random()-0.5)*90;p.vy=-(80+Math.random()*120);p.max*=0.7;}
+else{a=Math.random()*6.283;r=mn*(0.5+Math.random()*0.15);p.x=cx+Math.cos(a)*r;p.y=cy+Math.sin(a)*r;var sp=140+Math.random()*120;p.vx=-Math.cos(a)*sp;p.vy=-Math.sin(a)*sp;p.b=0;p.max=r/sp;}
+p.s=0.8+Math.random()*1.6;if(EMB.length<EMAX)EMB.push(p);
+}
+function floor(c,W,H,tt){
+var k=main.st,mv=sc*(0.45+0.55*IN)*(1+0.35*UL),F=FF[k]*UL*(k===4?0.85+0.15*Math.sin(tt*13):1),j,x,y,n,g,hg,cl;
+if(F<0.02)return;
+c.globalCompositeOperation='lighter';
+g=c.createLinearGradient(0,H*0.55,0,H);g.addColorStop(0,'rgba(255,80,20,0)');g.addColorStop(1,'rgba(255,80,20,'+(0.28*F)+')');c.fillStyle=g;c.fillRect(0,H*0.55,W,H*0.45);
+for(j=0;j<3;j++){
+hg=H*(0.24-0.06*j)*F*(0.65+0.35*IN)*(k===2?1.15:1);cl=[[210,35,15],[255,115,25],[255,215,120]][j];
+g=c.createLinearGradient(0,H-hg,0,H);g.addColorStop(0,'rgba('+cl+',0)');g.addColorStop(0.45,'rgba('+cl+','+(0.32-0.05*j)+')');g.addColorStop(1,'rgba('+cl+','+(0.75-0.12*j)+')');
+c.fillStyle=g;c.beginPath();c.moveTo(0,H);
+for(x=0;x<=W+8;x+=8){n=0.5+0.25*Math.sin(x*0.021+tt*2.3*mv+j*1.7)+0.15*Math.sin(x*0.057-tt*4.1*mv+j*3)+0.1*Math.sin(x*0.13+tt*7.3*mv+j);n=Math.pow(Math.max(0,n),2.2);y=H-hg*(0.18+0.82*n);c.lineTo(x,y);}
+c.lineTo(W,H);c.closePath();c.fill();
+}
+c.globalCompositeOperation='source-over';
+}
+function burst(o){for(var q=0;q<180&&EMB.length<EMAX;q++){var a=Math.random()*6.283,sp=90+Math.random()*340;EMB.push({x:o.cx,y:o.cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:0,max:0.8+Math.random()*1.4,b:0.6,s:1+Math.random()*1.8});}}
+function fire(o,tt,dt,mv,al){
+var c=o.ctx,k=o.st,q,p,h,col,u=o.u;
+// embers
+ESP+=ER[k]*UL*(0.5+0.5*IN)*dt*(o.sm?0.4:QL);while(ESP>=1){ESP--;emit(o,k);}
+for(q=EMB.length-1;q>=0;q--){
+p=EMB[q];p.life+=dt;if(p.life>p.max){EMB.splice(q,1);continue;}
+p.vx+=Math.sin(tt*3+p.y*0.02)*40*dt;p.vy-=22*p.b*dt;p.vx*=0.992;p.vy*=0.992;
+var ox=p.x,oy=p.y;p.x+=p.vx*dt*mv;p.y+=p.vy*dt*mv;
+h=1-p.life/p.max;col=heat(h);
+c.strokeStyle='rgba('+col+','+(Math.min(1,h*1.4)*0.95*al*UL)+')';c.lineWidth=(0.6+1.8*h)*p.s*u;c.lineCap='round';
+c.beginPath();c.moveTo(ox-p.vx*0.018,oy-p.vy*0.018);c.lineTo(p.x,p.y);c.stroke();
+}
+}
 function Scene(cv,n,sm){
 var o={cv:cv,ctx:cv.getContext('2d'),st:0,w:[1,0,0,0,0,0],col:S[0].rgb.slice(),tr:S[0].trail,P:[],W:0,H:0,cx:0,cy:0,mn:0,pulse:-9,pa:.22,sm:sm,u:sm?0.55:1,s:sm?0.22:1,n:n};
 for(var k=0;k<n;k++)o.P.push({x:0,y:0,px:0,py:0,ph:Math.random(),sp:0.6+Math.random()*0.9,a0:Math.random()*6.283,r0:[0.16,0.27,0.38][k%3]+Math.random()*0.02,rt:((k%5)+1)*0.09});
@@ -205,10 +250,10 @@ o.W=r.width;o.H=r.height;o.cx=o.W/2;o.cy=o.H/2;o.mn=Math.min(o.W,o.H);
 if(first)o.P.forEach(function(p){p.x=Math.random()*o.W;p.y=Math.random()*o.H;p.px=p.x;p.py=p.y;});
 o.ctx.fillStyle='#07080d';o.ctx.fillRect(0,0,o.W,o.H);
 };
-o.set=function(k){o.st=k;o.pulse=performance.now()/1000;o.pa=(k===3||k===4)?0.7:0.22;};
+o.set=function(k){o.st=k;o.pulse=performance.now()/1000;o.pa=(k===3||k===4)?0.7:0.22;if(!sm&&ultra&&k===3)burst(o);};
 o.frame=function(tt,dt){
 if(!o.W)return;
-var ctx=o.ctx,w=o.w,W=o.W,H=o.H,cx=o.cx,cy=o.cy,mn=o.mn,u=o.u,s=o.s,k=1-Math.exp(-dt*1.8),tg=S[o.st],tc=tint(o.st),j,a,r,x,y,mv=sc*(0.45+0.55*IN),al=0.55+0.45*IN;
+var ctx=o.ctx,w=o.w,W=o.W,H=o.H,cx=o.cx,cy=o.cy,mn=o.mn,u=o.u,s=o.s,k=1-Math.exp(-dt*1.8),tg=S[o.st],tc=tint(o.st),j,a,r,x,y,mv=sc*(0.45+0.55*IN)*(sm?1:1+0.35*UL),al=0.55+0.45*IN;
 for(i=0;i<6;i++)w[i]+=((i===o.st?1:0)-w[i])*k;
 for(i=0;i<3;i++)o.col[i]+=(tc[i]-o.col[i])*k;
 o.tr+=(tg.trail-o.tr)*k;
@@ -266,6 +311,7 @@ ctx.lineCap='round';ctx.lineWidth=(1.6+w[2]*0.6)*u;
 ctx.strokeStyle=o.rg((0.35+0.4*(w[1]+w[2])+0.25*w[3]+0.15*w[0]+0.4*w[4]+0.4*w[5])*al);
 ctx.stroke();
 ctx.lineWidth*=3.2;ctx.strokeStyle=o.rg((0.1+0.06*(w[1]+w[2]+w[5]))*al);ctx.stroke();
+if(!sm&&UL>0.01)fire(o,tt,dt,mv,al);
 ctx.globalCompositeOperation='source-over';
 };
 return o;
@@ -307,6 +353,7 @@ function fxDraw(tt,W,H){
 if(!W)return;
 var c=fxc,rg=main.rg,cx=W/2,cy=H/2,R=Math.min(W,H)*0.43,q;
 c.clearRect(0,0,W,H);
+floor(c,W,H,tt);
 c.lineWidth=3;c.lineCap='round';
 c.strokeStyle=rg(0.12);c.beginPath();c.arc(cx,cy,R,0,6.283);c.stroke();
 CUd+=(CU-CUd)*0.12;
@@ -337,7 +384,7 @@ function swapHud(k){var h=$('hud'),r=$('real');h.classList.add('sw');r.style.opa
 var now=Date.now();if(now-annT>1500){annT=now;$('ann').textContent=t('ann')+S[k].n+', '+t('st')[k];}}
 function setState(k){
 st=k;tAuto=0;main.set(k);hist.push({st:k,t0:performance.now()/1000});sound(k);
-swapHud(k);stage.style.setProperty('--sc',S[k].rgb.join(','));
+swapHud(k);glow();
 bEls.forEach(function(b,j){b.setAttribute('aria-pressed',j===k?'true':'false');});
 }
 var ab=$('auto');
@@ -350,7 +397,7 @@ var lCtx=group('ctxs',function(){return t('ctx');},function(){return cc;},functi
 var lThm=group('thm',function(){return t('thm');},function(){return th;},function(k){th=k;try{localStorage.setItem('ca-theme',k);}catch(e){}});
 
 var cu=$('cu');
-function showCU(v){$('cuo').textContent=v;$('hc').textContent=t('ctxP')+' '+v+'%'+(live&&proj?' · '+proj:'');}
+function showCU(v){$('cuo').textContent=v;$('hc').textContent=t('ctxP')+' '+v+'%'+(live&&proj?' · '+proj:'')+(live&&NAG>0?' · '+NAG+' '+t('agentsN'):'');}
 cu.addEventListener('input',function(){CU=cu.value/100;showCU(cu.value);});
 function syncU(){var v=Math.round(CU*100);if(+cu.value!==v){cu.value=v;showCU(v);}}
 var cxr=$('cx');cxr.addEventListener('input',function(){CF=cxr.value/100;M=0.6+0.8*CF;$('cxo').textContent=cxr.value;});
@@ -375,6 +422,10 @@ if(ac.resume)ac.resume();sound(st);
 }else if(gn)gn.gain.setTargetAtTime(0,ac.currentTime,0.2);
 });
 
+var ub=$('ult');
+function glow(){stage.style.setProperty('--sc',(ultra?(st===4?[255,70,30]:FIRE):S[st].rgb).join(','));stage.classList.toggle('ultra',ultra);}
+function setUltra(v){if(ultra===v)return;ultra=v;ub.setAttribute('aria-pressed',v?'true':'false');ub.textContent=t(v?'ultOn':'ultOff');glow();if(v){main.pulse=performance.now()/1000;main.pa=0.6;}}
+ub.addEventListener('click',function(){setUltra(!ultra);});
 function isAmb(){return document.body.classList.contains('amb');}
 function setAmb(v){
 document.body.classList.toggle('amb',v);
@@ -392,6 +443,7 @@ if(tag==='input'||e.metaKey||e.ctrlKey||e.altKey)return;
 if(e.key>='1'&&e.key<='6'){setAuto(false);setState(+e.key-1);}
 else if(e.key===' '&&tag!=='button'&&tag!=='summary'){e.preventDefault();setAuto(!auto);}
 else if(e.key==='a'||e.key==='A'){setAmb(!isAmb());}
+else if(e.key==='u'||e.key==='U'){setUltra(!ultra);}
 });
 
 var badge=$('badge');
@@ -403,7 +455,7 @@ document.documentElement.lang=L;
 document.querySelectorAll('[data-t]').forEach(function(el){el.textContent=t(el.getAttribute('data-t'));});
 $('l-es').setAttribute('aria-pressed',L==='es'?'true':'false');$('l-en').setAttribute('aria-pressed',L==='en'?'true':'false');
 var mp=$('map');mp.innerHTML='';for(var k=0;k<6;k++){var a=document.createElement('span');a.textContent=HOOK[k];var b=document.createElement('span');b.textContent=S[k].g+' '+S[k].n+' · '+t('ev')[k];mp.appendChild(a);mp.appendChild(b);}
-labelStates();lCtx();lThm();setAuto(auto);labelSnd();labelBadge();showCU(Math.round(CU*100));
+labelStates();lCtx();lThm();setAuto(auto);labelSnd();labelBadge();ub.textContent=t(ultra?'ultOn':'ultOff');showCU(Math.round(CU*100));
 for(var q=0;q<3;q++)paintMini(q);
 $('hs').textContent=stLabel(st);$('real').textContent=t('real')[st];
 }
@@ -448,6 +500,7 @@ if(fs&&(st===1||st===2))CU=Math.min(1,CU+dt*0.025);
 bt-=dt;if(fs&&fs.tools){if(bt<0){bubble(1,fs.tools[ftool++%fs.tools.length]);bt=1.3;}}
 else if(fs&&st===4){}
 else if(bt<0&&(st===1||st===5||(!live&&(st===2||st===4)))){bubble(st===1?0:st===2?1:st===5?3:2);bt=(st===1?0.9:0.7)+Math.random()*0.9;}
+UL+=((ultra?1:0)-UL)*(1-Math.exp(-dt*2.2));
 main.frame(tt,dt);
 var SW=main.W,SH=main.H;
 for(q=0;q<na-1;q++){
@@ -475,6 +528,8 @@ for(var q=0;q<n;q++){var s=+d.agents[q];if(s>=0&&s<6&&ag[q].st!==s){ag[q].st=s;m
 showMinis();
 }
 if(typeof d.proj==='string'&&d.proj!==proj){proj=d.proj;showCU(Math.round(CU*100));}
+if(typeof d.ultra==='boolean')setUltra(d.ultra);
+if(typeof d.agentsTotal==='number'&&d.agentsTotal!==NAG){NAG=d.agentsTotal;showCU(Math.round(CU*100));}
 var ch=typeof d.st==='number'&&d.st>=0&&d.st<6&&d.st!==st;if(ch)setState(d.st);
 if(typeof d.tool==='string'&&d.tool)bubble(1,d.tool.slice(0,40));
 if(typeof d.note==='string'&&d.note)bubble(2,d.note.slice(0,32));
