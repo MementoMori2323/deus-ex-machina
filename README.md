@@ -6,6 +6,13 @@ A live visual environment that reacts to what **Claude Code is actually doing**:
 
 📖 **Guía completa en español:** [docs/GUIA.md](docs/GUIA.md) — instalación en Windows/macOS/Linux, estados, configuración, solución de problemas, API y guion de demo.
 
+![Deus Ex Machina in ambient mode while Claude Code uses tools](docs/img/ambient-tools.jpg)
+
+| | | |
+|---|---|---|
+| ![Thinking](docs/img/ambient-thinking.jpg) Thinking | ![Subagents](docs/img/ambient-subagents.jpg) Subagents | ![Needs you](docs/img/ambient-attention.jpg) Needs you |
+| ![Done](docs/img/ambient-done.jpg) Done | ![Compacting](docs/img/ambient-compacting.jpg) Compacting | |
+
 ```
 Claude Code ──hooks──▶ hooks/send.js ──POST /hook──▶ bridge/server.js ──SSE /events──▶ web/index.html
                         (never blocks)                 (127.0.0.1 only)                 (canvas scene)
