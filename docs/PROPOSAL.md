@@ -36,6 +36,7 @@ A calm, ambient representation of Claude's state that you can leave open on a se
 | Done | a single settling pulse |
 | Subagents / other sessions | small scenes orbiting the main one |
 | Context usage | a ring around the scene, amber above 75 % |
+| Ultracode | every state catches fire (flame floor, sparks, faster motion) and a counter shows the parallel subagents |
 
 It is not decoration. **It is a status channel**, and the visual scene is one way to render it.
 
@@ -79,7 +80,7 @@ A plugin can prove the idea, but some things only Anthropic can do well:
 
 From smallest to largest:
 
-1. **Richer hook payloads.** Include context usage (tokens used and the window size) in hook input, and add lightweight events for response start and end.
+1. **Richer hook payloads.** Include context usage (tokens used and the window size) and the session's effort level, including Ultracode, in hook input, and add lightweight events for response start and end. Today the prototype has to find `/effort ultracode` in the prompt or transcript, and a session started with `claude --effort ultracode` is invisible to hooks.
 2. **An official status stream.** A documented, local, read-only feed of session state (for example SSE or a socket) that any tool can subscribe to: an ambient view, a menu-bar icon, a smart light, an accessibility tool.
 3. **A native ambient view.** A built-in "ambient" or "status" mode in the desktop app and IDE extensions, with permission prompts surfaced prominently.
 

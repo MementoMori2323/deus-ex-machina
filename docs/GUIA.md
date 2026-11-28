@@ -165,6 +165,18 @@ Luego escribe **`/deus`** en Claude Code (o abre **http://127.0.0.1:7777**).
 
 Fuera de Claude Code, lo mismo se hace con `npm run open` desde la carpeta del repo.
 
+### Actualizar el plugin
+
+Cuando haya cambios nuevos en `main` (por ejemplo, tras fusionar un PR), dentro de Claude Code:
+
+```
+/plugin marketplace update deus-ex-machina
+```
+
+Si un comando nuevo (como `/deus`) no aparece, reinstálalo con `/plugin install deus-ex-machina@deus-ex-machina` y reinicia Claude Code. Si lo instalaste desde una carpeta local, haz antes `git pull` en esa carpeta.
+
+> Detén el puente si ya estaba corriendo (ver [Detener el puente](#detener-el-puente)) para que el siguiente evento arranque la versión nueva.
+
 ### Arrancar el puente a mano (opcional)
 
 No hace falta: el primer evento lo arranca. Pero si quieres ver un registro de cada evento (útil para depurar o para una demo):
@@ -235,7 +247,15 @@ Cómo se detecta, por orden:
 3. `DEUS_ULTRA=1` antes de lanzar `claude`: úsalo si arrancas con `claude --effort ultracode`, porque ese flag no llega a los hooks.
 4. Las palabras `ultracode` o `ultrathink` en un prompt: solo ese turno.
 
-En la página: botón **Ultracode** o tecla `U`. Para comprobar la detección, abre `http://127.0.0.1:7777/state` y mira `"ultra": true`.
+En la página: botón **Ultracode** o tecla `U`. Añade `#ultracode` al final de la URL (`http://127.0.0.1:7777/#ultracode`) para abrirla ya encendida, útil en demos.
+
+**Comprobar que se detecta:**
+
+1. En Claude Code escribe `/effort ultracode on`.
+2. Escríbele cualquier cosa a Claude, para que llegue un evento.
+3. Abre **http://127.0.0.1:7777/state** y busca `"ultra":true`.
+
+Si sale `"ultra":false`, mira [Ultracode no se activa](#ultracode-no-se-activa).
 
 ### Subagentes y sesiones paralelas
 
@@ -393,6 +413,19 @@ Puedes pulsar **Cancelar**. El puente solo escucha en `127.0.0.1` (tu propia má
 
 `SubagentStart`, `PostToolUseFailure`, `PermissionRequest` y el campo `notification_type` existen solo en versiones recientes de Claude Code. En versiones anteriores esas animaciones concretas no se activan, pero el resto funciona: los subagentes se detectan igualmente por la herramienta `Task`/`Agent`. Actualiza Claude Code para tenerlo todo.
 
+### Ultracode no se activa
+
+Si después de `/effort ultracode on` y un prompt, `http://127.0.0.1:7777/state` sigue mostrando `"ultra":false`:
+
+1. Tu versión de Claude Code informa del ajuste de una forma que el puente aún no reconoce (no envía el esfuerzo en los hooks ni deja `/effort ultracode` en el transcript).
+2. Mientras tanto, fuérzalo al lanzar Claude:
+   ```powershell
+   $env:DEUS_ULTRA = "1"   # macOS/Linux: export DEUS_ULTRA=1
+   claude
+   ```
+   Si el puente ya estaba corriendo, detenlo antes para que arranque con la variable.
+3. Abre un issue en el repo con lo que muestra `/state` y tu versión de Claude Code (`claude --version`) para ajustar la detección.
+
 ### La escena va lenta
 
 La página reduce partículas sola si detecta caídas de fotogramas. También puedes bajar **Intensidad** y **Complejidad**, o cerrar otras pestañas pesadas.
@@ -537,6 +570,7 @@ Todo está en `web/index.html`:
 - **El contexto es una aproximación:** se calcula con los tokens de la última respuesta principal dividido entre `DEUS_CONTEXT_WINDOW`. No sabe qué modelo usas: ajusta la variable.
 - **Solo se ve una sesión principal;** las demás aparecen como mini-escenas, hasta 3 en total.
 - **Eventos recientes:** algunos hooks (ver [sección 11](#algunos-estados-no-aparecen-nunca)) dependen de la versión de Claude Code.
+- **Detección de Ultracode sin verificar en una sesión real:** el puente busca `/effort ultracode` en el prompt, el transcript y el payload de los hooks, pero el formato exacto depende de la versión de Claude Code. `DEUS_ULTRA=1` siempre funciona.
 - **El tiempo de "pensar" no se mide directamente:** Claude Code no emite un evento al empezar a escribir la respuesta, así que *Pensando* cubre todo el tiempo entre herramientas.
 
 ---
@@ -553,7 +587,8 @@ Todo está en `web/index.html`:
    - el pulso verde de *Clarity* al terminar.
 5. Pide algo con **subagentes** (*"Usa un agente para explorar el repo y otro para revisar los tests"*) para que aparezcan las mini-escenas orbitando.
 6. Ejecuta `/compact` para enseñar el colapso de *Compacting* y cómo el anillo de contexto se vacía.
-7. Cierra con la idea: **un canal de estado de Claude, local y abierto (`/events`), del que esta escena es solo un ejemplo.**
+7. Activa **Ultracode** (`/effort ultracode on`) y pide una tarea grande (*"Audita la seguridad del repo y verifica cada hallazgo"*): la escena se enciende en fuego, aparecen muchos subagentes con su contador y al terminar estalla en chispas.
+8. Cierra con la idea: **un canal de estado de Claude, local y abierto (`/events`), del que esta escena es solo un ejemplo.**
 
 ---
 
@@ -570,6 +605,12 @@ No por defecto, por seguridad. Si lo necesitas y entiendes el riesgo, puedes arr
 
 **¿Interfiere con otros hooks que ya tengo?**
 No. Claude Code ejecuta todos los hooks registrados para un evento; este solo observa.
+
+**¿Cómo lo actualizo?**
+`/plugin marketplace update deus-ex-machina` dentro de Claude Code (ver [Actualizar el plugin](#actualizar-el-plugin)).
+
+**¿Se puede ver el fuego de Ultracode sin activarlo en Claude?**
+Sí: tecla `U` o botón **Ultracode** en la página, o abre la URL con `#ultracode` al final.
 
 **¿Cómo lo desinstalo?**
 `/plugin uninstall deus-ex-machina@deus-ex-machina` dentro de Claude Code (o quita las entradas de `settings.json` si lo instalaste a mano), detén el puente y borra la carpeta.

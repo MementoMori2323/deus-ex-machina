@@ -47,6 +47,16 @@ Then type **`/deus`** in Claude Code: it starts the bridge if needed and opens t
 
 …and the same entry for every event listed in [`hooks/hooks.json`](hooks/hooks.json).
 
+**Updating** — after new changes land on `main`, run inside Claude Code:
+
+```
+/plugin marketplace update deus-ex-machina
+```
+
+If a new command (like `/deus`) doesn't show up, reinstall with `/plugin install deus-ex-machina@deus-ex-machina` and restart Claude Code.
+
+**Check that Ultracode is detected** — run `/effort ultracode on`, then open http://127.0.0.1:7777/state. You should see `"ultra":true`. If you don't, your Claude Code version reports the setting in a way the bridge doesn't recognize yet: set `DEUS_ULTRA=1` before launching `claude` to force it, and open an issue with what `/state` shows.
+
 ## What maps to what
 
 | Claude Code hook | Scene |
@@ -89,7 +99,7 @@ npm start     # run the bridge in the foreground with a log of every event
 npm run open  # same as /deus: start the bridge if needed and open the page
 ```
 
-Keyboard on the page: `1`–`6` force a state · `Space` demo cycle · `A` ambient (full screen).
+Keyboard on the page: `1`–`6` force a state · `Space` demo cycle · `A` ambient (full screen) · `U` Ultracode variant. Add `#ultracode` to the page URL to open it with the variant already on.
 
 ---
 
@@ -100,6 +110,9 @@ Keyboard on the page: `1`–`6` force a state · `Space` demo cycle · `A` ambie
 1. Instala el plugin: `/plugin marketplace add MementoMori2323/deus-ex-machina` y `/plugin install deus-ex-machina@deus-ex-machina`.
 2. Escribe **`/deus`** en Claude Code: abre la escena en tu navegador (http://127.0.0.1:7777).
 3. Trabaja con Claude Code. La insignia pasa a **En vivo**.
+4. Para actualizar tras cambios en `main`: `/plugin marketplace update deus-ex-machina`.
+
+**Ultracode:** con `/effort ultracode on` todos los estados se encienden en fuego. Para comprobar que se detecta, abre http://127.0.0.1:7777/state y busca `"ultra":true`. Si no aparece, lanza `claude` con `DEUS_ULTRA=1` para forzarlo. En la página, la tecla `U` lo activa a mano y `#ultracode` al final de la URL la abre ya encendida. Guía completa: [docs/GUIA.md](docs/GUIA.md).
 
 Todo corre en tu máquina; el puente solo escucha en `127.0.0.1`.
 
