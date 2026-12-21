@@ -212,7 +212,7 @@ Salida típica:
 | `A` | Modo ambiente (pantalla completa) |
 | `U` | Activar/desactivar la variante Ultracode |
 | `C` | Activar/desactivar el modo cine |
-| `T` | Cambiar de tema (Cosmos, Cyberpunk) |
+| `T` | Cambiar de tema (Cosmos, Cyberpunk, Océano, Tinta, Terminal) |
 | `Esc` o clic | Salir del modo ambiente |
 
 ---
@@ -302,7 +302,7 @@ Las etiquetas se cortan a 40 caracteres.
 | Deslizadores | debajo | Complejidad, intensidad, agentes y contexto (en modo demo; en vivo los controla Claude) |
 | Comentarios | botón | Lo que Claude va escribiendo mientras trabaja: el último sobre la escena y todo el turno debajo. Apágalos si compartes pantalla |
 | Avisos | botón | Notificación del sistema si Claude pide permiso, el turno se detiene por un error de la API o termina uno de 30 s o más. Solo cuando no estás mirando la página. Apagados por defecto |
-| Tema | botones, `T` o `#cyberpunk` en la URL | Cambia el mundo entero, no solo los colores. **Cosmos** es el de siempre. En **Cyberpunk**, Claude es un núcleo hexagonal sobre una ciudad de neón con lluvia, las herramientas viajan por circuitos, los subagentes son drones y los permisos entran con interferencias. La página recuerda tu elección |
+| Tema | botones, `T`, o `#cyberpunk`, `#ocean`, `#ink` y `#terminal` en la URL | Cambia el mundo entero, no solo los colores. **Cosmos**: el de siempre. **Cyberpunk**: un núcleo hexagonal sobre una ciudad de neón; los subagentes son drones. **Océano**: una medusa entre corrientes y bancos de peces; los subagentes son peces linterna. **Tinta**: trazos de pincel que se secan sobre papel oscuro. **Terminal**: todo con caracteres, alrededor de una rosquilla ASCII. La página recuerda tu elección |
 | Cine | botón o `C` | Cámara que se mueve y se acerca a los subagentes y a los permisos, profundidad, resplandor y, en modo ambiente, bandas negras, subtítulos y títulos. La cámara se queda quieta si tu sistema pide menos movimiento |
 | ES / EN | arriba a la derecha | Idioma de la interfaz |
 
