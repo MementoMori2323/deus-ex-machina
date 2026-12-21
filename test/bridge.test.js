@@ -312,3 +312,33 @@ test("live comments: Claude's words and tools, never its reasoning", () => {
   fs.writeFileSync(f, as('z', { type: 'text', text: 'new' }));
   assert.deepStrictEqual(read(s).items.map((i) => i.x), ['new'], 'a rewritten file starts over');
 });
+
+test('subagents keep their own name, tools and end', async () => {
+  const dir = path.dirname(tmp('')), tr = path.join(dir, 'm.jsonl'), b = { session_id: 'c1', transcript_path: tr };
+  fs.writeFileSync(tr, ''); fs.mkdirSync(path.join(dir, 'm', 'subagents'), { recursive: true });
+  // started in the opposite order to their launch: the metadata tells them apart
+  fs.writeFileSync(path.join(dir, 'm', 'subagents', 'agent-x2.meta.json'), JSON.stringify({ toolUseId: 't2', description: 'Second' }));
+  fs.writeFileSync(path.join(dir, 'm', 'subagents', 'agent-x1.meta.json'), JSON.stringify({ toolUseId: 't1', description: 'First' }));
+  const crew = async () => (await state()).crew.filter((c) => !c.ses);
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  hook({ ...b, hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_use_id: 't1', tool_input: { description: 'First', subagent_type: 'Explore' } });
+  hook({ ...b, hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_use_id: 't2', tool_input: { description: 'Second' } });
+  hook({ ...b, hook_event_name: 'SubagentStart', agent_id: 'x2', agent_type: 'general-purpose' });
+  hook({ ...b, hook_event_name: 'SubagentStart', agent_id: 'x1', agent_type: 'Explore' });
+  const t = { agent_id: 'x2', tool_name: 'Read', tool_use_id: 'r1', tool_input: { file_path: '/a/z.ts' } };
+  hook({ ...b, hook_event_name: 'PreToolUse', ...t });
+  let c = await crew();
+  assert.deepStrictEqual(c.map((x) => [x.id, x.name, x.type, x.st, x.calls]), [['x1', 'First', 'Explore', 1, []], ['x2', 'Second', '', 2, ['r~']]]);
+  assert.deepStrictEqual(c[1].act, { v: 'read', o: 'z.ts' });
+  assert.strictEqual((await state()).callsTotal, 2, 'their tools are not mixed with the main ones');
+  hook({ ...b, hook_event_name: 'PermissionRequest', ...t });
+  assert.strictEqual((await crew())[1].st, 4);
+  hook({ ...b, hook_event_name: 'PostToolUseFailure', ...t });
+  assert.deepStrictEqual((await state()).subTally, { r: 1, f: 1 });
+  hook({ ...b, hook_event_name: 'SubagentStop', agent_id: 'internal' });
+  assert.deepStrictEqual((await crew()).map((x) => x.st), [1, 1], 'an unknown agent ending does not end another');
+  hook({ ...b, hook_event_name: 'PostToolUse', tool_name: 'Agent', tool_use_id: 't2', tool_input: {}, tool_response: { status: 'async_launched' } });
+  hook({ ...b, hook_event_name: 'Stop' });
+  assert.deepStrictEqual((await crew()).map((x) => x.st), [3, 1], 'background subagents outlive the turn');
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});

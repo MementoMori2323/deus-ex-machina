@@ -67,7 +67,7 @@ If a new command (like `/deus`) doesn't show up, reinstall with `/plugin install
 | `UserPromptSubmit` | ◎ Deep focus — thinking |
 | `PreToolUse` / `PostToolUse` | ≋ Flow — a bubble shows the real call (`Edit · auth.ts`, `Bash · npm test`…) |
 | `PostToolUseFailure`, `PermissionRequest`, `Notification` | ! Alert — amber, with the message |
-| `SubagentStart` / `SubagentStop`, `Task`/`Agent` tool | mini-scenes orbiting the main one, one per subagent |
+| `SubagentStart` / `SubagentStop`, `Task`/`Agent` tool | a planet orbiting Claude per subagent: its task name, what it is doing now and its own tool calls as moons. When it ends, it falls back into the core |
 | `Stop` | ✓ Clarity — the turn is done, settles to idle after 12 s |
 | `PreCompact` / `PostCompact` | ◉ Compacting — everything collapses into a core, then back to work |
 | `Interrupt`, `StopFailure` | Esc goes back to idle; an API error shows as an alert |
@@ -82,7 +82,7 @@ If a new command (like `/deus`) doesn't show up, reinstall with `/plugin install
 - **Permission alerts** show at once and clear when you answer. Clearing right away needs `/deus-context`; without it, amber lasts until the tool ends.
 - **Light on your machine**: resolution adapts if the scene can't keep up, and it drops to 30 fps at rest. Three of the hooks run in the background so Claude doesn't wait for them.
 - **Ultracode variant**: with `/effort ultracode on` (or `DEUS_ULTRA=1`) every state catches fire: a living flame floor, sparks, faster motion, an ULTRACODE badge, a spark burst when the turn finishes and a running count of parallel subagents. `ultrathink`/`ultracode` in a single prompt lights it for that turn only. Toggle it by hand with the `U` key.
-- **Several sessions** at once: the most recently active one drives the main scene; the others show up as orbiting mini-scenes.
+- **Several sessions** at once: the most recently active one drives the main scene; the others show up as ringed planets.
 - **Live / Simulated badge**: always honest. With no bridge (or the bridge silent for 60 s) the page falls back to the demo cycle.
 
 ## Configuration
@@ -115,7 +115,7 @@ Keyboard on the page: `1`–`6` force a state · `Space` demo cycle · `A` ambie
 
 ## Español
 
-**Deus Ex Machina** convierte los hooks de Claude Code en una escena viva: piensa (anillos que respiran), usa herramientas (líneas de energía y burbujas con la llamada real), lanza subagentes (mini-escenas orbitando), pide permiso (todo se tensa en ámbar), compacta (todo colapsa a un núcleo) y termina (un pulso de cierre). El anillo exterior es el uso real de contexto.
+**Deus Ex Machina** convierte los hooks de Claude Code en una escena viva: piensa (anillos que respiran), usa herramientas (líneas de energía y burbujas con la llamada real), lanza subagentes (planetas en órbita con su tarea y sus herramientas), pide permiso (todo se tensa en ámbar), compacta (todo colapsa a un núcleo) y termina (un pulso de cierre). El anillo exterior es el uso real de contexto.
 
 1. Instala el plugin: `/plugin marketplace add MementoMori2323/deus-ex-machina` y `/plugin install deus-ex-machina@deus-ex-machina`.
 2. Escribe **`/deus`** en Claude Code: abre la escena en tu navegador (http://127.0.0.1:7777).

@@ -38,7 +38,7 @@ Tiene dos modos, y la insignia de la esquina superior derecha siempre dice cuál
 | **En vivo** (punto verde) | Está recibiendo eventos reales de Claude Code a través del puente local. |
 | **Simulado** (punto gris) | No hay puente o lleva 60 s sin señal: la página reproduce un ciclo de demostración. |
 
-Nada de lo que ves en modo **En vivo** es inventado: las burbujas de herramientas muestran la llamada real (`Edit · auth.ts`, `Bash · npm test`), el anillo exterior es el uso real de contexto y las mini-escenas son subagentes o sesiones que existen.
+Nada de lo que ves en modo **En vivo** es inventado: las burbujas de herramientas muestran la llamada real (`Edit · auth.ts`, `Bash · npm test`), el anillo exterior es el uso real de contexto y las planetas son subagentes o sesiones que existen.
 
 ---
 
@@ -235,7 +235,7 @@ Cuando la sesión tiene **Ultracode** activo, todos los estados pasan a su versi
 | Todos | Suelo de llamas, paleta hacia el fuego, movimiento un 35 % más rápido, badge **ULTRACODE** y brillo rojo alrededor |
 | Pensando | Anillos calientes que sueltan chispas en espiral |
 | Herramientas | Chispas disparadas en la dirección del flujo |
-| Subagentes | Mini-escenas teñidas de fuego y contador de agentes en la cabecera (`· 5 agents`) |
+| Subagentes | Planetas y contador de agentes en la cabecera (`· 5 agents`) |
 | Necesita atención | Brasas que suben rápido y llamas que parpadean |
 | Completo | Explosión de chispas desde el centro |
 | Compactando | Las brasas caen hacia el núcleo |
@@ -259,9 +259,12 @@ Si sale `"ultra":false`, mira [Ultracode no se activa](#ultracode-no-se-activa).
 
 ### Subagentes y sesiones paralelas
 
-- Cuando Claude usa la herramienta `Task`/`Agent`, aparece una **mini-escena orbitando** por cada subagente (hasta 3 visibles). Cambia de estado con sus propias herramientas y desaparece 5 s después de terminar.
-- Si tienes **varias sesiones de Claude Code abiertas**, la más reciente controla la escena principal y las demás aparecen como mini-escenas.
-- Las líneas punteadas entre el centro y las mini-escenas representan el trabajo delegado.
+- Cada subagente es un **planeta que orbita a Claude** (hasta 8 visibles), con el nombre de su tarea y lo que está haciendo ahora.
+- El color del planeta es su estado: morado piensa, naranja usa herramientas, ámbar espera tu permiso, verde terminó.
+- Las **lunas** son sus últimas herramientas, con los mismos colores que las estrellas; en rojo, las que fallaron. El planeta crece cuanto más trabaja.
+- Pasa el cursor o tócalo para ver su tipo, cuántas herramientas lleva y cuánto tiempo.
+- Al terminar, cae hacia el centro: su resultado vuelve a Claude. Los que van en segundo plano siguen aunque acabe el turno.
+- Si tienes **varias sesiones abiertas**, la más reciente controla la escena y las demás son planetas con anillo.
 
 ### Etiquetas de las burbujas de herramientas
 
@@ -524,7 +527,8 @@ Todas las rutas en `http://127.0.0.1:7777`.
 |---|---|---|---|
 | `ts` | número | sí | Marca de tiempo (ms) |
 | `st` | 0–5 | sí | Estado principal: 0 reposo, 1 pensando, 2 herramientas, 3 completo, 4 atención, 5 compactando |
-| `agents` | número[] | sí | Estados de hasta 3 mini-escenas (subagentes y otras sesiones) |
+| `agents` | número[] | sí | Estados de hasta 3 subagentes u otras sesiones (formato antiguo) |
+| `crew` | objeto[] | no | Hasta 8 planetas: `id`, `st`, `name`, `type`, `act`, `calls`, `n`, `ms` y `ses` si es otra sesión |
 | `ctx` | 0–1 | si se conoce | Uso de contexto |
 | `proj` | texto | con sesión | Nombre de la carpeta de trabajo |
 | `sessions` | número | con sesión | Sesiones de Claude Code activas |
@@ -585,7 +589,7 @@ Todo está en `web/index.html`:
 
 - **Probado en Linux;** Windows y macOS deberían funcionar igual (solo usa Node estándar), pero conviene confirmarlo en tu equipo.
 - **Sin `/deus-context`, la ventana de contexto se deduce:** los tokens son los reales, pero la ventana sale del modelo, tus ajustes y el entorno. No ve `--autocompact`, los ajustes administrados por tu organización ni las ampliaciones puntuales que hace Claude Code.
-- **Solo se ve una sesión principal;** las demás aparecen como mini-escenas, hasta 3 en total.
+- **Solo se ve una sesión principal;** las demás aparecen como planetas con anillo, hasta 8 planetas en total.
 - **Eventos recientes:** algunos hooks (ver [sección 11](#algunos-estados-no-aparecen-nunca)) dependen de la versión de Claude Code.
 - **Detección de Ultracode sin verificar en una sesión real:** el puente busca `/effort ultracode` en el prompt, el transcript y el payload de los hooks, pero el formato exacto depende de la versión de Claude Code. `DEUS_ULTRA=1` siempre funciona.
 - **El tiempo de "pensar" no se mide directamente:** Claude Code no emite un evento al empezar a escribir la respuesta, así que *Pensando* cubre todo el tiempo entre herramientas.
@@ -602,7 +606,7 @@ Todo está en `web/index.html`:
    - las burbujas reales `Read`, `Grep`, `Edit`, `Bash · npm test`;
    - el ámbar si pide permiso para ejecutar algo;
    - el pulso verde de *Clarity* al terminar.
-5. Pide algo con **subagentes** (*"Usa un agente para explorar el repo y otro para revisar los tests"*) para que aparezcan las mini-escenas orbitando.
+5. Pide algo con **subagentes** (*"Usa un agente para explorar el repo y otro para revisar los tests"*) para que aparezcan los planetas.
 6. Ejecuta `/compact` para enseñar el colapso de *Compacting* y cómo el anillo de contexto se vacía.
 7. Activa **Ultracode** (`/effort ultracode on`) y pide una tarea grande (*"Audita la seguridad del repo y verifica cada hallazgo"*): la escena se enciende en fuego, aparecen muchos subagentes con su contador y al terminar estalla en chispas.
 8. Cierra con la idea: **un canal de estado de Claude, local y abierto (`/events`), del que esta escena es solo un ejemplo.**
