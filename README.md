@@ -73,7 +73,7 @@ If a new command (like `/deus`) doesn't show up, reinstall with `/plugin install
 | `Interrupt`, `StopFailure` | Esc goes back to idle; an API error shows as an alert |
 | `SessionEnd` | session removed |
 
-- **Context ring**: the same percentage Claude Code reports: input tokens of the last reply over the session's auto-compact window. The window comes from the model, your settings and Claude Code's environment (400k by default on current 1M models). The scene shows both numbers (`24% · 95k / 400k · Opus 5.6`), and a dash when there is no reading yet. It turns amber from 75% and red from 90%.
+- **Context ring**: the same percentage Claude Code reports: input tokens of the last reply over the session's auto-compact window. The window comes from the model, your settings and Claude Code's environment (400k by default on current 1M models). The scene shows both numbers (`24% · 95k / 400k · Opus 5.6`), and a dash when there is no reading yet. It turns amber above 75%.
 - **Turn constellation**: every tool call of the turn becomes a star, in order and colored by kind (read, edit, shell, web, agents, other). It pulses while running and stays as a red cross if it failed; the last 48 are shown, with counts and the turn's duration.
 - **Ultracode variant**: with `/effort ultracode on` (or `DEUS_ULTRA=1`) every state catches fire: a living flame floor, sparks, faster motion, an ULTRACODE badge, a spark burst when the turn finishes and a running count of parallel subagents. `ultrathink`/`ultracode` in a single prompt lights it for that turn only. Toggle it by hand with the `U` key.
 - **Several sessions** at once: the most recently active one drives the main scene; the others show up as orbiting mini-scenes.

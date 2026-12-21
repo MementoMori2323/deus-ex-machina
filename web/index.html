@@ -161,7 +161,7 @@ fsay:[['Esperando instrucciones.'],['Leyendo el pedido y planificando los pasos.
 howT:'Cómo funciona',howP1:'Cada estado corresponde a un evento real del ciclo de trabajo de Claude, recibido desde los hooks de Claude Code:',
 ev:['Sin eventos','Prompt enviado','Antes de una herramienta','Fin del turno','Error o permiso pendiente','Antes de compactar'],
 howP2:'Lo que es real y lo que no:',
-b1:'La insignia dice siempre si lo que ves es una señal real de Claude o una simulación de demostración.',b2:'Con el puente local activo, cada hook de Claude Code (prompt, herramientas, subagentes, permisos, compactación) mueve la escena en tiempo real, y el anillo muestra el uso de contexto leído del transcript. Sin señal, la página vuelve sola a la demo.',b3:'Todo ocurre en tu máquina: el puente escucha solo en 127.0.0.1 y no envía datos a ningún lado.',b5:'Cada estrella del círculo es una herramienta usada en este turno, en orden y con el color de su tipo. Parpadea mientras se ejecuta y queda como una cruz si falla. El anillo grueso es el contexto: ámbar desde el 75 % y rojo desde el 90 %.',b4:'Respeta la preferencia de movimiento reducido, se pausa cuando la pestaña no está visible y baja la carga si el dispositivo va lento.',
+b1:'La insignia dice siempre si lo que ves es una señal real de Claude o una simulación de demostración.',b2:'Con el puente local activo, cada hook de Claude Code (prompt, herramientas, subagentes, permisos, compactación) mueve la escena en tiempo real, y el anillo muestra el uso de contexto leído del transcript. Sin señal, la página vuelve sola a la demo.',b3:'Todo ocurre en tu máquina: el puente escucha solo en 127.0.0.1 y no envía datos a ningún lado.',b5:'Cada estrella del círculo es una herramienta usada en este turno, en orden y con el color de su tipo. Parpadea mientras se ejecuta y queda como una cruz si falla. El anillo exterior es el contexto: se vuelve ámbar por encima del 75 %.',b4:'Respeta la preferencia de movimiento reducido, se pausa cuando la pestaña no está visible y baja la carga si el dispositivo va lento.',
 waitCC:'Conectado. Esperando a Claude Code…',lost:'Puente desconectado. Volviendo a la demo.',foot:'Concepto: Abe',keys:'Teclas: 1–6 estado · Espacio ciclo · A ambiente · U ultracode',ultOn:'Ultracode: activo',ultOff:'Ultracode: apagado',agentsN:'agentes',agent1:'agente',kinds:{r:'Leer',e:'Editar',b:'Terminal',w:'Web',a:'Agentes',o:'Otras'},failed:'Con error',call1:'herramienta',callN:'herramientas',noCalls:'Cada herramienta del turno aparecerá como una estrella.'},
 en:{sub:'A visual environment that changes with what Claude is actually doing: thinking, using tools, compacting or finishing.',hint:'Tap or press Esc to exit',lState:'State',lCtx:'Kind of work',lTheme:'Theme',sCx:'Task complexity',sIn:'Intensity',sAg:'Active agents',sCu:'Context used',
 autoOn:'Demo cycle: on',autoOff:'Demo cycle: paused',sndOn:'Sound: on',sndOff:'Sound: off',sndNo:'Sound unavailable',amb:'Ambient mode',
@@ -176,7 +176,7 @@ fsay:[['Waiting for instructions.'],['Reading the request and planning the steps
 howT:'How it works',howP1:'Each state maps to a real event in Claude’s working loop, received from Claude Code hooks:',
 ev:['No events','Prompt submitted','Before a tool call','Turn finished','Error or pending permission','Before compaction'],
 howP2:'What is real and what is not:',
-b1:'The badge always says whether you are seeing a real signal from Claude or a demo simulation.',b2:'With the local bridge running, every Claude Code hook (prompt, tools, subagents, permissions, compaction) moves the scene in real time, and the ring shows context usage read from the transcript. With no signal the page falls back to the demo on its own.',b3:'Everything happens on your machine: the bridge listens on 127.0.0.1 only and sends no data anywhere.',b5:'Each star on the circle is a tool call from this turn, in order and colored by type. It pulses while running and stays as a cross if it failed. The thick ring is context: amber from 75%, red from 90%.',b4:'It honors reduced-motion settings, pauses when the tab is hidden and lowers its load on slow devices.',
+b1:'The badge always says whether you are seeing a real signal from Claude or a demo simulation.',b2:'With the local bridge running, every Claude Code hook (prompt, tools, subagents, permissions, compaction) moves the scene in real time, and the ring shows context usage read from the transcript. With no signal the page falls back to the demo on its own.',b3:'Everything happens on your machine: the bridge listens on 127.0.0.1 only and sends no data anywhere.',b5:'Each star on the circle is a tool call from this turn, in order and colored by type. It pulses while running and stays as a cross if it failed. The outer ring is context: it turns amber above 75%.',b4:'It honors reduced-motion settings, pauses when the tab is hidden and lowers its load on slow devices.',
 waitCC:'Connected. Waiting for Claude Code…',lost:'Bridge disconnected. Back to the demo.',foot:'Concept: Abe',keys:'Keys: 1–6 state · Space cycle · A ambient · U ultracode',ultOn:'Ultracode: on',ultOff:'Ultracode: off',agentsN:'agents',agent1:'agent',kinds:{r:'Read',e:'Edit',b:'Shell',w:'Web',a:'Agents',o:'Other'},failed:'Failed',call1:'tool call',callN:'tool calls',noCalls:'Each tool call in the turn will appear as a star.'}};
 var HOOK=['SessionStart','UserPromptSubmit','PreToolUse','Stop','Notification','PreCompact'];
 var L='es';try{L=localStorage.getItem('ca-lang')||((navigator.language||'').slice(0,2)==='es'?'es':'en');}catch(e){L=(navigator.language||'').slice(0,2)==='es'?'es':'en';}
@@ -385,7 +385,7 @@ if(s)s.f=String(d.calls[q]).charAt(1);else addStar(n,String(d.calls[q]),first);}
 callsN=d.callsTotal||0;turnMs=+d.turnMs||0;turnAtP=performance.now();turnOn=!!d.turnOn;
 }
 function starsDraw(c,cx,cy,mn,tt){
-var Rs=mn*0.395,rot=rm?0:tt*0.012,q,s,a,e,x,y,px,py,age,z,k=Math.max(1,mn/480),dim=st===0?0.5:1;
+var Rs=mn*0.385,rot=rm?0:tt*0.012,q,s,a,e,x,y,px,py,age,z,k=Math.max(1,mn/480),dim=st===0?0.5:1;
 c.lineCap='round';
 for(q=0;q<stars.length;q++){
 s=stars[q];age=tt-s.t0;e=rm?1:1-Math.pow(1-Math.min(1,age/0.7),3);
@@ -416,25 +416,14 @@ if(bad){var sp=document.createElement('span'),x=document.createElement('i');x.cl
 }
 function fxDraw(tt,W,H){
 if(!W)return;
-var c=fxc,rg=main.rg,cx=W/2,cy=H/2,mn=Math.min(W,H),R=mn*0.45,q,a,b;
+var c=fxc,rg=main.rg,cx=W/2,cy=H/2,mn=Math.min(W,H),R=mn*0.43,q,a,b;
 c.clearRect(0,0,W,H);
 for(q=0;q<SKY.length;q++){b=SKY[q];c.fillStyle='rgba(225,230,255,'+(b[2]*(0.6+0.4*Math.sin(tt*b[3]*sc+q)))+')';c.fillRect(b[0]*W,b[1]*H,b[4],b[4]);}
 floor(c,W,H,tt);
 CUd+=(CU-CUd)*0.12;
-var known=!live||!!CK,gc=CUd>=0.9?'255,92,70':CUd>=0.75?'255,190,60':main.col.map(Math.round).join(','),gw=Math.max(4,mn*0.012);
-c.lineCap='butt';c.lineWidth=gw;c.strokeStyle='rgba(255,255,255,'+(known?0.1:0.06)+')';
-if(!known)c.setLineDash([3,9]);
-c.beginPath();c.arc(cx,cy,R,0,6.283);c.stroke();c.setLineDash([]);
-c.lineWidth=1;
-for(q=0;q<20;q++){a=q*0.31416-1.5708;b=q%5?gw*0.9:gw*1.7;c.strokeStyle='rgba(255,255,255,'+(q%5?0.16:0.4)+')';c.beginPath();c.moveTo(cx+Math.cos(a)*(R-gw/2-2),cy+Math.sin(a)*(R-gw/2-2));c.lineTo(cx+Math.cos(a)*(R-gw/2-2-b),cy+Math.sin(a)*(R-gw/2-2-b));c.stroke();}
-if(known&&CUd>0.004){
-a=-1.5708+6.283*CUd;c.lineCap='round';
-c.lineWidth=gw*3;c.strokeStyle='rgba('+gc+',.16)';c.beginPath();c.arc(cx,cy,R,-1.5708,a);c.stroke();
-c.lineWidth=gw;c.strokeStyle='rgba('+gc+',.92)';c.beginPath();c.arc(cx,cy,R,-1.5708,a);c.stroke();
-b=CUd>=0.75?1+0.25*Math.sin(tt*4*sc):1;
-c.fillStyle='rgba('+gc+',.3)';c.beginPath();c.arc(cx+Math.cos(a)*R,cy+Math.sin(a)*R,gw*1.9*b,0,6.283);c.fill();
-c.fillStyle='#fff';c.beginPath();c.arc(cx+Math.cos(a)*R,cy+Math.sin(a)*R,gw*0.62,0,6.283);c.fill();
-}
+c.lineWidth=3;c.lineCap='round';
+c.strokeStyle=rg(0.12);c.beginPath();c.arc(cx,cy,R,0,6.283);c.stroke();
+if(CUd>0.004){c.strokeStyle=CUd>0.75?'rgba(255,190,60,.85)':rg(0.6);c.beginPath();c.arc(cx,cy,R,-1.5708,-1.5708+6.283*CUd);c.stroke();}
 starsDraw(c,cx,cy,mn,tt);
 c.lineCap='round';
 for(q=0;q<na-1;q++){

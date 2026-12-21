@@ -286,7 +286,7 @@ Las etiquetas se cortan a 40 caracteres.
 | Nombre del estado | arriba a la izquierda | Glifo + nombre + descripción |
 | `Contexto 42% · mi-proyecto` | bajo el nombre | Uso de contexto y carpeta de la sesión activa |
 | Insignia | arriba a la derecha | **En vivo** / **Simulado** |
-| Anillo exterior | alrededor de la escena | Uso de contexto; se vuelve ámbar desde el 75 % y rojo desde el 90 % |
+| Anillo exterior | alrededor de la escena | Uso de contexto; se vuelve ámbar por encima del 75 % |
 | Constelación | círculo interior | Cada herramienta del turno es una estrella, en orden y con el color de su tipo; parpadea mientras corre y queda como una cruz roja si falla. Se ven las últimas 48 |
 | Recuento | bajo la escena | Cuántas herramientas de cada tipo lleva el turno |
 | Burbujas | suben desde abajo | Herramientas reales, avisos y palabras de "pensando" |
