@@ -287,14 +287,15 @@ Las etiquetas se cortan a 40 caracteres.
 | `Contexto 42% · mi-proyecto` | bajo el nombre | Uso de contexto y carpeta de la sesión activa |
 | Insignia | arriba a la derecha | **En vivo** / **Simulado** |
 | Anillo exterior | alrededor de la escena | Uso de contexto; se vuelve ámbar por encima del 75 % |
-| Constelación | círculo interior | Cada herramienta del turno es una estrella, en orden y con el color de su tipo; parpadea mientras corre y queda como una cruz roja si falla. Se ven las últimas 48 |
+| Constelación | círculo interior | Cada herramienta del turno es una estrella, en orden y con el color de su tipo; parpadea mientras corre y queda como una cruz roja si falla. Se ven las últimas 48. Pasa el cursor, tócala o usa `←` `→` para ver qué fue y cuánto tardó; las lentas son más grandes |
 | Recuento | bajo la escena | Cuántas herramientas de cada tipo lleva el turno |
 | Burbujas | suben desde abajo | Herramientas reales, avisos y palabras de "pensando" |
-| Frase inferior | abajo | Qué está haciendo Claude, en una línea |
+| Frase inferior | abajo | Qué está haciendo Claude: `Editando auth.ts`, `Ejecutando los tests`… |
 | Barra de historial | bajo la escena | Los últimos 45 s de estados, con sus colores |
 | Botones de estado | debajo | Forzar un estado a mano |
 | Tipo de trabajo / Tema | debajo | Tiñen la paleta (General, Código, Escritura, Investigación · Claude, Neutro, Océano, Bosque) |
 | Deslizadores | debajo | Complejidad, intensidad, agentes y contexto (en modo demo; en vivo los controla Claude) |
+| Avisos | botón | Notificación del sistema si Claude pide permiso, el turno se detiene por un error de la API o termina uno de 30 s o más. Solo cuando no estás mirando la página. Apagados por defecto |
 | Sonido | botón | Un dron suave que cambia con el estado y campanillas al terminar o al pedir atención |
 | ES / EN | arriba a la derecha | Idioma de la interfaz |
 
@@ -355,6 +356,7 @@ Usa barras normales `/` en la ruta, también en Windows:
     "PreToolUse":         [{ "matcher": "*", "hooks": [{ "type": "command", "command": "node C:/Users/TU_USUARIO/deus-ex-machina/hooks/send.js", "timeout": 5 }] }],
     "PostToolUse":        [{ "matcher": "*", "hooks": [{ "type": "command", "command": "node C:/Users/TU_USUARIO/deus-ex-machina/hooks/send.js", "timeout": 5 }] }],
     "PostToolUseFailure": [{ "matcher": "*", "hooks": [{ "type": "command", "command": "node C:/Users/TU_USUARIO/deus-ex-machina/hooks/send.js", "timeout": 5 }] }],
+    "PermissionRequest":  [{ "matcher": "*", "hooks": [{ "type": "command", "command": "node C:/Users/TU_USUARIO/deus-ex-machina/hooks/send.js", "timeout": 5 }] }],
     "Notification":       [{ "hooks": [{ "type": "command", "command": "node C:/Users/TU_USUARIO/deus-ex-machina/hooks/send.js", "timeout": 5 }] }],
     "SubagentStart":      [{ "hooks": [{ "type": "command", "command": "node C:/Users/TU_USUARIO/deus-ex-machina/hooks/send.js", "timeout": 5 }] }],
     "SubagentStop":       [{ "hooks": [{ "type": "command", "command": "node C:/Users/TU_USUARIO/deus-ex-machina/hooks/send.js", "timeout": 5 }] }],
@@ -418,6 +420,10 @@ y abre `http://127.0.0.1:7788`.
 ### Windows Firewall pregunta por Node.js
 
 Puedes pulsar **Cancelar**. El puente solo escucha en `127.0.0.1` (tu propia máquina) y no necesita acceso a la red.
+
+### La escena sigue en ámbar después de aprobar un permiso
+
+Claude Code no avisa cuando apruebas. El puente lo nota gracias a la status line, así que necesitas `/deus-context` (solo terminal) y que tu status line no use `refreshInterval`. Sin eso, el ámbar dura hasta que termina la herramienta.
 
 ### Algunos estados no aparecen nunca
 

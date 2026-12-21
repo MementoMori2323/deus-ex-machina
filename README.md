@@ -66,7 +66,7 @@ If a new command (like `/deus`) doesn't show up, reinstall with `/plugin install
 | `SessionStart` | ○ Quiet — idle (◎ after a compaction, Claude keeps working) |
 | `UserPromptSubmit` | ◎ Deep focus — thinking |
 | `PreToolUse` / `PostToolUse` | ≋ Flow — a bubble shows the real call (`Edit · auth.ts`, `Bash · npm test`…) |
-| `PostToolUseFailure`, `Notification` (permission) | ! Alert — amber, with the message |
+| `PostToolUseFailure`, `PermissionRequest`, `Notification` | ! Alert — amber, with the message |
 | `SubagentStart` / `SubagentStop`, `Task`/`Agent` tool | mini-scenes orbiting the main one, one per subagent |
 | `Stop` | ✓ Clarity — the turn is done, settles to idle after 12 s |
 | `PreCompact` / `PostCompact` | ◉ Compacting — everything collapses into a core, then back to work |
@@ -76,6 +76,9 @@ If a new command (like `/deus`) doesn't show up, reinstall with `/plugin install
 - **Context ring**: the same percentage Claude Code reports: input tokens of the last reply over the session's auto-compact window. The window comes from the model, your settings and Claude Code's environment (400k by default on current 1M models). The scene shows both numbers (`24% · 95k / 400k · Opus 5.6`), and a dash when there is no reading yet. It turns amber above 75%.
 - **Exact context reading (recommended, terminal)**: run `/deus-context` once. Claude Code only hands its own percentage to the status line, so this wraps yours (it keeps looking the same) and forwards the number to the bridge. `/state` then shows `"ctxExact":true`. Undo with `/deus-context off`. In the app, which has no status line, type `/context` once in a session: the bridge reads the real window from its output. Otherwise it works the window out as described above.
 - **Turn constellation**: every tool call of the turn becomes a star, in order and colored by kind (read, edit, shell, web, agents, other). It pulses while running and stays as a red cross if it failed; the last 48 are shown, with counts and the turn's duration.
+- **Star details**: hover or tap a star, or use `←` `→`, to see the call, how long it took and whether it failed. Slower calls are bigger.
+- **Desktop alerts** (off by default, *Alerts* button): when Claude needs your permission, the turn stops on an API error, or a turn of 30 s or more finishes. Only when the page isn't in front of you. The tab title and icon always show the state.
+- **Permission alerts** show at once and clear when you answer. Clearing right away needs `/deus-context`; without it, amber lasts until the tool ends.
 - **Ultracode variant**: with `/effort ultracode on` (or `DEUS_ULTRA=1`) every state catches fire: a living flame floor, sparks, faster motion, an ULTRACODE badge, a spark burst when the turn finishes and a running count of parallel subagents. `ultrathink`/`ultracode` in a single prompt lights it for that turn only. Toggle it by hand with the `U` key.
 - **Several sessions** at once: the most recently active one drives the main scene; the others show up as orbiting mini-scenes.
 - **Live / Simulated badge**: always honest. With no bridge (or the bridge silent for 60 s) the page falls back to the demo cycle.
@@ -104,7 +107,7 @@ npm start     # run the bridge in the foreground with a log of every event
 npm run open  # same as /deus: start the bridge if needed and open the page
 ```
 
-Keyboard on the page: `1`–`6` force a state · `Space` demo cycle · `A` ambient (full screen) · `U` Ultracode variant. Add `#ultracode` to the page URL to open it with the variant already on.
+Keyboard on the page: `1`–`6` force a state · `Space` demo cycle · `A` ambient (full screen) · `U` Ultracode variant · `←` `→` browse the turn's stars. Add `#ultracode` to the page URL to open it with the variant already on.
 
 ---
 

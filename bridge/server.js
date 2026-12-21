@@ -73,6 +73,7 @@ function handleStatus(p) {
   const pct = typeof c.used_percentage === 'number' ? c.used_percentage : null;
   s.native = { pct, tokens: +c.total_input_tokens || 0, at: Date.now() };
   if (+c.context_window_size > 0) s.size = +c.context_window_size;
+  answered(s);
   broadcast();
 }
 function context(s) {
@@ -113,33 +114,74 @@ function toolLabel(name, inp) {
   return s.length > 40 ? s.slice(0, 39) + '…' : s;
 }
 
+// What a tool call is doing, as a verb + object the page puts into words.
+function activity(name, inp) {
+  inp = inp || {};
+  const cut = (x) => { x = String(x || '').split('\n')[0].trim(); return x.length > 60 ? x.slice(0, 59) + '…' : x; };
+  const file = base(inp.file_path || inp.notebook_path);
+  switch (name) {
+    case 'Read': return { v: 'read', o: file };
+    case 'Edit': case 'MultiEdit': case 'NotebookEdit': return { v: 'edit', o: file };
+    case 'Write': return { v: 'write', o: file };
+    case 'Grep': case 'Glob': return { v: 'search', o: inp.pattern ? '"' + cut(inp.pattern) + '"' : '' };
+    case 'WebSearch': return { v: 'web', o: cut(inp.query) };
+    case 'WebFetch': try { return { v: 'fetch', o: new URL(inp.url).hostname }; } catch (e) { return { v: 'fetch', o: '' }; }
+    case 'Task': case 'Agent': return { v: 'agent', o: cut(inp.description) };
+    case 'AskUserQuestion': return { v: 'ask', o: '' };
+    case 'Bash': case 'PowerShell': {
+      const c = String(inp.command || '');
+      const has = (re) => new RegExp('(^|[;&|(]\\s*)' + re.source).test(c);
+      if (has(/((npm|pnpm|yarn|bun)( run)? test|npx (jest|vitest|playwright test)|jest|vitest|pytest|python3? -m (pytest|unittest)|(cargo|go|dotnet|mvn|make|deno|rake) test|node --test|rspec|phpunit)\b/)) return { v: 'test', o: '' };
+      if (has(/git push\b/)) return { v: 'push', o: '' };
+      if (has(/git commit\b/)) return { v: 'commit', o: '' };
+      if (has(/((npm|pnpm|yarn|bun) (i|ci|install|add)|pip3? install|uv (add|sync)|poetry install|bundle install|brew install|(sudo )?apt(-get)? install)\b/)) return { v: 'install', o: '' };
+      if (has(/((npm|pnpm|yarn|bun)( run)? build|(cargo|go|dotnet) build|tsc|make)\b/)) return { v: 'build', o: '' };
+      return { v: 'run', o: cut(inp.description || c) };
+    }
+    default: return { v: 'other', o: cut(String(name || '').replace(/^mcp__(.+?)__/, '$1 · ')) };
+  }
+}
+
 // The turn's tool calls, one entry each, for the constellation on the page.
 // k: r read, e edit, b shell, w web, a subagent, o other. st: '~' running, '!' failed, '' ok.
 const KIND = { Read: 'r', Grep: 'r', Glob: 'r', LSP: 'r', NotebookRead: 'r', Edit: 'e', Write: 'e', MultiEdit: 'e', NotebookEdit: 'e',
   Bash: 'b', PowerShell: 'b', BashOutput: 'b', KillShell: 'b', Monitor: 'b', WebSearch: 'w', WebFetch: 'w', Task: 'a', Agent: 'a' };
 const MAX_CALLS = 48;
 function callStart(s, p) {
-  s.calls.push({ id: p.tool_use_id, k: KIND[p.tool_name] || 'o', st: '~' });
+  s.calls.push({ id: p.tool_use_id, name: p.tool_name, k: KIND[p.tool_name] || 'o', st: '~', label: toolLabel(p.tool_name, p.tool_input), t0: Date.now(), ms: null });
   s.callsTotal++;
   if (s.calls.length > MAX_CALLS) s.calls.shift();
 }
 function callEnd(s, p, st) {
   const c = s.calls.find((x) => x.id === p.tool_use_id && x.st === '~');
-  if (c) c.st = st;
+  if (c) { c.st = st; c.ms = Date.now() - c.t0; }
 }
 function turnStart(s) { s.turn++; s.calls = []; s.callsTotal = 0; s.turnAt = Date.now(); s.turnEnd = null; }
-function turnEnd(s) { if (s.turnAt && !s.turnEnd) s.turnEnd = Date.now(); s.calls.forEach((c) => { if (c.st === '~') c.st = ''; }); }
+function turnEnd(s) { if (s.turnAt && !s.turnEnd) s.turnEnd = Date.now(); s.calls.forEach((c) => { if (c.st === '~') { c.st = ''; c.ms = Date.now() - c.t0; } }); }
 
 // ---------- state machine ----------
 function sess(p) {
   const id = String(p.session_id || 'default');
   let s = sessions.get(id);
-  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, timer: null }; sessions.set(id, s); }
+  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, act: null, alert: null, timer: null }; sessions.set(id, s); }
   if (p.cwd) s.proj = base(p.cwd);
   return s;
 }
 function later(s, ms, fn) { clearTimeout(s.timer); s.timer = setTimeout(() => { s.timer = null; fn(); }, ms); }
-function setSt(s, st) { clearTimeout(s.timer); s.timer = null; s.st = st; }
+function setSt(s, st) { clearTimeout(s.timer); s.timer = null; s.st = st; s.alert = null; }
+// kind: permission, tool or api. what: the tool call or error it is about
+function setAlert(s, kind, what) { setSt(s, ST.ALERT); s.alert = { kind, what: what || '', at: Date.now() }; }
+// Claude Code has no "permission granted" event, but it hides the status line while a
+// prompt is open and runs it again as soon as you answer: that is the signal.
+function answered(s) {
+  const a = s.alert;
+  if (s.st !== ST.ALERT || !a || a.kind !== 'permission' || Date.now() - a.at < 350) return;
+  const sl = C.firstSet(s.settings, 'statusLine');
+  if (sl && sl.refreshInterval) return; // it also runs on a timer: proves nothing
+  const c = s.calls.slice().reverse().find((x) => x.st === '~' && x.label === a.what);
+  if (c) c.t0 = Date.now(); // the wait for you is not the tool's time
+  setSt(s, ST.TOOL);
+}
 function runningSub(s, id) {
   return (id && s.subs.find((x) => x.id === id)) || s.subs.find((x) => x.st !== ST.DONE);
 }
@@ -184,9 +226,11 @@ function handle(p, env) {
       }
       setSt(s, ST.THINK);
       turnStart(s);
+      s.act = null;
       break;
     case 'PreToolUse':
       callStart(s, p);
+      if (!fromSub || !s.act) s.act = activity(p.tool_name, p.tool_input);
       out.tool = toolLabel(p.tool_name, p.tool_input);
       if (fromSub) { const sub = runningSub(s, p.agent_id); if (sub) sub.st = ST.TOOL; break; }
       setSt(s, ST.TOOL);
@@ -207,21 +251,21 @@ function handle(p, env) {
       out.tool = toolLabel(p.tool_name, p.tool_input);
       out.note = String(p.error || 'Tool error').split('\n')[0].slice(0, 32);
       if (fromSub) break;
-      setSt(s, ST.ALERT);
+      setAlert(s, 'tool', out.tool);
       later(s, 2500, () => { if (s.st === ST.ALERT) { s.st = ST.THINK; broadcast(); } });
       break;
     }
     case 'PermissionRequest':
-      setSt(s, ST.ALERT);
-      out.note = toolLabel(p.tool_name, p.tool_input).slice(0, 32);
+      setAlert(s, 'permission', toolLabel(p.tool_name, p.tool_input));
+      out.note = s.alert.what.slice(0, 32);
       break;
     case 'Notification': {
       const msg = String(p.message || '');
       const type = p.notification_type || '';
       if (type === 'idle_prompt') { if (s.st !== ST.DONE) { setSt(s, ST.IDLE); s.ultraTurn = false; } }
       else if (type === 'permission_prompt' || type === 'elicitation_dialog' || /permission|approve|input/i.test(msg)) {
-        setSt(s, ST.ALERT);
-        if (msg) out.say = msg;
+        // PermissionRequest already said it, about six seconds earlier
+        if (!(s.st === ST.ALERT && s.alert && s.alert.kind === 'permission')) setAlert(s, 'permission', msg);
       } else if (msg) out.note = msg.slice(0, 32);
       break;
     }
@@ -257,9 +301,9 @@ function handle(p, env) {
       s.subs.filter((x) => String(x.id).startsWith('pending:')).forEach((x) => finishSub(s, x));
       break;
     case 'StopFailure': // the turn died on an API error: no Stop follows
-      setSt(s, ST.ALERT);
       turnEnd(s);
       out.note = String(p.error || 'API error').replace(/_/g, ' ').slice(0, 32);
+      setAlert(s, 'api', out.note);
       later(s, 12000, () => { if (s.st === ST.ALERT) { s.st = ST.IDLE; s.ultraTurn = false; broadcast(); } });
       break;
     case 'SessionEnd':
@@ -285,7 +329,7 @@ function snapshot(extra) {
   for (const s of sessions.values()) if (s !== prim) agents.push(s.st);
   const o = { ts: now, st: prim.st, ultra: ULTRA_ALWAYS || !!(prim.ultraSession ?? C.firstSet(prim.settings, 'ultracode')) || !!prim.ultraTurn, agents: agents.slice(0, 3), agentsTotal: agents.length, proj: prim.proj, sessions: sessions.size };
   if (prim.turnAt) Object.assign(o, { turn: prim.turn, turnMs: (prim.turnEnd || now) - prim.turnAt, turnOn: !prim.turnEnd });
-  Object.assign(o, { calls: prim.calls.map((c) => c.k + c.st), callsTotal: prim.callsTotal });
+  Object.assign(o, { calls: prim.calls.map((c) => [c.k + c.st, c.label, c.ms ?? now - c.t0]), callsTotal: prim.callsTotal, sid: prim.id.slice(0, 8), act: prim.act, alert: prim.alert });
   return Object.assign(o, context(prim), extra);
 }
 

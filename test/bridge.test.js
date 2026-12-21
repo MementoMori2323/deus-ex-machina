@@ -212,11 +212,12 @@ test('the turn keeps one entry per tool call, with its kind and outcome', async 
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
   call('1', 'Read', 'PostToolUse'); call('2', 'Bash', 'PostToolUseFailure'); call('3', 'mcp__x__y'); call('4', 'Edit');
   let s = await state();
-  assert.deepStrictEqual(s.calls, ['r', 'b!', 'o~', 'e~']);
+  assert.deepStrictEqual(s.calls.map((c) => c[0]), ['r', 'b!', 'o~', 'e~']);
+  assert.strictEqual(s.calls[1][1], 'Bash'); assert.ok(s.calls.every((c) => c[2] >= 0));
   assert.strictEqual(s.callsTotal, 4); assert.strictEqual(s.turnOn, true);
   hook({ ...b, hook_event_name: 'Stop' });
   s = await state();
-  assert.deepStrictEqual(s.calls, ['r', 'b!', 'o', 'e']); assert.strictEqual(s.turnOn, false);
+  assert.deepStrictEqual(s.calls.map((c) => c[0]), ['r', 'b!', 'o', 'e']); assert.strictEqual(s.turnOn, false);
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'y' });
   s = await state();
   assert.deepStrictEqual(s.calls, []); assert.strictEqual(s.turn, 2);
@@ -264,4 +265,27 @@ test('/context calibrates the window until the model or /autocompact changes', a
   const quoted = JSON.stringify({ type: 'user', message: { content: [{ type: 'tool_result', content: 'Context Usage 1k / 5k (20%)' }] } }) + '\n';
   assert.strictEqual(C.readTranscript(tmp(reply('claude-opus-5-6', 1) + quoted)).window, null);
   hook({ session_id: 'w1', hook_event_name: 'SessionEnd' });
+});
+
+test('permission: instant alert that clears as soon as you answer', async () => {
+  const b = { session_id: 'p1' }, inp = { tool_name: 'Bash', tool_input: { command: 'npm test' } };
+  const status = () => fetch(base + '/status', { method: 'POST', body: JSON.stringify({ session_id: 'p1', context_window: { used_percentage: 5, total_input_tokens: 9 } }) });
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  hook({ ...b, hook_event_name: 'PreToolUse', tool_use_id: '1', ...inp });
+  assert.deepStrictEqual((await state()).act, { v: 'test', o: '' });
+  hook({ ...b, hook_event_name: 'PermissionRequest', ...inp });
+  await status();
+  let s = await state();
+  assert.deepStrictEqual([s.st, s.alert.kind, s.alert.what], [4, 'permission', 'Bash · npm test'], 'a late refresh is not an answer');
+  await new Promise((r) => setTimeout(r, 450));
+  hook({ ...b, hook_event_name: 'Notification', notification_type: 'permission_prompt', message: 'Claude needs your permission' });
+  assert.strictEqual((await state()).alert.what, 'Bash · npm test');
+  await status();
+  s = await state();
+  assert.deepStrictEqual([s.st, s.alert], [2, null]);
+  assert.ok(s.calls[0][2] < 300, 'waiting for the user is not tool time');
+  hook({ ...b, hook_event_name: 'StopFailure', error: 'rate_limit' });
+  s = await state();
+  assert.deepStrictEqual([s.alert.kind, s.alert.what], ['api', 'rate limit']);
+  hook({ ...b, hook_event_name: 'SessionEnd' });
 });
