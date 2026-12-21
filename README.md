@@ -6,6 +6,8 @@ A live visual environment that reacts to what **Claude Code is actually doing**:
 
 ![Cinema mode: three subagents orbit Claude as planets, finish, and the scene turns amber to ask for permission](docs/img/subagents.gif)
 
+![Cyberpunk theme: a hexagonal core over a neon city, with subagents as drones and a glitching permission request](docs/img/cyberpunk.gif)
+
 📖 **Guía completa en español:** [docs/GUIA.md](docs/GUIA.md) — instalación en Windows/macOS/Linux, estados, configuración, solución de problemas, API y guion de demo.
 
 ![Deus Ex Machina in ambient mode while Claude Code uses tools](docs/img/ambient-tools.jpg)
@@ -83,6 +85,7 @@ If a new command (like `/deus`) doesn't show up, reinstall with `/plugin install
 - **Desktop alerts** (off by default, *Alerts* button): when Claude needs your permission, the turn stops on an API error, or a turn of 30 s or more finishes. Only when the page isn't in front of you. The tab title and icon always show the state.
 - **Permission alerts** show at once and clear when you answer. Clearing right away needs `/deus-context`; without it, amber lasts until the tool ends.
 - **Light on your machine**: resolution adapts if the scene can't keep up, and it drops to 30 fps at rest. Three of the hooks run in the background so Claude doesn't wait for them.
+- **Themes**: **Cosmos** (default) and **Cyberpunk**, where Claude is a hexagonal core wired to a neon city, tool calls travel through circuits, subagents fly as drones and permission requests tear the picture. Switch with `T`, the **Theme** buttons, or `#cyberpunk` in the URL.
 - **Cinema mode**: a camera that drifts, leans in on new subagents and closes in on whatever needs your permission, with depth, bleeding light, letterbox, subtitles and title cards in ambient mode. Turn it off with `C` or the **Cinema** button; it holds still if your system asks for reduced motion.
 - **Ultracode variant**: with `/effort ultracode on` (or `DEUS_ULTRA=1`) every state catches fire: a living flame floor, sparks, faster motion, an ULTRACODE badge, a spark burst when the turn finishes and a running count of parallel subagents. `ultrathink`/`ultracode` in a single prompt lights it for that turn only. Toggle it by hand with the `U` key.
 - **Several sessions** at once: the most recently active one drives the main scene; the others show up as ringed planets.
@@ -112,7 +115,7 @@ npm start     # run the bridge in the foreground with a log of every event
 npm run open  # same as /deus: start the bridge if needed and open the page
 ```
 
-Keyboard on the page: `1`–`6` force a state · `Space` demo cycle · `A` ambient (full screen) · `U` Ultracode variant · `C` cinema · `←` `→` browse the turn's stars. Add `#ultracode` to the page URL to open it with the variant already on.
+Keyboard on the page: `1`–`6` force a state · `Space` demo cycle · `A` ambient (full screen) · `U` Ultracode variant · `C` cinema · `T` theme · `←` `→` browse the turn's stars. Add `#ultracode` to the page URL to open it with the variant already on.
 
 ---
 
