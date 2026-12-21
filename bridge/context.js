@@ -155,4 +155,55 @@ function scan(lines, r) {
   }
 }
 
-module.exports = { parseSize, normModel, native1M, modelLabel, modelWindow, readSettings, firstSet, effectiveWindow, readTranscript };
+// ---------- live comments ----------
+// What Claude writes while it works, with the tools it ran in between: the same
+// thing the chat shows. Progress notes between tool calls are stored as `thinking`
+// blocks marked "updates"; any other thinking is private reasoning and is skipped.
+// Reads only the bytes added since the last call. `label` names a tool call.
+const FEED_MAX = 40, FEED_TEXT = 1500;
+function readFeed(file, f, label) {
+  if (!file || typeof file !== 'string') return f;
+  let fd;
+  try {
+    fd = fs.openSync(file, 'r');
+    const size = fs.fstatSync(fd).size;
+    if (!f || f.file !== file || size < f.pos) f = { file, pos: Math.max(0, size - (1 << 20)), items: [], ver: 0, stale: false };
+    if (size === f.pos) return f;
+    const first = f.pos > 0 && !f.ver && !f.items.length && !f.synced;
+    const buf = Buffer.alloc(size - f.pos);
+    const n = fs.readSync(fd, buf, 0, buf.length, f.pos);
+    const end = buf.subarray(0, n).lastIndexOf(10); // a half-written last line waits for the next read
+    if (end < 0) return f;
+    f.pos += end + 1; f.synced = true;
+    const lines = buf.toString('utf8', 0, end).split('\n');
+    if (first) lines.shift(); // started mid-line
+    for (const ln of lines) if (/"type":\s*"(assistant|user)"/.test(ln)) { let o; try { o = JSON.parse(ln); } catch (e) { continue; } feedLine(f, o, label); }
+  } catch (e) { /* unreadable: keep what we have */ }
+  finally { if (fd !== undefined) try { fs.closeSync(fd); } catch (e) {} }
+  return f;
+}
+function feedLine(f, o, label) {
+  if (!o || o.isSidechain || !o.message) return;
+  const c = o.message.content;
+  if (o.type === 'user') {
+    // a new prompt: the old turn stays until Claude says or does something
+    if (!o.isMeta && !o.isCompactSummary && (typeof c === 'string' || (Array.isArray(c) && !c.some((b) => b && b.type === 'tool_result')))) f.stale = true;
+    return;
+  }
+  if (o.type !== 'assistant' || !Array.isArray(c) || o.message.model === '<synthetic>') return;
+  c.forEach((b, i) => {
+    if (!b) return;
+    const x = b.type === 'text' ? b.text : b.type === 'thinking' && o.thinkingDisplay === 'updates' ? b.thinking : '';
+    const tool = b.type === 'tool_use';
+    if (!tool && !(typeof x === 'string' && x.trim())) return;
+    if (f.stale) { f.items = []; f.stale = false; }
+    const last = f.items[f.items.length - 1];
+    if (!tool) f.items.push({ id: (o.uuid || f.ver) + ':' + i, x: x.trim().length > FEED_TEXT ? x.trim().slice(0, FEED_TEXT) + '…' : x.trim() });
+    else if (last && last.tools) { last.n++; if (last.tools.length < 30) last.tools.push(label(b.name, b.input)); }
+    else f.items.push({ id: (o.uuid || f.ver) + ':' + i, n: 1, tools: [label(b.name, b.input)] });
+    if (f.items.length > FEED_MAX) f.items.shift();
+    f.ver++;
+  });
+}
+
+module.exports = { readFeed, parseSize, normModel, native1M, modelLabel, modelWindow, readSettings, firstSet, effectiveWindow, readTranscript };

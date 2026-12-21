@@ -72,7 +72,7 @@ test('streams events over SSE and serves the page in bridge mode', async () => {
   const res = await fetch(base + '/events', { signal: ac.signal });
   const rd = res.body.getReader();
   let buf = '';
-  const next = async () => { while (!/data: .*\n\n/.test(buf)) buf += Buffer.from((await rd.read()).value).toString(); const m = buf.match(/data: (.*)\n\n/); buf = buf.slice(m.index + m[0].length); return JSON.parse(m[1]); };
+  const next = async () => { const re = /(?:^|\n\n)data: (.*)\n\n/; while (!re.test(buf)) buf += Buffer.from((await rd.read()).value).toString(); const m = buf.match(re); buf = buf.slice(m.index + m[0].length - 2); return JSON.parse(m[1]); };
   await next();
   hook({ session_id: 's2', hook_event_name: 'PreToolUse', tool_name: 'Read', tool_input: { file_path: '/a/b/auth.ts' } });
   const d = await next();
@@ -212,11 +212,12 @@ test('the turn keeps one entry per tool call, with its kind and outcome', async 
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
   call('1', 'Read', 'PostToolUse'); call('2', 'Bash', 'PostToolUseFailure'); call('3', 'mcp__x__y'); call('4', 'Edit');
   let s = await state();
-  assert.deepStrictEqual(s.calls, ['r', 'b!', 'o~', 'e~']);
+  assert.deepStrictEqual(s.calls.map((c) => c[0]), ['r', 'b!', 'o~', 'e~']);
+  assert.strictEqual(s.calls[1][1], 'Bash'); assert.ok(s.calls.every((c) => c[2] >= 0));
   assert.strictEqual(s.callsTotal, 4); assert.strictEqual(s.turnOn, true);
   hook({ ...b, hook_event_name: 'Stop' });
   s = await state();
-  assert.deepStrictEqual(s.calls, ['r', 'b!', 'o', 'e']); assert.strictEqual(s.turnOn, false);
+  assert.deepStrictEqual(s.calls.map((c) => c[0]), ['r', 'b!', 'o', 'e']); assert.strictEqual(s.turnOn, false);
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'y' });
   s = await state();
   assert.deepStrictEqual(s.calls, []); assert.strictEqual(s.turn, 2);
@@ -264,4 +265,80 @@ test('/context calibrates the window until the model or /autocompact changes', a
   const quoted = JSON.stringify({ type: 'user', message: { content: [{ type: 'tool_result', content: 'Context Usage 1k / 5k (20%)' }] } }) + '\n';
   assert.strictEqual(C.readTranscript(tmp(reply('claude-opus-5-6', 1) + quoted)).window, null);
   hook({ session_id: 'w1', hook_event_name: 'SessionEnd' });
+});
+
+test('permission: instant alert that clears as soon as you answer', async () => {
+  const b = { session_id: 'p1' }, inp = { tool_name: 'Bash', tool_input: { command: 'npm test' } };
+  const status = () => fetch(base + '/status', { method: 'POST', body: JSON.stringify({ session_id: 'p1', context_window: { used_percentage: 5, total_input_tokens: 9 } }) });
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  hook({ ...b, hook_event_name: 'PreToolUse', tool_use_id: '1', ...inp });
+  assert.deepStrictEqual((await state()).act, { v: 'test', o: '' });
+  hook({ ...b, hook_event_name: 'PermissionRequest', ...inp });
+  await status();
+  let s = await state();
+  assert.deepStrictEqual([s.st, s.alert.kind, s.alert.what], [4, 'permission', 'Bash · npm test'], 'a late refresh is not an answer');
+  await new Promise((r) => setTimeout(r, 450));
+  hook({ ...b, hook_event_name: 'Notification', notification_type: 'permission_prompt', message: 'Claude needs your permission' });
+  assert.strictEqual((await state()).alert.what, 'Bash · npm test');
+  await status();
+  s = await state();
+  assert.deepStrictEqual([s.st, s.alert], [2, null]);
+  assert.ok(s.calls[0][2] < 300, 'waiting for the user is not tool time');
+  hook({ ...b, hook_event_name: 'StopFailure', error: 'rate_limit' });
+  s = await state();
+  assert.deepStrictEqual([s.alert.kind, s.alert.what], ['api', 'rate limit']);
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
+test("live comments: Claude's words and tools, never its reasoning", () => {
+  const C = require('../bridge/context.js'), f = tmp('feed.jsonl');
+  const as = (id, block, extra) => JSON.stringify({ type: 'assistant', uuid: id, message: { model: 'm', content: [block] }, ...extra }) + '\n';
+  const us = (content, extra) => JSON.stringify({ type: 'user', message: { content }, ...extra }) + '\n';
+  const tool = (id, name) => as(id, { type: 'tool_use', name, input: {} });
+  const read = (s) => C.readFeed(f, s, (n) => ['o', n]);
+  fs.writeFileSync(f, us('hi') + as('a', { type: 'text', text: 'Looking.' }) + tool('b', 'Read') + us([{ type: 'tool_result' }]) + tool('c', 'Bash')
+    + as('d', { type: 'thinking', thinking: 'A note' }, { thinkingDisplay: 'updates' })
+    + as('e', { type: 'thinking', thinking: 'secret' }, { thinkingDisplay: 'summarized' }) + as('e2', { type: 'thinking', thinking: 'secret' })
+    + as('f', { type: 'text', text: 'sub' }, { isSidechain: true }));
+  let s = read(null);
+  assert.deepStrictEqual(s.items.map((i) => i.x || i.tools.map((t) => t[1])), ['Looking.', ['Read', 'Bash'], 'A note']);
+  const line = as('g', { type: 'text', text: 'Más ñ' });
+  fs.appendFileSync(f, us('next') + line.slice(0, 30));
+  s = read(s);
+  assert.strictEqual(s.items.length, 3, 'the old turn stays until Claude speaks');
+  fs.appendFileSync(f, line.slice(30));
+  s = read(s);
+  assert.deepStrictEqual(s.items.map((i) => i.x), ['Más ñ']);
+  fs.writeFileSync(f, as('z', { type: 'text', text: 'new' }));
+  assert.deepStrictEqual(read(s).items.map((i) => i.x), ['new'], 'a rewritten file starts over');
+});
+
+test('subagents keep their own name, tools and end', async () => {
+  const dir = path.dirname(tmp('')), tr = path.join(dir, 'm.jsonl'), b = { session_id: 'c1', transcript_path: tr };
+  fs.writeFileSync(tr, ''); fs.mkdirSync(path.join(dir, 'm', 'subagents'), { recursive: true });
+  // started in the opposite order to their launch: the metadata tells them apart
+  fs.writeFileSync(path.join(dir, 'm', 'subagents', 'agent-x2.meta.json'), JSON.stringify({ toolUseId: 't2', description: 'Second' }));
+  fs.writeFileSync(path.join(dir, 'm', 'subagents', 'agent-x1.meta.json'), JSON.stringify({ toolUseId: 't1', description: 'First' }));
+  const crew = async () => (await state()).crew.filter((c) => !c.ses);
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  hook({ ...b, hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_use_id: 't1', tool_input: { description: 'First', subagent_type: 'Explore' } });
+  hook({ ...b, hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_use_id: 't2', tool_input: { description: 'Second' } });
+  hook({ ...b, hook_event_name: 'SubagentStart', agent_id: 'x2', agent_type: 'general-purpose' });
+  hook({ ...b, hook_event_name: 'SubagentStart', agent_id: 'x1', agent_type: 'Explore' });
+  const t = { agent_id: 'x2', tool_name: 'Read', tool_use_id: 'r1', tool_input: { file_path: '/a/z.ts' } };
+  hook({ ...b, hook_event_name: 'PreToolUse', ...t });
+  let c = await crew();
+  assert.deepStrictEqual(c.map((x) => [x.id, x.name, x.type, x.st, x.calls]), [['x1', 'First', 'Explore', 1, []], ['x2', 'Second', '', 2, ['r~']]]);
+  assert.deepStrictEqual(c[1].act, { v: 'read', o: 'z.ts' });
+  assert.strictEqual((await state()).callsTotal, 2, 'their tools are not mixed with the main ones');
+  hook({ ...b, hook_event_name: 'PermissionRequest', ...t });
+  assert.strictEqual((await crew())[1].st, 4);
+  hook({ ...b, hook_event_name: 'PostToolUseFailure', ...t });
+  assert.deepStrictEqual((await state()).subTally, { r: 1, f: 1 });
+  hook({ ...b, hook_event_name: 'SubagentStop', agent_id: 'internal' });
+  assert.deepStrictEqual((await crew()).map((x) => x.st), [1, 1], 'an unknown agent ending does not end another');
+  hook({ ...b, hook_event_name: 'PostToolUse', tool_name: 'Agent', tool_use_id: 't2', tool_input: {}, tool_response: { status: 'async_launched' } });
+  hook({ ...b, hook_event_name: 'Stop' });
+  assert.deepStrictEqual((await crew()).map((x) => x.st), [3, 1], 'background subagents outlive the turn');
+  hook({ ...b, hook_event_name: 'SessionEnd' });
 });

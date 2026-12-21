@@ -66,8 +66,8 @@ If a new command (like `/deus`) doesn't show up, reinstall with `/plugin install
 | `SessionStart` | ○ Quiet — idle (◎ after a compaction, Claude keeps working) |
 | `UserPromptSubmit` | ◎ Deep focus — thinking |
 | `PreToolUse` / `PostToolUse` | ≋ Flow — a bubble shows the real call (`Edit · auth.ts`, `Bash · npm test`…) |
-| `PostToolUseFailure`, `Notification` (permission) | ! Alert — amber, with the message |
-| `SubagentStart` / `SubagentStop`, `Task`/`Agent` tool | mini-scenes orbiting the main one, one per subagent |
+| `PostToolUseFailure`, `PermissionRequest`, `Notification` | ! Alert — amber, with the message |
+| `SubagentStart` / `SubagentStop`, `Task`/`Agent` tool | a planet orbiting Claude per subagent: its task name, what it is doing now and its own tool calls as moons. When it ends, it falls back into the core |
 | `Stop` | ✓ Clarity — the turn is done, settles to idle after 12 s |
 | `PreCompact` / `PostCompact` | ◉ Compacting — everything collapses into a core, then back to work |
 | `Interrupt`, `StopFailure` | Esc goes back to idle; an API error shows as an alert |
@@ -76,8 +76,13 @@ If a new command (like `/deus`) doesn't show up, reinstall with `/plugin install
 - **Context ring**: the same percentage Claude Code reports: input tokens of the last reply over the session's auto-compact window. The window comes from the model, your settings and Claude Code's environment (400k by default on current 1M models). The scene shows both numbers (`24% · 95k / 400k · Opus 5.6`), and a dash when there is no reading yet. It turns amber above 75%.
 - **Exact context reading (recommended, terminal)**: run `/deus-context` once. Claude Code only hands its own percentage to the status line, so this wraps yours (it keeps looking the same) and forwards the number to the bridge. `/state` then shows `"ctxExact":true`. Undo with `/deus-context off`. In the app, which has no status line, type `/context` once in a session: the bridge reads the real window from its output. Otherwise it works the window out as described above.
 - **Turn constellation**: every tool call of the turn becomes a star, in order and colored by kind (read, edit, shell, web, agents, other). It pulses while running and stays as a red cross if it failed; the last 48 are shown, with counts and the turn's duration.
+- **Live comments**: what Claude writes while it works, as in the chat. The latest one shows over the scene, and the whole turn, with the tools in between, below it. Read from the session's local transcript; private reasoning is never shown. Turn it off with the *Comments* button, for example when sharing your screen.
+- **Star details**: hover or tap a star, or use `←` `→`, to see the call, how long it took and whether it failed. Slower calls are bigger.
+- **Desktop alerts** (off by default, *Alerts* button): when Claude needs your permission, the turn stops on an API error, or a turn of 30 s or more finishes. Only when the page isn't in front of you. The tab title and icon always show the state.
+- **Permission alerts** show at once and clear when you answer. Clearing right away needs `/deus-context`; without it, amber lasts until the tool ends.
+- **Light on your machine**: resolution adapts if the scene can't keep up, and it drops to 30 fps at rest. Three of the hooks run in the background so Claude doesn't wait for them.
 - **Ultracode variant**: with `/effort ultracode on` (or `DEUS_ULTRA=1`) every state catches fire: a living flame floor, sparks, faster motion, an ULTRACODE badge, a spark burst when the turn finishes and a running count of parallel subagents. `ultrathink`/`ultracode` in a single prompt lights it for that turn only. Toggle it by hand with the `U` key.
-- **Several sessions** at once: the most recently active one drives the main scene; the others show up as orbiting mini-scenes.
+- **Several sessions** at once: the most recently active one drives the main scene; the others show up as ringed planets.
 - **Live / Simulated badge**: always honest. With no bridge (or the bridge silent for 60 s) the page falls back to the demo cycle.
 
 ## Configuration
@@ -104,13 +109,13 @@ npm start     # run the bridge in the foreground with a log of every event
 npm run open  # same as /deus: start the bridge if needed and open the page
 ```
 
-Keyboard on the page: `1`–`6` force a state · `Space` demo cycle · `A` ambient (full screen) · `U` Ultracode variant. Add `#ultracode` to the page URL to open it with the variant already on.
+Keyboard on the page: `1`–`6` force a state · `Space` demo cycle · `A` ambient (full screen) · `U` Ultracode variant · `←` `→` browse the turn's stars. Add `#ultracode` to the page URL to open it with the variant already on.
 
 ---
 
 ## Español
 
-**Deus Ex Machina** convierte los hooks de Claude Code en una escena viva: piensa (anillos que respiran), usa herramientas (líneas de energía y burbujas con la llamada real), lanza subagentes (mini-escenas orbitando), pide permiso (todo se tensa en ámbar), compacta (todo colapsa a un núcleo) y termina (un pulso de cierre). El anillo exterior es el uso real de contexto.
+**Deus Ex Machina** convierte los hooks de Claude Code en una escena viva: piensa (anillos que respiran), usa herramientas (líneas de energía y burbujas con la llamada real), lanza subagentes (planetas en órbita con su tarea y sus herramientas), pide permiso (todo se tensa en ámbar), compacta (todo colapsa a un núcleo) y termina (un pulso de cierre). El anillo exterior es el uso real de contexto.
 
 1. Instala el plugin: `/plugin marketplace add MementoMori2323/deus-ex-machina` y `/plugin install deus-ex-machina@deus-ex-machina`.
 2. Escribe **`/deus`** en Claude Code: abre la escena en tu navegador (http://127.0.0.1:7777).

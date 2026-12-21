@@ -58,6 +58,7 @@ function refresh(s) {
   if (sig === s.sig) return false;
   s.sig = sig;
   const t = C.readTranscript(s.file);
+  s.feed = C.readFeed(s.file, s.feed, (n, i) => [KIND[n] || 'o', toolLabel(n, i)]);
   if (t.tokens !== null) { if (t.tokens !== s.tokens) s.tokensAt = Date.now(); s.tokens = t.tokens; s.compacted = t.compacted; }
   if (t.version) s.version = t.version;
   if (t.window !== null) s.window = t.window; // 0: no longer valid
@@ -73,6 +74,7 @@ function handleStatus(p) {
   const pct = typeof c.used_percentage === 'number' ? c.used_percentage : null;
   s.native = { pct, tokens: +c.total_input_tokens || 0, at: Date.now() };
   if (+c.context_window_size > 0) s.size = +c.context_window_size;
+  answered(s);
   broadcast();
 }
 function context(s) {
@@ -113,39 +115,125 @@ function toolLabel(name, inp) {
   return s.length > 40 ? s.slice(0, 39) + '…' : s;
 }
 
+// What a tool call is doing, as a verb + object the page puts into words.
+function activity(name, inp) {
+  inp = inp || {};
+  const cut = (x) => { x = String(x || '').split('\n')[0].trim(); return x.length > 60 ? x.slice(0, 59) + '…' : x; };
+  const file = base(inp.file_path || inp.notebook_path);
+  switch (name) {
+    case 'Read': return { v: 'read', o: file };
+    case 'Edit': case 'MultiEdit': case 'NotebookEdit': return { v: 'edit', o: file };
+    case 'Write': return { v: 'write', o: file };
+    case 'Grep': case 'Glob': return { v: 'search', o: inp.pattern ? '"' + cut(inp.pattern) + '"' : '' };
+    case 'WebSearch': return { v: 'web', o: cut(inp.query) };
+    case 'WebFetch': try { return { v: 'fetch', o: new URL(inp.url).hostname }; } catch (e) { return { v: 'fetch', o: '' }; }
+    case 'Task': case 'Agent': return { v: 'agent', o: cut(inp.description) };
+    case 'AskUserQuestion': return { v: 'ask', o: '' };
+    case 'Bash': case 'PowerShell': {
+      const c = String(inp.command || '');
+      const has = (re) => new RegExp('(^|[;&|(]\\s*)' + re.source).test(c);
+      if (has(/((npm|pnpm|yarn|bun)( run)? test|npx (jest|vitest|playwright test)|jest|vitest|pytest|python3? -m (pytest|unittest)|(cargo|go|dotnet|mvn|make|deno|rake) test|node --test|rspec|phpunit)\b/)) return { v: 'test', o: '' };
+      if (has(/git push\b/)) return { v: 'push', o: '' };
+      if (has(/git commit\b/)) return { v: 'commit', o: '' };
+      if (has(/((npm|pnpm|yarn|bun) (i|ci|install|add)|pip3? install|uv (add|sync)|poetry install|bundle install|brew install|(sudo )?apt(-get)? install)\b/)) return { v: 'install', o: '' };
+      if (has(/((npm|pnpm|yarn|bun)( run)? build|(cargo|go|dotnet) build|tsc|make)\b/)) return { v: 'build', o: '' };
+      return { v: 'run', o: cut(inp.description || c) };
+    }
+    default: return { v: 'other', o: cut(String(name || '').replace(/^mcp__(.+?)__/, '$1 · ')) };
+  }
+}
+
 // The turn's tool calls, one entry each, for the constellation on the page.
 // k: r read, e edit, b shell, w web, a subagent, o other. st: '~' running, '!' failed, '' ok.
 const KIND = { Read: 'r', Grep: 'r', Glob: 'r', LSP: 'r', NotebookRead: 'r', Edit: 'e', Write: 'e', MultiEdit: 'e', NotebookEdit: 'e',
   Bash: 'b', PowerShell: 'b', BashOutput: 'b', KillShell: 'b', Monitor: 'b', WebSearch: 'w', WebFetch: 'w', Task: 'a', Agent: 'a' };
 const MAX_CALLS = 48;
 function callStart(s, p) {
-  s.calls.push({ id: p.tool_use_id, k: KIND[p.tool_name] || 'o', st: '~' });
+  s.calls.push({ id: p.tool_use_id, name: p.tool_name, k: KIND[p.tool_name] || 'o', st: '~', label: toolLabel(p.tool_name, p.tool_input), t0: Date.now(), ms: null });
   s.callsTotal++;
   if (s.calls.length > MAX_CALLS) s.calls.shift();
 }
 function callEnd(s, p, st) {
   const c = s.calls.find((x) => x.id === p.tool_use_id && x.st === '~');
-  if (c) c.st = st;
+  if (c) { c.st = st; c.ms = Date.now() - c.t0; }
 }
-function turnStart(s) { s.turn++; s.calls = []; s.callsTotal = 0; s.turnAt = Date.now(); s.turnEnd = null; }
-function turnEnd(s) { if (s.turnAt && !s.turnEnd) s.turnEnd = Date.now(); s.calls.forEach((c) => { if (c.st === '~') c.st = ''; }); }
+function turnStart(s) { s.turn++; s.calls = []; s.callsTotal = 0; s.subTally = {}; s.turnAt = Date.now(); s.turnEnd = null; }
+function turnEnd(s) { if (s.turnAt && !s.turnEnd) s.turnEnd = Date.now(); s.calls.forEach((c) => { if (c.st === '~') { c.st = ''; c.ms = Date.now() - c.t0; } }); }
 
 // ---------- state machine ----------
 function sess(p) {
   const id = String(p.session_id || 'default');
   let s = sessions.get(id);
-  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, timer: null }; sessions.set(id, s); }
+  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, act: null, alert: null, feed: null, subTally: {}, timer: null }; sessions.set(id, s); }
   if (p.cwd) s.proj = base(p.cwd);
   return s;
 }
 function later(s, ms, fn) { clearTimeout(s.timer); s.timer = setTimeout(() => { s.timer = null; fn(); }, ms); }
-function setSt(s, st) { clearTimeout(s.timer); s.timer = null; s.st = st; }
-function runningSub(s, id) {
-  return (id && s.subs.find((x) => x.id === id)) || s.subs.find((x) => x.st !== ST.DONE);
+function setSt(s, st) { clearTimeout(s.timer); s.timer = null; s.st = st; s.alert = null; }
+// kind: permission, tool or api. what: the tool call or error it is about
+function setAlert(s, kind, what) { setSt(s, ST.ALERT); s.alert = { kind, what: what || '', at: Date.now() }; }
+// Claude Code has no "permission granted" event, but it hides the status line while a
+// prompt is open and runs it again as soon as you answer: that is the signal.
+function answered(s) {
+  const a = s.alert;
+  if (s.st !== ST.ALERT || !a || a.kind !== 'permission' || Date.now() - a.at < 350) return;
+  const sl = C.firstSet(s.settings, 'statusLine');
+  if (sl && sl.refreshInterval) return; // it also runs on a timer: proves nothing
+  const c = s.calls.slice().reverse().find((x) => x.st === '~' && x.label === a.what);
+  s.subs.forEach((x) => { if (x.st === ST.ALERT) x.st = ST.TOOL; });
+  if (c) c.t0 = Date.now(); // the wait for you is not the tool's time
+  setSt(s, ST.TOOL);
 }
+// ---------- subagents ----------
+function newSub(s, id, name, type) {
+  if (s.subs.length >= 32) return null;
+  const sub = { id: String(id), tid: null, st: ST.THINK, name: name || '', type: type && type !== 'general-purpose' ? type : '', act: null, calls: [], n: 0, t0: Date.now(), bg: false };
+  s.subs.push(sub);
+  return sub;
+}
+// Claude Code notes next to the transcript which Agent call started each subagent.
+function subMeta(s, id) {
+  if (!s.file || !/^[\w-]+$/.test(id || '')) return null;
+  try { return JSON.parse(fs.readFileSync(path.join(s.file.replace(/\.jsonl$/, ''), 'subagents', 'agent-' + id + '.meta.json'), 'utf8')); } catch (e) { return null; }
+}
+// The subagent a hook fired in. With several starting at once, the metadata says which
+// Agent call is whose; without it, they are taken in launch order.
+function subFor(s, p, create) {
+  const id = p.agent_id;
+  let sub = s.subs.find((x) => x.id === id);
+  if (!sub && !create) return null; // Claude Code's own internal agents also report their end
+  const waiting = s.subs.filter((x) => x.id.startsWith('pending:') && x.st !== ST.DONE);
+  if (!sub) {
+    const m = subMeta(s, id);
+    sub = (m && waiting.find((x) => x.tid === m.toolUseId)) || (!m && waiting[0]) || newSub(s, id || 'sub:' + Date.now(), m && toolLabel('', { description: m.description }).replace(/^ · /, ''), p.agent_type);
+    if (sub && id) sub.id = id;
+  }
+  if (sub && !sub.type && p.agent_type && p.agent_type !== 'general-purpose') sub.type = p.agent_type;
+  return sub;
+}
+function subCall(s, p) {
+  const sub = subFor(s, p, true);
+  if (!sub) return;
+  const k = KIND[p.tool_name] || 'o';
+  sub.st = ST.TOOL; sub.act = activity(p.tool_name, p.tool_input); sub.n++;
+  sub.calls.push({ id: p.tool_use_id, k, st: '~', label: toolLabel(p.tool_name, p.tool_input) });
+  if (sub.calls.length > 10) sub.calls.shift();
+  s.subTally[k] = (s.subTally[k] || 0) + 1;
+}
+function subCallEnd(s, p, st) {
+  const sub = subFor(s, p, false);
+  if (!sub) return;
+  const c = sub.calls.find((x) => x.id === p.tool_use_id && x.st === '~');
+  if (c) c.st = st;
+  if (st) s.subTally.f = (s.subTally.f || 0) + 1;
+  if (sub.st !== ST.DONE && !sub.calls.some((x) => x.st === '~')) sub.st = ST.THINK;
+}
+// An interrupted or finished turn takes its subagents with it, except background ones.
+function endSubs(s) { s.subs.filter((x) => !x.bg).forEach((x) => finishSub(s, x)); }
 function finishSub(s, sub) {
   if (!sub || sub.st === ST.DONE) return;
-  sub.st = ST.DONE;
+  sub.st = ST.DONE; sub.ms = Date.now() - sub.t0;
+  sub.calls.forEach((c) => { if (c.st === '~') c.st = ''; });
   setTimeout(() => { s.subs = s.subs.filter((x) => x !== sub); broadcast(); }, 5000);
 }
 
@@ -184,61 +272,65 @@ function handle(p, env) {
       }
       setSt(s, ST.THINK);
       turnStart(s);
+      s.act = null;
       break;
     case 'PreToolUse':
+      if (fromSub) { subCall(s, p); break; }
       callStart(s, p);
+      s.act = activity(p.tool_name, p.tool_input);
       out.tool = toolLabel(p.tool_name, p.tool_input);
-      if (fromSub) { const sub = runningSub(s, p.agent_id); if (sub) sub.st = ST.TOOL; break; }
       setSt(s, ST.TOOL);
-      if (AGENT_TOOLS.has(p.tool_name) && s.subs.length < 32) s.subs.push({ id: 'pending:' + (p.tool_use_id || Date.now()), st: ST.THINK });
+      if (AGENT_TOOLS.has(p.tool_name)) {
+        const i = p.tool_input || {}, sub = newSub(s, 'pending:' + (p.tool_use_id || Date.now()), activity('Agent', i).o, i.subagent_type);
+        if (sub) { sub.tid = p.tool_use_id; sub.bg = !!i.run_in_background; }
+      }
       break;
     case 'PostToolUse':
+      if (fromSub) { subCallEnd(s, p, ''); break; }
       callEnd(s, p, '');
-      if (fromSub) { const sub = runningSub(s, p.agent_id); if (sub) sub.st = ST.THINK; break; }
       if (AGENT_TOOLS.has(p.tool_name)) {
-        const pend = s.subs.find((x) => x.id === 'pending:' + p.tool_use_id);
-        const bg = p.tool_input && p.tool_input.run_in_background;
-        if (pend && !bg) finishSub(s, pend);
+        const sub = s.subs.find((x) => x.tid && x.tid === p.tool_use_id);
+        // a background launch returns at once: its subagent goes on after the turn
+        if (sub && p.tool_response && p.tool_response.status === 'async_launched') sub.bg = true;
+        if (sub && !sub.bg) finishSub(s, sub);
       }
       later(s, 1500, () => { if (s.st === ST.TOOL) { s.st = ST.THINK; broadcast(); } });
       break;
     case 'PostToolUseFailure': {
+      if (fromSub) { subCallEnd(s, p, '!'); break; }
       callEnd(s, p, '!');
+      if (AGENT_TOOLS.has(p.tool_name)) finishSub(s, s.subs.find((x) => x.tid && x.tid === p.tool_use_id));
       out.tool = toolLabel(p.tool_name, p.tool_input);
       out.note = String(p.error || 'Tool error').split('\n')[0].slice(0, 32);
-      if (fromSub) break;
-      setSt(s, ST.ALERT);
+      setAlert(s, 'tool', out.tool);
       later(s, 2500, () => { if (s.st === ST.ALERT) { s.st = ST.THINK; broadcast(); } });
       break;
     }
     case 'PermissionRequest':
-      setSt(s, ST.ALERT);
-      out.note = toolLabel(p.tool_name, p.tool_input).slice(0, 32);
+      setAlert(s, 'permission', toolLabel(p.tool_name, p.tool_input));
+      if (p.agent_id) { const sub = subFor(s, p, true); if (sub) sub.st = ST.ALERT; }
+      out.note = s.alert.what.slice(0, 32);
       break;
     case 'Notification': {
       const msg = String(p.message || '');
       const type = p.notification_type || '';
       if (type === 'idle_prompt') { if (s.st !== ST.DONE) { setSt(s, ST.IDLE); s.ultraTurn = false; } }
       else if (type === 'permission_prompt' || type === 'elicitation_dialog' || /permission|approve|input/i.test(msg)) {
-        setSt(s, ST.ALERT);
-        if (msg) out.say = msg;
+        // PermissionRequest already said it, about six seconds earlier
+        if (!(s.st === ST.ALERT && s.alert && s.alert.kind === 'permission')) setAlert(s, 'permission', msg);
       } else if (msg) out.note = msg.slice(0, 32);
       break;
     }
-    case 'SubagentStart': {
-      const pend = s.subs.find((x) => x.id.startsWith('pending:') && x.st !== ST.DONE);
-      if (pend) pend.id = p.agent_id || pend.id;
-      else if (s.subs.length < 32) s.subs.push({ id: p.agent_id || 'sub:' + Date.now(), st: ST.THINK });
+    case 'SubagentStart':
+      subFor(s, p, true);
       break;
-    }
     case 'SubagentStop':
-      finishSub(s, runningSub(s, p.agent_id));
+      finishSub(s, subFor(s, p, false));
       break;
     case 'Stop':
       setSt(s, ST.DONE);
       turnEnd(s);
-      // placeholders that never got a SubagentStart (older Claude Code) end with the turn
-      s.subs.filter((x) => String(x.id).startsWith('pending:')).forEach((x) => finishSub(s, x));
+      endSubs(s);
       later(s, 12000, () => { if (s.st === ST.DONE) { s.st = ST.IDLE; s.ultraTurn = false; broadcast(); } });
       break;
     case 'PreCompact':
@@ -254,12 +346,12 @@ function handle(p, env) {
       setSt(s, ST.IDLE);
       turnEnd(s);
       s.ultraTurn = false;
-      s.subs.filter((x) => String(x.id).startsWith('pending:')).forEach((x) => finishSub(s, x));
+      endSubs(s);
       break;
     case 'StopFailure': // the turn died on an API error: no Stop follows
-      setSt(s, ST.ALERT);
       turnEnd(s);
       out.note = String(p.error || 'API error').replace(/_/g, ' ').slice(0, 32);
+      setAlert(s, 'api', out.note);
       later(s, 12000, () => { if (s.st === ST.ALERT) { s.st = ST.IDLE; s.ultraTurn = false; broadcast(); } });
       break;
     case 'SessionEnd':
@@ -283,16 +375,30 @@ function snapshot(extra) {
   refresh(prim);
   const agents = prim.subs.map((x) => x.st);
   for (const s of sessions.values()) if (s !== prim) agents.push(s.st);
-  const o = { ts: now, st: prim.st, ultra: ULTRA_ALWAYS || !!(prim.ultraSession ?? C.firstSet(prim.settings, 'ultracode')) || !!prim.ultraTurn, agents: agents.slice(0, 3), agentsTotal: agents.length, proj: prim.proj, sessions: sessions.size };
+  // what the page draws as planets: this session's subagents, then other open sessions
+  const crew = prim.subs.map((x) => ({ id: x.id, tid: x.tid, st: x.st, name: x.name, type: x.type, act: x.st === ST.TOOL ? x.act : null, calls: x.calls.map((c) => c.k + c.st), n: x.n, ms: x.ms ?? now - x.t0 }));
+  for (const s of sessions.values()) if (s !== prim) crew.push({ id: s.id, st: s.st, name: s.proj, ses: true, act: s.st === ST.TOOL ? s.act : null, calls: [], n: s.callsTotal, ms: 0 });
+  const o = { ts: now, st: prim.st, crew: crew.slice(0, 8), subTally: prim.subTally, ultra: ULTRA_ALWAYS || !!(prim.ultraSession ?? C.firstSet(prim.settings, 'ultracode')) || !!prim.ultraTurn, agents: agents.slice(0, 3), agentsTotal: agents.length, proj: prim.proj, sessions: sessions.size };
   if (prim.turnAt) Object.assign(o, { turn: prim.turn, turnMs: (prim.turnEnd || now) - prim.turnAt, turnOn: !prim.turnEnd });
-  Object.assign(o, { calls: prim.calls.map((c) => c.k + c.st), callsTotal: prim.callsTotal });
+  Object.assign(o, { calls: prim.calls.map((c) => [c.k + c.st, c.label, c.ms ?? now - c.t0]), callsTotal: prim.callsTotal, sid: prim.id.slice(0, 8), act: prim.act, alert: prim.alert });
   return Object.assign(o, context(prim), extra);
 }
 
 function send(res, data) { res.write('data: ' + JSON.stringify(data) + '\n\n'); }
-function broadcast(extra) { const d = snapshot(extra); for (const c of clients) send(c, d); }
+function broadcast(extra) { const d = snapshot(extra); for (const c of clients) { send(c, d); sendFeed(c); } }
+// Comments travel apart from the state, and only when they changed for that page.
+function feedNow() {
+  const s = sessions.get(lastPrimary), f = s && s.feed;
+  return { key: f ? s.id + f.file + f.ver : '', items: f ? f.items : [] };
+}
+function sendFeed(c) {
+  const f = feedNow();
+  if (c.feedKey === f.key) return;
+  c.feedKey = f.key;
+  c.write('event: feed\ndata: ' + JSON.stringify(f.items) + '\n\n');
+}
 setInterval(() => broadcast(), 20000).unref();
-setInterval(() => { const s = clients.size && sessions.get(lastPrimary); if (s && refresh(s)) broadcast(); }, 1500).unref();
+setInterval(() => { const s = clients.size && sessions.get(lastPrimary); if (s && refresh(s)) broadcast(); }, 400).unref(); // one stat per tick
 
 // ---------- HTTP ----------
 function okOrigin(req) {
@@ -322,13 +428,18 @@ const server = http.createServer((req, res) => {
   if (req.method === 'GET' && url === '/events') {
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
     res.write('retry: 3000\n\n');
-    clients.add(res); send(res, snapshot());
+    clients.add(res); send(res, snapshot()); sendFeed(res);
     req.on('close', () => clients.delete(res));
     return;
   }
   if (req.method === 'GET' && url === '/state') {
     res.writeHead(200, { 'content-type': 'application/json' });
     return res.end(JSON.stringify(snapshot()));
+  }
+  if (req.method === 'GET' && url === '/feed') {
+    snapshot();
+    res.writeHead(200, { 'content-type': 'application/json' });
+    return res.end(JSON.stringify(feedNow().items));
   }
   if (req.method === 'GET' && (url === '/' || url === '/index.html')) {
     fs.readFile(PAGE, 'utf8', (err, html) => {
