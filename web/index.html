@@ -468,7 +468,7 @@ var lThm=group('thm',function(){return t('thm');},function(){return th;},functio
 var cu=$('cu');
 var CK=null,MD='';
 function kt(n){return n>=1e6?(n/1e6).toFixed(n%1e6?2:0)+'M':n>=1000?Math.round(n/1000)+'k':''+n;}
-function showCU(v){var known=!live||CK;$('cuo').textContent=known?v:'—';$('hc').textContent=t('ctxP')+' '+(known?v+'%':'—')+(live&&CK?' · '+kt(CK[0])+' / '+kt(CK[1]):'')+(live&&MD?' · '+MD:'')+(live&&proj?' · '+proj:'')+(live&&NAG>0?' · '+NAG+' '+t(NAG===1?'agent1':'agentsN'):'');}
+function showCU(v){var known=!live||CK;$('cuo').textContent=known?v:'—';$('hc').textContent=t('ctxP')+' '+(known?v+'%':'—')+(live&&CK?' · '+kt(CK[0])+(CK[1]?' / '+kt(CK[1]):''):'')+(live&&MD?' · '+MD:'')+(live&&proj?' · '+proj:'')+(live&&NAG>0?' · '+NAG+' '+t(NAG===1?'agent1':'agentsN'):'');}
 cu.addEventListener('input',function(){CU=cu.value/100;showCU(cu.value);});
 function syncU(){var v=Math.round(CU*100);if(+cu.value!==v){cu.value=v;showCU(v);}}
 var cxr=$('cx');cxr.addEventListener('input',function(){CF=cxr.value/100;M=0.6+0.8*CF;$('cxo').textContent=cxr.value;});
@@ -595,7 +595,7 @@ lastTs=ts;
 if(!live){setLive(true);setAuto(false);clearStars();turnId=null;}
 // no reading yet (new session, just compacted): empty ring and a dash, never the demo value
 CU=typeof d.ctx==='number'?Math.max(0,Math.min(1,d.ctx)):0;
-CK=d.ctxTokens>0&&d.ctxWindow>0?[d.ctxTokens,d.ctxWindow]:null;MD=typeof d.model==='string'?d.model:'';
+CK=d.ctxTokens>0?[d.ctxTokens,d.ctxWindow||0]:null;MD=typeof d.model==='string'?d.model:'';
 cu.value=Math.round(CU*100);cu.disabled=true;
 if(Array.isArray(d.agents)){
 var n=Math.min(3,d.agents.length);na=n+1;

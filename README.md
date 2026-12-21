@@ -74,6 +74,7 @@ If a new command (like `/deus`) doesn't show up, reinstall with `/plugin install
 | `SessionEnd` | session removed |
 
 - **Context ring**: the same percentage Claude Code reports: input tokens of the last reply over the session's auto-compact window. The window comes from the model, your settings and Claude Code's environment (400k by default on current 1M models). The scene shows both numbers (`24% · 95k / 400k · Opus 5.6`), and a dash when there is no reading yet. It turns amber above 75%.
+- **Exact context reading (recommended, terminal)**: run `/deus-context` once. Claude Code only hands its own percentage to the status line, so this wraps yours (it keeps looking the same) and forwards the number to the bridge. `/state` then shows `"ctxExact":true`. Undo with `/deus-context off`. In the app, which has no status line, type `/context` once in a session: the bridge reads the real window from its output. Otherwise it works the window out as described above.
 - **Turn constellation**: every tool call of the turn becomes a star, in order and colored by kind (read, edit, shell, web, agents, other). It pulses while running and stays as a red cross if it failed; the last 48 are shown, with counts and the turn's duration.
 - **Ultracode variant**: with `/effort ultracode on` (or `DEUS_ULTRA=1`) every state catches fire: a living flame floor, sparks, faster motion, an ULTRACODE badge, a spark burst when the turn finishes and a running count of parallel subagents. `ultrathink`/`ultracode` in a single prompt lights it for that turn only. Toggle it by hand with the `U` key.
 - **Several sessions** at once: the most recently active one drives the main scene; the others show up as orbiting mini-scenes.
@@ -84,7 +85,7 @@ If a new command (like `/deus`) doesn't show up, reinstall with `/plugin install
 | Variable | Default | |
 |---|---|---|
 | `DEUS_PORT` | `7777` | bridge port (hook and server) |
-| `DEUS_CONTEXT_WINDOW` | auto | force the tokens that count as 100% (e.g. `1M`, `400k`); only needed if you use `--autocompact`, which the bridge can't see |
+| `DEUS_CONTEXT_WINDOW` | auto | force the tokens that count as 100% (e.g. `1M`, `400k`); only needed if you use `--autocompact` without `/deus-context` |
 | `DEUS_ULTRA` | — | `1` forces the Ultracode variant (use it when you start with `claude --effort ultracode`) |
 | `DEUS_NO_AUTOSTART` | — | don't let the hook launch the bridge |
 | `DEUS_QUIET` | — | silence the bridge log |

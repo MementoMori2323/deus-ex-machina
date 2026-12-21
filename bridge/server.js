@@ -58,17 +58,38 @@ function refresh(s) {
   if (sig === s.sig) return false;
   s.sig = sig;
   const t = C.readTranscript(s.file);
-  if (t.tokens !== null) { s.tokens = t.tokens; s.compacted = t.compacted; }
+  if (t.tokens !== null) { if (t.tokens !== s.tokens) s.tokensAt = Date.now(); s.tokens = t.tokens; s.compacted = t.compacted; }
   if (t.version) s.version = t.version;
+  if (t.window !== null) s.window = t.window; // 0: no longer valid
   // the hook's model id keeps the [1m] tag the transcript drops: only replace it on a real switch
-  if (t.model && C.normModel(t.model) !== C.normModel(s.model)) { s.model = t.model; s.size = null; }
+  if (t.model && C.normModel(t.model) !== C.normModel(s.model)) { s.model = t.model; s.size = null; if (t.window === null) s.window = 0; }
   if (t.ultra !== null) s.ultraSession = t.ultra;
   return true;
 }
+// Claude Code's own figures, relayed by its status line (scripts/statusline.js)
+function handleStatus(p) {
+  const s = sessions.get(String(p.session_id || '')), c = p.context_window;
+  if (!s || !c) return;
+  const pct = typeof c.used_percentage === 'number' ? c.used_percentage : null;
+  s.native = { pct, tokens: +c.total_input_tokens || 0, at: Date.now() };
+  if (+c.context_window_size > 0) s.size = +c.context_window_size;
+  broadcast();
+}
 function context(s) {
   const o = { model: C.modelLabel(s.model) };
+  const n = s.native;
+  // exact reading, unless the transcript moved on and the status line went quiet
+  if (n && !(s.tokensAt - n.at > 5000)) {
+    o.ctxExact = true;
+    if (n.pct === null || !n.tokens) return Object.assign(o, { ctx: s.compacted ? 0 : null });
+    const win = C.effectiveWindow({ model: s.model, size: s.size, env: s.env, settings: s.settings, version: s.version, tokens: n.tokens, window: s.window });
+    Object.assign(o, { ctx: Math.min(1, n.pct / 100), ctxTokens: n.tokens });
+    if (Math.abs(n.tokens / win * 100 - n.pct) <= 1) o.ctxWindow = win; // only name the window when it agrees
+    return o;
+  }
   if (s.tokens === null || s.compacted) return Object.assign(o, { ctx: s.compacted ? 0 : null });
-  const win = C.effectiveWindow({ model: s.model, size: s.size, env: s.env, settings: s.settings, version: s.version, tokens: s.tokens });
+  const win = C.effectiveWindow({ model: s.model, size: s.size, env: s.env, settings: s.settings, version: s.version, tokens: s.tokens, window: s.window });
+  if (s.window) o.ctxExact = true;
   return Object.assign(o, { ctx: Math.min(1, s.tokens / win), ctxTokens: s.tokens, ctxWindow: win });
 }
 
@@ -113,7 +134,7 @@ function turnEnd(s) { if (s.turnAt && !s.turnEnd) s.turnEnd = Date.now(); s.call
 function sess(p) {
   const id = String(p.session_id || 'default');
   let s = sessions.get(id);
-  if (!s) { s = { id, st: ST.IDLE, tokens: null, compacted: false, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, timer: null }; sessions.set(id, s); }
+  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, timer: null }; sessions.set(id, s); }
   if (p.cwd) s.proj = base(p.cwd);
   return s;
 }
@@ -287,14 +308,14 @@ function hookEnv(req) {
 
 const server = http.createServer((req, res) => {
   const url = req.url.split('?')[0];
-  if (req.method === 'POST' && url === '/hook') {
+  if (req.method === 'POST' && (url === '/hook' || url === '/status')) {
     if (!okOrigin(req)) { res.writeHead(403); return res.end(); }
     let body = '';
     req.setEncoding('utf8');
     req.on('data', (c) => { body += c; if (body.length > 8e6) req.destroy(); });
     req.on('end', () => {
       res.writeHead(204); res.end();
-      try { handle(JSON.parse(body), hookEnv(req)); } catch (e) { log('bad payload', e.message); }
+      try { if (url === '/status') handleStatus(JSON.parse(body)); else handle(JSON.parse(body), hookEnv(req)); } catch (e) { log('bad payload', e.message); }
     });
     return;
   }

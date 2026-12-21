@@ -45,11 +45,12 @@ function modelWindow(id, env) {
 }
 
 function readJson(f) { try { return JSON.parse(fs.readFileSync(f, 'utf8')) || {}; } catch (e) { return {}; } }
-// Highest precedence first: local, project, user
+const MANAGED = { darwin: '/Library/Application Support/ClaudeCode', win32: 'C:\\Program Files\\ClaudeCode' }[process.platform] || '/etc/claude-code';
+// Highest precedence first: managed, local, project, user
 function readSettings(projectDir, configDir) {
   const user = path.join(configDir || path.join(os.homedir(), '.claude'), 'settings.json');
   const files = projectDir ? ['settings.local.json', 'settings.json'].map((f) => path.join(projectDir, '.claude', f)) : [];
-  return [...files, user].map(readJson);
+  return [path.join(MANAGED, 'managed-settings.json'), ...files, user].map(readJson);
 }
 function firstSet(list, key) { for (const s of list) if (s[key] !== undefined) return s[key]; }
 
@@ -63,6 +64,7 @@ function before(version, min) {
 // Tokens that count as 100 %. o: { model, size (from the hook), env, settings, version, tokens }
 function effectiveWindow(o) {
   const env = o.env || {}, settings = o.settings || [];
+  if (o.window > 0) return o.window; // as printed by /context
   const forced = parseSize(env.window);
   if (forced) return forced; // DEUS_CONTEXT_WINDOW: explicit override
   let size = o.size > 0 ? o.size : modelWindow(o.model, env);
@@ -95,10 +97,21 @@ function effortFromLine(o) {
   return a ? !/off/i.test(a[1] || '') : null;
 }
 
+// `/context` prints the session's real window ("26.7k / 500k (5%)") and Claude Code
+// records it in the transcript, in the terminal and in the app alike.
+function windowFromLine(o) {
+  const c = o.type === 'system' ? o.content : o.type === 'user' ? o.message && o.message.content : null;
+  if (typeof c !== 'string') return null;
+  if (/^\s*<command-(name|message)>/.test(c) && /<command-name>\/autocompact</.test(c)) return 0; // changed since
+  if (!/^\s*(<local-command-stdout>[\s\S]{0,40}?)?(## )?Context Usage/.test(c.replace(/\x1b\[[0-9;]*m/g, ''))) return null;
+  const m = /[\d.]+[km]?\s*\/\s*([\d.]+[km]?)\s*(?:tokens\s*)?\(\d+(?:\.\d+)?%\)/i.exec(c.replace(/\x1b\[[0-9;]*m/g, ''));
+  return m ? parseSize(m[1]) : null;
+}
+
 // Newest facts in the transcript. tokens: number, 0 right after a compaction
 // (size not known until the next reply), null when there is nothing yet.
 function readTranscript(file) {
-  const r = { tokens: null, compacted: false, model: null, version: null, ultra: null };
+  const r = { tokens: null, compacted: false, model: null, version: null, ultra: null, window: null };
   if (!file || typeof file !== 'string') return r;
   let fd;
   try {
@@ -117,21 +130,28 @@ function readTranscript(file) {
   return r;
 }
 function scan(lines, r) {
+  let seen = null; // a /context reading, valid if the model hasn't changed since
   for (let i = lines.length - 1; i >= 0; i--) {
     const ln = lines[i];
     const wantTok = r.tokens === null, wantUltra = r.ultra === null && ln.includes('/effort');
-    if (!wantTok && !wantUltra) continue;
+    const wantWin = r.window === null && seen === null && /Context Usage|\/autocompact/.test(ln);
+    const wantModel = seen !== null && r.window === null && ln.includes('"assistant"');
+    if (!wantTok && !wantUltra && !wantWin && !wantModel) continue;
     let o; try { o = JSON.parse(ln); } catch (e) { continue; }
     if (!o || o.isSidechain) continue;
     if (wantUltra) r.ultra = effortFromLine(o);
     if (!r.version && o.version) r.version = o.version;
-    if (!wantTok) continue;
-    if ((o.type === 'system' && o.subtype === 'compact_boundary') || o.isCompactSummary) { r.tokens = 0; r.compacted = true; continue; }
+    if (wantWin) { const w = windowFromLine(o); if (w === 0) r.window = 0; else if (w) seen = w; }
+    if (!wantTok && !wantModel) continue;
+    if ((o.type === 'system' && o.subtype === 'compact_boundary') || o.isCompactSummary) { if (wantTok) { r.tokens = 0; r.compacted = true; } continue; }
     const m = o.type === 'assistant' && o.message;
     if (!m || !m.usage || m.model === '<synthetic>') continue; // synthetic = local API-error notice, all zeros
     const u = m.usage;
     const tok = (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0);
-    if (tok > 0) { r.tokens = tok; r.model = m.model || null; }
+    if (!(tok > 0)) continue;
+    if (!r.model) r.model = m.model || null;
+    if (wantTok) r.tokens = tok;
+    if (seen !== null && r.window === null) r.window = m.model === r.model ? seen : 0;
   }
 }
 

@@ -222,3 +222,46 @@ test('the turn keeps one entry per tool call, with its kind and outcome', async 
   assert.deepStrictEqual(s.calls, []); assert.strictEqual(s.turn, 2);
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });
+
+test('status line: the exact percentage wins, and the previous line is kept and restored', async () => {
+  const cfg = fs.mkdtempSync(path.join(os.tmpdir(), 'deus-sl-')), file = path.join(cfg, 'settings.json');
+  const original = { theme: 'dark', statusLine: { type: 'command', command: 'echo mine', padding: 2 } };
+  fs.writeFileSync(file, JSON.stringify(original));
+  const e = { ...env, CLAUDE_CONFIG_DIR: cfg };
+  const run = (...a) => spawnSync(process.execPath, [path.join(ROOT, 'scripts/context.js'), ...a], { env: e, encoding: 'utf8' });
+  run(); run('on'); // twice: must not wrap itself
+  const now = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.strictEqual(now.theme, 'dark'); assert.strictEqual(now.statusLine.padding, 2);
+  const tr = tmp(reply('claude-opus-5-6', 150000));
+  hook({ session_id: 'n1', transcript_path: tr, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  assert.strictEqual((await state()).ctx, 0.375);
+  const r = spawnSync(now.statusLine.command, { shell: true, env: e, encoding: 'utf8', input: JSON.stringify({ session_id: 'n1', context_window: { used_percentage: 30, total_input_tokens: 150000, context_window_size: 1000000 } }) });
+  assert.strictEqual(r.stdout.trim(), 'mine');
+  const s = await state();
+  assert.deepStrictEqual([s.ctx, s.ctxExact, s.ctxTokens, s.ctxWindow], [0.3, true, 150000, undefined]);
+  run('off');
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(file, 'utf8')), original);
+  fs.writeFileSync(file, '{broken'); run();
+  assert.strictEqual(fs.readFileSync(file, 'utf8'), '{broken', 'never touches a file it cannot parse');
+  hook({ session_id: 'n1', hook_event_name: 'SessionEnd' });
+});
+
+test('/context calibrates the window until the model or /autocompact changes', async () => {
+  const out = (w) => JSON.stringify({ type: 'system', subtype: 'local_command', content: '<local-command-stdout>## Context Usage\n\n**Model:** claude-opus-5-6  \n**Tokens:** 26.7k / ' + w + ' (5%)\n' }) + '\n';
+  const tr = tmp(reply('claude-opus-5-6', 150000) + out('500k'));
+  hook({ session_id: 'w1', transcript_path: tr, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  let s = await state();
+  assert.deepStrictEqual([s.ctx, s.ctxWindow, s.ctxExact], [0.3, 500000, true]);
+  fs.appendFileSync(tr, reply('claude-opus-5-6', 200000));
+  assert.strictEqual((await state()).ctx, 0.4, 'still valid for later replies');
+  fs.appendFileSync(tr, reply('claude-haiku-4-5', 100000));
+  s = await state();
+  assert.deepStrictEqual([s.ctxWindow, s.ctxExact], [200000, undefined], 'other model');
+  const ac = JSON.stringify({ type: 'user', message: { content: '<command-name>/autocompact</command-name>\n<command-args>300k</command-args>' } }) + '\n';
+  assert.strictEqual(C.readTranscript(tmp(reply('claude-opus-5-6', 1) + out('500k') + ac)).window, 0);
+  const tui = JSON.stringify({ type: 'user', message: { content: '## Context Usage\n\n**Tokens:** 40.5k / 300k (14%)\n' } }) + '\n';
+  assert.strictEqual(C.readTranscript(tmp(reply('claude-opus-5-6', 1) + tui)).window, 300000);
+  const quoted = JSON.stringify({ type: 'user', message: { content: [{ type: 'tool_result', content: 'Context Usage 1k / 5k (20%)' }] } }) + '\n';
+  assert.strictEqual(C.readTranscript(tmp(reply('claude-opus-5-6', 1) + quoted)).window, null);
+  hook({ session_id: 'w1', hook_event_name: 'SessionEnd' });
+});
