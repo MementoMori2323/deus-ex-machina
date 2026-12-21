@@ -4,7 +4,7 @@ A live visual environment that reacts to what **Claude Code is actually doing**:
 
 *Un entorno visual en vivo que reacciona a lo que Claude Code está haciendo de verdad.* (Español abajo.)
 
-![Three subagents leave Claude as planets, work with their tool calls orbiting them, and fall back into the core when they finish](docs/img/subagents.gif)
+![Cinema mode: three subagents orbit Claude as planets, finish, and the scene turns amber to ask for permission](docs/img/subagents.gif)
 
 📖 **Guía completa en español:** [docs/GUIA.md](docs/GUIA.md) — instalación en Windows/macOS/Linux, estados, configuración, solución de problemas, API y guion de demo.
 
