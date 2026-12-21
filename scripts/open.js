@@ -7,11 +7,12 @@ const path = require('path');
 const { spawn } = require('child_process');
 
 const PORT = +(process.env.DEUS_PORT || 7777);
+const VERSION = require('../package.json').version;
 const URL_ = 'http://127.0.0.1:' + PORT;
 
 function health() {
   return new Promise((ok) => {
-    const req = http.get(URL_ + '/health', { timeout: 600 }, (res) => { res.resume(); ok(res.statusCode === 200); });
+    const req = http.get(URL_ + '/health', { timeout: 600 }, (res) => { res.resume(); ok(res.statusCode === 200 && { pid: +res.headers['x-deus-pid'], version: res.headers['x-deus-version'] }); });
     req.on('timeout', () => { req.destroy(); ok(false); });
     req.on('error', () => ok(false));
   });
@@ -36,6 +37,13 @@ function openBrowser(url) {
 
 (async () => {
   let up = await health();
+  // a bridge left running from before a plugin update still serves the old code: replace it
+  if (up && up.pid && up.version !== VERSION) {
+    try {
+      process.kill(up.pid);
+      for (let i = 0; i < 20 && up; i++) { await new Promise((r) => setTimeout(r, 100)); up = await health(); }
+    } catch (e) { /* not ours to stop: keep using it */ }
+  }
   if (!up) {
     startBridge();
     for (let i = 0; i < 20 && !up; i++) { await new Promise((r) => setTimeout(r, 150)); up = await health(); }

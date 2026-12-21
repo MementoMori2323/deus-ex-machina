@@ -53,6 +53,8 @@ Then type **`/deus`** in Claude Code: it starts the bridge if needed and opens t
 /plugin marketplace update deus-ex-machina
 ```
 
+The next `/deus` replaces a bridge left running from an older version.
+
 If a new command (like `/deus`) doesn't show up, reinstall with `/plugin install deus-ex-machina@deus-ex-machina` and restart Claude Code.
 
 **Check that Ultracode is detected** — run `/effort ultracode on`, then open http://127.0.0.1:7777/state. You should see `"ultra":true`. If you don't, your Claude Code version reports the setting in a way the bridge doesn't recognize yet: set `DEUS_ULTRA=1` before launching `claude` to force it, and open an issue with what `/state` shows.
@@ -67,10 +69,11 @@ If a new command (like `/deus`) doesn't show up, reinstall with `/plugin install
 | `PostToolUseFailure`, `Notification` (permission) | ! Alert — amber, with the message |
 | `SubagentStart` / `SubagentStop`, `Task`/`Agent` tool | mini-scenes orbiting the main one, one per subagent |
 | `Stop` | ✓ Clarity — the turn is done, settles to idle after 12 s |
-| `PreCompact` | ◉ Compacting — everything collapses into a core |
+| `PreCompact` / `PostCompact` | ◉ Compacting — everything collapses into a core, then back to work |
+| `Interrupt`, `StopFailure` | Esc goes back to idle; an API error shows as an alert |
 | `SessionEnd` | session removed |
 
-- **Context ring**: real token usage of the last assistant message, read from the session transcript (`DEUS_CONTEXT_WINDOW`, default 200000).
+- **Context ring**: the same percentage Claude Code reports: input tokens of the last reply over the session's auto-compact window. The window comes from the model, your settings and Claude Code's environment (400k by default on current 1M models). The scene shows both numbers (`24% · 95k / 400k · Opus 5.6`), and a dash when there is no reading yet.
 - **Ultracode variant**: with `/effort ultracode on` (or `DEUS_ULTRA=1`) every state catches fire: a living flame floor, sparks, faster motion, an ULTRACODE badge, a spark burst when the turn finishes and a running count of parallel subagents. `ultrathink`/`ultracode` in a single prompt lights it for that turn only. Toggle it by hand with the `U` key.
 - **Several sessions** at once: the most recently active one drives the main scene; the others show up as orbiting mini-scenes.
 - **Live / Simulated badge**: always honest. With no bridge (or the bridge silent for 60 s) the page falls back to the demo cycle.
@@ -80,7 +83,7 @@ If a new command (like `/deus`) doesn't show up, reinstall with `/plugin install
 | Variable | Default | |
 |---|---|---|
 | `DEUS_PORT` | `7777` | bridge port (hook and server) |
-| `DEUS_CONTEXT_WINDOW` | `200000` | tokens used to compute the context ring (e.g. `1000000` for 1M-context models) |
+| `DEUS_CONTEXT_WINDOW` | auto | force the tokens that count as 100% (e.g. `1M`, `400k`); only needed if you use `--autocompact`, which the bridge can't see |
 | `DEUS_ULTRA` | — | `1` forces the Ultracode variant (use it when you start with `claude --effort ultracode`) |
 | `DEUS_NO_AUTOSTART` | — | don't let the hook launch the bridge |
 | `DEUS_QUIET` | — | silence the bridge log |
