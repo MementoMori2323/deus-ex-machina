@@ -58,6 +58,7 @@ function refresh(s) {
   if (sig === s.sig) return false;
   s.sig = sig;
   const t = C.readTranscript(s.file);
+  s.feed = C.readFeed(s.file, s.feed, (n, i) => [KIND[n] || 'o', toolLabel(n, i)]);
   if (t.tokens !== null) { if (t.tokens !== s.tokens) s.tokensAt = Date.now(); s.tokens = t.tokens; s.compacted = t.compacted; }
   if (t.version) s.version = t.version;
   if (t.window !== null) s.window = t.window; // 0: no longer valid
@@ -163,7 +164,7 @@ function turnEnd(s) { if (s.turnAt && !s.turnEnd) s.turnEnd = Date.now(); s.call
 function sess(p) {
   const id = String(p.session_id || 'default');
   let s = sessions.get(id);
-  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, act: null, alert: null, timer: null }; sessions.set(id, s); }
+  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, act: null, alert: null, feed: null, timer: null }; sessions.set(id, s); }
   if (p.cwd) s.proj = base(p.cwd);
   return s;
 }
@@ -334,9 +335,20 @@ function snapshot(extra) {
 }
 
 function send(res, data) { res.write('data: ' + JSON.stringify(data) + '\n\n'); }
-function broadcast(extra) { const d = snapshot(extra); for (const c of clients) send(c, d); }
+function broadcast(extra) { const d = snapshot(extra); for (const c of clients) { send(c, d); sendFeed(c); } }
+// Comments travel apart from the state, and only when they changed for that page.
+function feedNow() {
+  const s = sessions.get(lastPrimary), f = s && s.feed;
+  return { key: f ? s.id + f.file + f.ver : '', items: f ? f.items : [] };
+}
+function sendFeed(c) {
+  const f = feedNow();
+  if (c.feedKey === f.key) return;
+  c.feedKey = f.key;
+  c.write('event: feed\ndata: ' + JSON.stringify(f.items) + '\n\n');
+}
 setInterval(() => broadcast(), 20000).unref();
-setInterval(() => { const s = clients.size && sessions.get(lastPrimary); if (s && refresh(s)) broadcast(); }, 1500).unref();
+setInterval(() => { const s = clients.size && sessions.get(lastPrimary); if (s && refresh(s)) broadcast(); }, 400).unref(); // one stat per tick
 
 // ---------- HTTP ----------
 function okOrigin(req) {
@@ -366,13 +378,18 @@ const server = http.createServer((req, res) => {
   if (req.method === 'GET' && url === '/events') {
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
     res.write('retry: 3000\n\n');
-    clients.add(res); send(res, snapshot());
+    clients.add(res); send(res, snapshot()); sendFeed(res);
     req.on('close', () => clients.delete(res));
     return;
   }
   if (req.method === 'GET' && url === '/state') {
     res.writeHead(200, { 'content-type': 'application/json' });
     return res.end(JSON.stringify(snapshot()));
+  }
+  if (req.method === 'GET' && url === '/feed') {
+    snapshot();
+    res.writeHead(200, { 'content-type': 'application/json' });
+    return res.end(JSON.stringify(feedNow().items));
   }
   if (req.method === 'GET' && (url === '/' || url === '/index.html')) {
     fs.readFile(PAGE, 'utf8', (err, html) => {

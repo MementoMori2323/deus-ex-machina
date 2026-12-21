@@ -72,7 +72,7 @@ test('streams events over SSE and serves the page in bridge mode', async () => {
   const res = await fetch(base + '/events', { signal: ac.signal });
   const rd = res.body.getReader();
   let buf = '';
-  const next = async () => { while (!/data: .*\n\n/.test(buf)) buf += Buffer.from((await rd.read()).value).toString(); const m = buf.match(/data: (.*)\n\n/); buf = buf.slice(m.index + m[0].length); return JSON.parse(m[1]); };
+  const next = async () => { const re = /(?:^|\n\n)data: (.*)\n\n/; while (!re.test(buf)) buf += Buffer.from((await rd.read()).value).toString(); const m = buf.match(re); buf = buf.slice(m.index + m[0].length - 2); return JSON.parse(m[1]); };
   await next();
   hook({ session_id: 's2', hook_event_name: 'PreToolUse', tool_name: 'Read', tool_input: { file_path: '/a/b/auth.ts' } });
   const d = await next();
@@ -288,4 +288,27 @@ test('permission: instant alert that clears as soon as you answer', async () => 
   s = await state();
   assert.deepStrictEqual([s.alert.kind, s.alert.what], ['api', 'rate limit']);
   hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
+test("live comments: Claude's words and tools, never its reasoning", () => {
+  const C = require('../bridge/context.js'), f = tmp('feed.jsonl');
+  const as = (id, block, extra) => JSON.stringify({ type: 'assistant', uuid: id, message: { model: 'm', content: [block] }, ...extra }) + '\n';
+  const us = (content, extra) => JSON.stringify({ type: 'user', message: { content }, ...extra }) + '\n';
+  const tool = (id, name) => as(id, { type: 'tool_use', name, input: {} });
+  const read = (s) => C.readFeed(f, s, (n) => ['o', n]);
+  fs.writeFileSync(f, us('hi') + as('a', { type: 'text', text: 'Looking.' }) + tool('b', 'Read') + us([{ type: 'tool_result' }]) + tool('c', 'Bash')
+    + as('d', { type: 'thinking', thinking: 'A note' }, { thinkingDisplay: 'updates' })
+    + as('e', { type: 'thinking', thinking: 'secret' }, { thinkingDisplay: 'summarized' }) + as('e2', { type: 'thinking', thinking: 'secret' })
+    + as('f', { type: 'text', text: 'sub' }, { isSidechain: true }));
+  let s = read(null);
+  assert.deepStrictEqual(s.items.map((i) => i.x || i.tools.map((t) => t[1])), ['Looking.', ['Read', 'Bash'], 'A note']);
+  const line = as('g', { type: 'text', text: 'Más ñ' });
+  fs.appendFileSync(f, us('next') + line.slice(0, 30));
+  s = read(s);
+  assert.strictEqual(s.items.length, 3, 'the old turn stays until Claude speaks');
+  fs.appendFileSync(f, line.slice(30));
+  s = read(s);
+  assert.deepStrictEqual(s.items.map((i) => i.x), ['Más ñ']);
+  fs.writeFileSync(f, as('z', { type: 'text', text: 'new' }));
+  assert.deepStrictEqual(read(s).items.map((i) => i.x), ['new'], 'a rewritten file starts over');
 });

@@ -295,6 +295,7 @@ Las etiquetas se cortan a 40 caracteres.
 | Botones de estado | debajo | Forzar un estado a mano |
 | Tipo de trabajo / Tema | debajo | Tiñen la paleta (General, Código, Escritura, Investigación · Claude, Neutro, Océano, Bosque) |
 | Deslizadores | debajo | Complejidad, intensidad, agentes y contexto (en modo demo; en vivo los controla Claude) |
+| Comentarios | botón | Lo que Claude va escribiendo mientras trabaja: el último sobre la escena y todo el turno debajo. Apágalos si compartes pantalla |
 | Avisos | botón | Notificación del sistema si Claude pide permiso, el turno se detiene por un error de la API o termina uno de 30 s o más. Solo cuando no estás mirando la página. Apagados por defecto |
 | Sonido | botón | Un dron suave que cambia con el estado y campanillas al terminar o al pedir atención |
 | ES / EN | arriba a la derecha | Idioma de la interfaz |
@@ -352,10 +353,10 @@ Usa barras normales `/` en la ruta, también en Windows:
 {
   "hooks": {
     "SessionStart":       [{ "hooks": [{ "type": "command", "command": "node C:/Users/TU_USUARIO/deus-ex-machina/hooks/send.js", "timeout": 5 }] }],
-    "UserPromptSubmit":   [{ "hooks": [{ "type": "command", "command": "node C:/Users/TU_USUARIO/deus-ex-machina/hooks/send.js", "timeout": 5 }] }],
+    "UserPromptSubmit":   [{ "hooks": [{ "type": "command", "command": "node C:/Users/TU_USUARIO/deus-ex-machina/hooks/send.js", "timeout": 5, "async": true }] }],
     "PreToolUse":         [{ "matcher": "*", "hooks": [{ "type": "command", "command": "node C:/Users/TU_USUARIO/deus-ex-machina/hooks/send.js", "timeout": 5 }] }],
-    "PostToolUse":        [{ "matcher": "*", "hooks": [{ "type": "command", "command": "node C:/Users/TU_USUARIO/deus-ex-machina/hooks/send.js", "timeout": 5 }] }],
-    "PostToolUseFailure": [{ "matcher": "*", "hooks": [{ "type": "command", "command": "node C:/Users/TU_USUARIO/deus-ex-machina/hooks/send.js", "timeout": 5 }] }],
+    "PostToolUse":        [{ "matcher": "*", "hooks": [{ "type": "command", "command": "node C:/Users/TU_USUARIO/deus-ex-machina/hooks/send.js", "timeout": 5, "async": true }] }],
+    "PostToolUseFailure": [{ "matcher": "*", "hooks": [{ "type": "command", "command": "node C:/Users/TU_USUARIO/deus-ex-machina/hooks/send.js", "timeout": 5, "async": true }] }],
     "PermissionRequest":  [{ "matcher": "*", "hooks": [{ "type": "command", "command": "node C:/Users/TU_USUARIO/deus-ex-machina/hooks/send.js", "timeout": 5 }] }],
     "Notification":       [{ "hooks": [{ "type": "command", "command": "node C:/Users/TU_USUARIO/deus-ex-machina/hooks/send.js", "timeout": 5 }] }],
     "SubagentStart":      [{ "hooks": [{ "type": "command", "command": "node C:/Users/TU_USUARIO/deus-ex-machina/hooks/send.js", "timeout": 5 }] }],
