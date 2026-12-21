@@ -31,12 +31,6 @@ canvas{width:100%;height:100%;display:block}
 .hud .cx{display:block;font:11px var(--f-mono);opacity:.6;margin-top:2px;font-variant-numeric:tabular-nums}
 .hud.sw .nm,.hud.sw .ss{opacity:0}
 .badge{position:absolute;right:14px;top:14px;display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(7,8,13,.55);color:#ecebe6;font:11px var(--f-mono);pointer-events:none}
-button.mute{min-height:0;min-width:0;box-shadow:none;position:absolute;right:14px;top:46px;z-index:3;width:36px;height:36px;padding:0;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(255,255,255,.2)!important;background:rgba(7,8,13,.55)!important;color:#ecebe6;cursor:pointer;transition:opacity 1.2s}
-.mute:hover,.mute:focus-visible{border-color:rgba(255,255,255,.6);opacity:1!important}
-.mute svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.mute .off,.mute[aria-pressed=true] .on{display:none}.mute[aria-pressed=true] .off{display:inline}
-body.amb .stage.cine .mute{top:calc(var(--bar) + 48px);right:24px}
-body.amb .stage.cine.still .mute{opacity:.28}
 .badge i{width:7px;height:7px;border-radius:50%;background:#8a8f9c}
 .badge.on i{background:#6fd6a7;box-shadow:0 0 8px #6fd6a7}
 .bub{position:absolute;bottom:40px;pointer-events:none;padding:4px 11px;border:1px solid;border-radius:999px;color:#ecebe6;font-size:12px;white-space:nowrap;animation:rise 4.2s ease-out forwards}
@@ -161,7 +155,6 @@ body.amb .hint{display:block;animation:fade 3.5s forwards}
 <div class="card13" id="card" aria-hidden="true"><b></b><small></small></div>
 <div class="hud" id="hud"><span class="nm"><span class="gl" id="hg"></span><span id="hn"></span><span class="ul">ULTRACODE</span></span><span class="ss" id="hs"></span><span class="cx" id="hc"></span><span class="cx" id="hk"></span></div>
 <div class="badge" id="badge"><i></i><span id="bt"></span></div>
-<button class="mute" id="mute" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
 <div class="agents" id="agents"></div>
 <div class="hint" data-t="hint"></div>
 <div class="cm" id="cm" hidden></div>
@@ -191,8 +184,6 @@ body.amb .hint{display:block;animation:fade 3.5s forwards}
 
 <div class="grid fit">
 <button id="auto" aria-pressed="true"></button>
-<button id="snd" aria-pressed="false"></button>
-<button id="sth"></button>
 <button id="amb"></button>
 <button id="ult" aria-pressed="false"></button>
 <button id="ntf" aria-pressed="false"></button>
@@ -211,12 +202,11 @@ body.amb .hint{display:block;animation:fade 3.5s forwards}
 <footer><span data-t="foot"></span><span data-t="keys"></span></footer>
 </main>
 
-<script src="cuelume.js"></script>
 <script>
 (function(){
 var T={
 es:{sub:'Un entorno visual que cambia con lo que Claude está haciendo de verdad: pensar, usar herramientas, compactar o terminar.',hint:'Toca o pulsa Esc para salir',lState:'Estado',lCtx:'Tipo de trabajo',lTheme:'Tema',sCx:'Complejidad de la tarea',sIn:'Intensidad',sAg:'Agentes activos',sCu:'Uso de contexto',
-autoOn:'Ciclo demo: activo',autoOff:'Ciclo demo: pausado',sndOn:'Sonido: activo',sndOff:'Sonido: apagado',mute:'Silenciar (M)',unmute:'Activar sonido (M)',sndNo:'Sonido no disponible',tones:{'default':'Timbre: cálido',mech:'Timbre: mecánico',bubble:'Timbre: burbuja',press:'Timbre: pulsación'},amb:'Modo ambiente',
+autoOn:'Ciclo demo: activo',autoOff:'Ciclo demo: pausado',amb:'Modo ambiente',
 sim:'Simulado',live:'En vivo',ctxP:'Contexto',agent:'Agente',ann:'Estado: ',
 ctx:['General','Código','Escritura','Investigación'],thm:['Claude','Neutro','Océano','Bosque'],
 st:['Reposo','Pensando','Usando herramientas','Completo','Necesita atención','Compactando'],
@@ -229,9 +219,9 @@ howT:'Cómo funciona',howP1:'Cada estado corresponde a un evento real del ciclo 
 ev:['Sin eventos','Prompt enviado','Antes de una herramienta','Fin del turno','Error o permiso pendiente','Antes de compactar'],
 howP2:'Lo que es real y lo que no:',
 b1:'La insignia dice siempre si lo que ves es una señal real de Claude o una simulación de demostración.',b2:'Con el puente local activo, cada hook de Claude Code (prompt, herramientas, subagentes, permisos, compactación) mueve la escena en tiempo real, y el anillo muestra el uso de contexto leído del transcript. Sin señal, la página vuelve sola a la demo.',b3:'Todo ocurre en tu máquina: el puente escucha solo en 127.0.0.1 y no envía datos a ningún lado.',b5:'Cada estrella del círculo es una herramienta usada en este turno, en orden y con el color de su tipo. Es más grande cuanto más tardó, parpadea mientras se ejecuta y queda como una cruz si falla. Pasa el cursor por encima, tócala o usa ← → para ver qué fue. El anillo exterior es el contexto: se vuelve ámbar por encima del 75 %.',b4:'Respeta la preferencia de movimiento reducido, se pausa cuando la pestaña no está visible y baja la carga si el dispositivo va lento.',
-waitCC:'Conectado. Esperando a Claude Code…',lost:'Puente desconectado. Volviendo a la demo.',foot:'Concepto: Abe',keys:'Teclas: 1–6 estado · Espacio ciclo · A ambiente · U ultracode · C cine · M sonido',ultOn:'Ultracode: activo',ultOff:'Ultracode: apagado',ciOn:'Cine: sí',ciOff:'Cine: no',cardT:{done:'Listo',permission:'Necesito tu permiso',api:'Turno detenido',compact:'Compactando'},crewN:'% subagentes trabajando',crew1:'Un subagente trabajando',crewT:{sub:'Subagente',ses:'Otra sesión'},demoC:['Explorar el repo','Revisar los tests','Buscar en la documentación'],noted:'Comentarios de Claude',cmOn:'Comentarios: sí',cmOff:'Comentarios: no',did:{r:['Leyó %','Hizo % lecturas'],e:['Editó %','Hizo % ediciones'],b:['Ejecutó un comando','Ejecutó % comandos'],w:['Consultó la web','Consultó la web % veces'],a:['Lanzó un subagente','Lanzó % subagentes'],o:['Usó una herramienta','Usó % herramientas']},doing:{read:'Leyendo %',edit:'Editando %',write:'Escribiendo %',search:'Buscando %',web:'Buscando en la web: %',fetch:'Leyendo %',agent:'Lanzando un subagente: %',ask:'Tengo una pregunta para ti',test:'Ejecutando los tests',push:'Subiendo los cambios',commit:'Haciendo un commit',install:'Instalando dependencias',build:'Compilando el proyecto',run:'Ejecutando: %',other:'Usando %'},next:'Pensando el siguiente paso.',doneS:'Listo',fails:'con error',perm:'Necesito tu permiso',toolF:'Falló',apiF:'El turno se detuvo por un error',running:'en curso',failedS:'falló',nOn:'Avisos: activos',nOff:'Avisos: apagados',nNo:'Avisos: bloqueados',nT:{permission:'Claude necesita tu permiso',api:'El turno se detuvo por un error',done:'Claude terminó'},nReady:'Te avisaré aquí cuando no estés mirando.',agentsN:'agentes',agent1:'agente',kinds:{r:'Leer',e:'Editar',b:'Terminal',w:'Web',a:'Agentes',o:'Otras'},failed:'Con error',call1:'herramienta',callN:'herramientas',noCalls:'Cada herramienta del turno aparecerá como una estrella.'},
+waitCC:'Conectado. Esperando a Claude Code…',lost:'Puente desconectado. Volviendo a la demo.',foot:'Concepto: Abe',keys:'Teclas: 1–6 estado · Espacio ciclo · A ambiente · U ultracode · C cine',ultOn:'Ultracode: activo',ultOff:'Ultracode: apagado',ciOn:'Cine: sí',ciOff:'Cine: no',cardT:{done:'Listo',permission:'Necesito tu permiso',api:'Turno detenido',compact:'Compactando'},crewN:'% subagentes trabajando',crew1:'Un subagente trabajando',crewT:{sub:'Subagente',ses:'Otra sesión'},demoC:['Explorar el repo','Revisar los tests','Buscar en la documentación'],noted:'Comentarios de Claude',cmOn:'Comentarios: sí',cmOff:'Comentarios: no',did:{r:['Leyó %','Hizo % lecturas'],e:['Editó %','Hizo % ediciones'],b:['Ejecutó un comando','Ejecutó % comandos'],w:['Consultó la web','Consultó la web % veces'],a:['Lanzó un subagente','Lanzó % subagentes'],o:['Usó una herramienta','Usó % herramientas']},doing:{read:'Leyendo %',edit:'Editando %',write:'Escribiendo %',search:'Buscando %',web:'Buscando en la web: %',fetch:'Leyendo %',agent:'Lanzando un subagente: %',ask:'Tengo una pregunta para ti',test:'Ejecutando los tests',push:'Subiendo los cambios',commit:'Haciendo un commit',install:'Instalando dependencias',build:'Compilando el proyecto',run:'Ejecutando: %',other:'Usando %'},next:'Pensando el siguiente paso.',doneS:'Listo',fails:'con error',perm:'Necesito tu permiso',toolF:'Falló',apiF:'El turno se detuvo por un error',running:'en curso',failedS:'falló',nOn:'Avisos: activos',nOff:'Avisos: apagados',nNo:'Avisos: bloqueados',nT:{permission:'Claude necesita tu permiso',api:'El turno se detuvo por un error',done:'Claude terminó'},nReady:'Te avisaré aquí cuando no estés mirando.',agentsN:'agentes',agent1:'agente',kinds:{r:'Leer',e:'Editar',b:'Terminal',w:'Web',a:'Agentes',o:'Otras'},failed:'Con error',call1:'herramienta',callN:'herramientas',noCalls:'Cada herramienta del turno aparecerá como una estrella.'},
 en:{sub:'A visual environment that changes with what Claude is actually doing: thinking, using tools, compacting or finishing.',hint:'Tap or press Esc to exit',lState:'State',lCtx:'Kind of work',lTheme:'Theme',sCx:'Task complexity',sIn:'Intensity',sAg:'Active agents',sCu:'Context used',
-autoOn:'Demo cycle: on',autoOff:'Demo cycle: paused',sndOn:'Sound: on',sndOff:'Sound: off',mute:'Mute (M)',unmute:'Unmute (M)',sndNo:'Sound unavailable',tones:{'default':'Tone: warm',mech:'Tone: mechanical',bubble:'Tone: bubble',press:'Tone: press'},amb:'Ambient mode',
+autoOn:'Demo cycle: on',autoOff:'Demo cycle: paused',amb:'Ambient mode',
 sim:'Simulated',live:'Live',ctxP:'Context',agent:'Agent',ann:'State: ',
 ctx:['General','Code','Writing','Research'],thm:['Claude','Neutral','Ocean','Forest'],
 st:['Idle','Thinking','Using tools','Done','Needs attention','Compacting'],
@@ -244,7 +234,7 @@ howT:'How it works',howP1:'Each state maps to a real event in Claude’s working
 ev:['No events','Prompt submitted','Before a tool call','Turn finished','Error or pending permission','Before compaction'],
 howP2:'What is real and what is not:',
 b1:'The badge always says whether you are seeing a real signal from Claude or a demo simulation.',b2:'With the local bridge running, every Claude Code hook (prompt, tools, subagents, permissions, compaction) moves the scene in real time, and the ring shows context usage read from the transcript. With no signal the page falls back to the demo on its own.',b3:'Everything happens on your machine: the bridge listens on 127.0.0.1 only and sends no data anywhere.',b5:'Each star on the circle is a tool call from this turn, in order and colored by type. It is bigger the longer it took, pulses while running and stays as a cross if it failed. Hover, tap or use ← → to see what it was. The outer ring is context: it turns amber above 75%.',b4:'It honors reduced-motion settings, pauses when the tab is hidden and lowers its load on slow devices.',
-waitCC:'Connected. Waiting for Claude Code…',lost:'Bridge disconnected. Back to the demo.',foot:'Concept: Abe',keys:'Keys: 1–6 state · Space cycle · A ambient · U ultracode · C cinema · M sound',ultOn:'Ultracode: on',ultOff:'Ultracode: off',ciOn:'Cinema: on',ciOff:'Cinema: off',cardT:{done:'Done',permission:'Your permission',api:'Turn stopped',compact:'Compacting'},crewN:'% subagents working',crew1:'One subagent working',crewT:{sub:'Subagent',ses:'Another session'},demoC:['Explore the repo','Review the tests','Search the docs'],noted:"Claude's comments",cmOn:'Comments: on',cmOff:'Comments: off',did:{r:['Read %','Read or searched % times'],e:['Edited %','Made % edits'],b:['Ran a command','Ran % commands'],w:['Checked the web','Checked the web % times'],a:['Launched a subagent','Launched % subagents'],o:['Used a tool','Used % tools']},doing:{read:'Reading %',edit:'Editing %',write:'Writing %',search:'Searching for %',web:'Searching the web: %',fetch:'Reading %',agent:'Launching a subagent: %',ask:'I have a question for you',test:'Running the tests',push:'Pushing the changes',commit:'Making a commit',install:'Installing dependencies',build:'Building the project',run:'Running: %',other:'Using %'},next:'Thinking about the next step.',doneS:'Done',fails:'failed',perm:'I need your permission',toolF:'Failed',apiF:'The turn stopped on an error',running:'running',failedS:'failed',nOn:'Alerts: on',nOff:'Alerts: off',nNo:'Alerts: blocked',nT:{permission:'Claude needs your permission',api:'The turn stopped on an error',done:'Claude is done'},nReady:'I will let you know here when you are not looking.',agentsN:'agents',agent1:'agent',kinds:{r:'Read',e:'Edit',b:'Shell',w:'Web',a:'Agents',o:'Other'},failed:'Failed',call1:'tool call',callN:'tool calls',noCalls:'Each tool call in the turn will appear as a star.'}};
+waitCC:'Connected. Waiting for Claude Code…',lost:'Bridge disconnected. Back to the demo.',foot:'Concept: Abe',keys:'Keys: 1–6 state · Space cycle · A ambient · U ultracode · C cinema',ultOn:'Ultracode: on',ultOff:'Ultracode: off',ciOn:'Cinema: on',ciOff:'Cinema: off',cardT:{done:'Done',permission:'Your permission',api:'Turn stopped',compact:'Compacting'},crewN:'% subagents working',crew1:'One subagent working',crewT:{sub:'Subagent',ses:'Another session'},demoC:['Explore the repo','Review the tests','Search the docs'],noted:"Claude's comments",cmOn:'Comments: on',cmOff:'Comments: off',did:{r:['Read %','Read or searched % times'],e:['Edited %','Made % edits'],b:['Ran a command','Ran % commands'],w:['Checked the web','Checked the web % times'],a:['Launched a subagent','Launched % subagents'],o:['Used a tool','Used % tools']},doing:{read:'Reading %',edit:'Editing %',write:'Writing %',search:'Searching for %',web:'Searching the web: %',fetch:'Reading %',agent:'Launching a subagent: %',ask:'I have a question for you',test:'Running the tests',push:'Pushing the changes',commit:'Making a commit',install:'Installing dependencies',build:'Building the project',run:'Running: %',other:'Using %'},next:'Thinking about the next step.',doneS:'Done',fails:'failed',perm:'I need your permission',toolF:'Failed',apiF:'The turn stopped on an error',running:'running',failedS:'failed',nOn:'Alerts: on',nOff:'Alerts: off',nNo:'Alerts: blocked',nT:{permission:'Claude needs your permission',api:'The turn stopped on an error',done:'Claude is done'},nReady:'I will let you know here when you are not looking.',agentsN:'agents',agent1:'agent',kinds:{r:'Read',e:'Edit',b:'Shell',w:'Web',a:'Agents',o:'Other'},failed:'Failed',call1:'tool call',callN:'tool calls',noCalls:'Each tool call in the turn will appear as a star.'}};
 var HOOK=['SessionStart','UserPromptSubmit','PreToolUse','Stop','Notification','PreCompact'];
 var L='es';try{L=localStorage.getItem('ca-lang')||((navigator.language||'').slice(0,2)==='es'?'es':'en');}catch(e){L=(navigator.language||'').slice(0,2)==='es'?'es':'en';}
 function t(k){return T[L][k];}
@@ -259,7 +249,7 @@ var S=[
 var CTX=[null,[90,205,235],[240,180,125],[160,215,120]];
 var THM=[[217,119,87],null,[70,150,230],[80,190,120]];
 var rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches,sc=rm?0.35:1;
-var NAG=0,ultra=false,UL=0,FIRE=[255,105,40],proj='',src='',M=0.8,CF=0.5,IN=0.7,QL=1,cc=0,th=0,CU=0.35,CUd=0.35,hist=[],snd=false,st=0,auto=true,tAuto=0,na=3,i,live=false,lastTs=0;
+var NAG=0,ultra=false,UL=0,FIRE=[255,105,40],proj='',src='',M=0.8,CF=0.5,IN=0.7,QL=1,cc=0,th=0,CU=0.35,CUd=0.35,hist=[],st=0,auto=true,tAuto=0,na=3,i,live=false,lastTs=0;
 try{th=+(localStorage.getItem('ca-theme')||0)||0;}catch(e){}
 function mix(b,c,f){return c?[b[0]*(1-f)+c[0]*f,b[1]*(1-f)+c[1]*f,b[2]*(1-f)+c[2]*f]:b;}
 function tint(k){return mix(mix(mix(S[k].rgb,CTX[cc],.35),THM[th],.28),k===4?[255,70,30]:FIRE,UL*(k===5?0.3:0.5));}
@@ -423,9 +413,7 @@ function setCrew(list){
 var now=performance.now(),seen={};
 list.forEach(function(d){
 var p=null;planets.forEach(function(x){if(!x.out&&(x.d.id===d.id||(d.tid&&x.d.tid===d.tid)))p=x;});
-if(!p){p={sq:planetN++,born:now/1000,out:0,x:0,y:0,off:null,col:S[d.st].rgb.slice(),el:document.createElement('div')};p.el.className='pl';p.el.appendChild(document.createElement('b'));p.el.appendChild(document.createElement('small'));agEl.appendChild(p.el);planets.push(p);if(live){look(p,1.12,3);cue('open',0.7,250);}}
-if(live&&p.d&&d.n>p.d.n&&d.calls&&d.calls.length)toolCue(String([].concat(d.calls[d.calls.length-1])[0]).charAt(0),true);
-if(live&&p.d&&p.d.st!==3&&d.st===3)cue('ready',0.6,250);
+if(!p){p={sq:planetN++,born:now/1000,out:0,x:0,y:0,off:null,col:S[d.st].rgb.slice(),el:document.createElement('div')};p.el.className='pl';p.el.appendChild(document.createElement('b'));p.el.appendChild(document.createElement('small'));agEl.appendChild(p.el);planets.push(p);if(live)look(p,1.12,3);}
 p.d=d;p.at=now;seen[d.id]=1;
 var nm=d.name||t('crewT')[d.ses?'ses':'sub'],sub=d.st===2&&actText(d.act)||(d.st===3?t('doneS'):t('st')[d.st]);
 if(p.el.firstChild.textContent!==nm)p.el.firstChild.textContent=nm;
@@ -603,13 +591,13 @@ el.hidden=false;
 var v=toView(hov),w=el.offsetWidth,h=el.offsetHeight,x=Math.max(8,Math.min(W-w-8,v[0]-w/2)),y=v[1]-h-16;if(y<8)y=v[1]+18;
 el.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px)';
 }
-function addStar(n,code,quiet,label,ms){stars.push({n:n,l:label||'',ms:ms||0,at:performance.now(),k:KC[code.charAt(0)]?code.charAt(0):'o',f:code.charAt(1),t0:performance.now()/1000-(quiet?9:0)});if(stars.length>SLOTS)stars.shift();if(!quiet)toolCue(stars[stars.length-1].k);}
+function addStar(n,code,quiet,label,ms){stars.push({n:n,l:label||'',ms:ms||0,at:performance.now(),k:KC[code.charAt(0)]?code.charAt(0):'o',f:code.charAt(1),t0:performance.now()/1000-(quiet?9:0)});if(stars.length>SLOTS)stars.shift();}
 function starsLive(d){
 if(!Array.isArray(d.calls))return;
 var first=turnId===null,base=(d.callsTotal||0)-d.calls.length,q,n,s;
 if(d.turn!==turnId||(d.callsTotal||0)<callsN){clearStars();turnId=d.turn;}
 for(q=0;q<d.calls.length;q++){n=base+q;s=null;for(var z=stars.length-1;z>=0;z--)if(stars[z].n===n){s=stars[z];break;}
-var c=[].concat(d.calls[q]),code=String(c[0]);if(s){if(code.charAt(1)==='!'&&s.f!=='!')cue('error',0.45,400);s.f=code.charAt(1);s.ms=+c[2]||0;s.at=performance.now();}else addStar(n,code,first,String(c[1]||''),+c[2]||0);}
+var c=[].concat(d.calls[q]),code=String(c[0]);if(s){s.f=code.charAt(1);s.ms=+c[2]||0;s.at=performance.now();}else addStar(n,code,first,String(c[1]||''),+c[2]||0);}
 callsN=d.callsTotal||0;turnMs=+d.turnMs||0;turnAtP=performance.now();turnOn=!!d.turnOn;
 }
 function starsDraw(c,cx,cy,mn,tt){
@@ -679,7 +667,7 @@ function swapHud(k){var h=$('hud'),r=$('real');h.classList.add('sw');r.style.opa
 var now=Date.now();if(now-annT>1500){annT=now;$('ann').textContent=t('ann')+S[k].n+', '+t('st')[k];}}
 function setState(k){
 if(!live&&k===1&&st!==2&&st!==4)clearStars();
-st=k;tAuto=0;main.set(k);hist.push({st:k,t0:performance.now()/1000});sound(k);stateCue(k);
+st=k;tAuto=0;main.set(k);hist.push({st:k,t0:performance.now()/1000});
 swapHud(k);glow();
 if(k===3){flash=1;look(null,1.0,3);}
 if(k===5){flash=0.6;look(null,1.3,5);}
@@ -704,48 +692,6 @@ function syncU(){var v=Math.round(CU*100);if(+cu.value!==v){cu.value=v;showCU(v)
 var cxr=$('cx');cxr.addEventListener('input',function(){CF=cxr.value/100;M=0.6+0.8*CF;$('cxo').textContent=cxr.value;});
 var itr=$('it');itr.addEventListener('input',function(){IN=itr.value/100;$('ito').textContent=itr.value;});
 $('agn').addEventListener('input',function(){na=+this.value;$('ago').textContent=na;demoCrew();});
-
-var ac=null,osc=null,gn=null,FQ=[110,174,146,196,130,90],GV=[.012,.03,.035,.02,.04,.03];
-function sound(k){
-if(!snd||!ac)return;
-var tt=ac.currentTime;osc.frequency.setTargetAtTime(FQ[k],tt,.4);gn.gain.setTargetAtTime(GV[k]*IN,tt,.4);
-}
-// Cues by Cuelume: every one of them means something that just happened
-var Q=window.Cuelume,cueAt={},theme='default';
-try{theme=localStorage.getItem('ca-tone')||theme;}catch(e){}
-if(!Q||Q.themes.indexOf(theme)<0)theme='default';
-if(Q)Q.setTheme(theme);
-function cue(name,vol,gap,opt){
-if(!snd||!Q)return;
-if(document.hidden&&['attention','success','error'].indexOf(name)<0)return;
-var n=performance.now();if(n-(cueAt[name]||-1e9)<(gap||0))return;cueAt[name]=n;
-var o=opt||{};o.volume=Math.min(1,vol*IN/0.7);Q.play(name,o);
-}
-var TOOLCUE={r:['select',0.32],e:['type',0.6],b:['tap',0.45],w:['navigate',0.38],o:['toggle',0.3]};
-function toolCue(k,far){var c=TOOLCUE[k];if(!c)return;var n=performance.now();if(n-(cueAt.tool||0)<110)return;cueAt.tool=n;cue(c[0],c[1]*(far?0.6:1));} // bursts of parallel calls stay quiet
-function stateCue(k){
-if(k===1)cue('loading',0.6,4000);
-else if(k===3)cue('success',0.9,1500);
-else if(k===5)cue('close',0.8,1500,{emphasis:'strong'});
-else if(k===4&&!live)cue('attention',0.9,1500);
-}
-function labelTh(){$('sth').textContent=t('tones')[theme];$('sth').hidden=!Q;}
-$('sth').addEventListener('click',function(){if(!Q)return;theme=Q.themes[(Q.themes.indexOf(theme)+1)%Q.themes.length];Q.setTheme(theme);try{localStorage.setItem('ca-tone',theme);}catch(e){}labelTh();cue('success',0.8);});
-var sb=$('snd');
-function labelSnd(){var m=$('mute');m.setAttribute('aria-pressed',snd?'false':'true');m.title=t(snd?'mute':'unmute');m.setAttribute('aria-label',t('mute'));sb.textContent=t(snd?'sndOn':'sndOff');sb.setAttribute('aria-pressed',snd?'true':'false');}
-sb.addEventListener('click',function(){setSnd(!snd);});
-$('mute').addEventListener('click',function(e){e.stopPropagation();setSnd(!snd);});
-function setSnd(v){
-if(snd===v)return;snd=v;try{localStorage.setItem('ca-snd',v?'1':'0');}catch(e){}labelSnd();
-if(snd){
-if(!ac){var AC=window.AudioContext||window.webkitAudioContext;if(!AC){snd=false;labelSnd();sb.textContent=t('sndNo');return;}ac=new AC();osc=ac.createOscillator();gn=ac.createGain();gn.gain.value=0;osc.connect(gn);gn.connect(ac.destination);osc.start();}
-if(ac.resume)ac.resume();sound(st);if(Q){Q.setEnabled(true);Q.unlock();cue('ready',0.8);}
-}else{if(gn)gn.gain.setTargetAtTime(0,ac.currentTime,0.2);if(Q)Q.setEnabled(false);}
-}
-// Sound was on last time: browsers only allow it after the first click or key
-(function(){var on=false,ev=['pointerup','keydown'];try{on=localStorage.getItem('ca-snd')==='1';}catch(e){}if(!on)return;
-function go(e){ev.forEach(function(n){document.removeEventListener(n,go);});if((e.target.closest&&e.target.closest('#mute,#snd'))||e.key==='m'||e.key==='M')return;setSnd(true);}
-ev.forEach(function(n){document.addEventListener(n,go);});})();
 
 var ub=$('ult');
 function glow(){stage.style.setProperty('--sc',(ultra?(st===4?[255,70,30]:FIRE):S[st].rgb).join(','));stage.classList.toggle('ultra',ultra);}
@@ -772,7 +718,6 @@ if(e.key>='1'&&e.key<='6'){setAuto(false);setState(+e.key-1);}
 else if(e.key===' '&&tag!=='button'&&tag!=='summary'){e.preventDefault();setAuto(!auto);}
 else if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&stars.length){e.preventDefault();var ix=stars.indexOf(hov),dn=e.key==='ArrowRight'?1:-1;ix=ix<0?(dn>0?0:stars.length-1):(ix+dn+stars.length)%stars.length;hov=stars[ix];$('ann').textContent=(hov.l||'')+', '+starMeta(hov);}
 else if(e.key==='a'||e.key==='A'){setAmb(!isAmb());}
-else if(e.key==='m'||e.key==='M')setSnd(!snd);
 else if(e.key==='c'||e.key==='C'){if(!e.ctrlKey&&!e.metaKey)setCine(!CINE);}
 else if(e.key==='u'||e.key==='U'){setUltra(!ultra);}
 });
@@ -786,9 +731,9 @@ document.documentElement.lang=L;
 document.querySelectorAll('[data-t]').forEach(function(el){el.textContent=t(el.getAttribute('data-t'));});
 $('l-es').setAttribute('aria-pressed',L==='es'?'true':'false');$('l-en').setAttribute('aria-pressed',L==='en'?'true':'false');
 var mp=$('map');mp.innerHTML='';for(var k=0;k<6;k++){var a=document.createElement('span');a.textContent=HOOK[k];var b=document.createElement('span');b.textContent=S[k].g+' '+S[k].n+' · '+t('ev')[k];mp.appendChild(a);mp.appendChild(b);}
-labelStates();lCtx();lThm();setAuto(auto);labelSnd();labelBadge();ub.textContent=t(ultra?'ultOn':'ultOff');showCU(Math.round(CU*100));
+labelStates();lCtx();lThm();setAuto(auto);labelBadge();ub.textContent=t(ultra?'ultOn':'ultOff');showCU(Math.round(CU*100));
 demoCrew();
-if(typeof labelN==='function'&&nb_){labelN();labelCm();labelCine();labelTh();feedDraw();}
+if(typeof labelN==='function'&&nb_){labelN();labelCm();labelCine();feedDraw();}
 $('hs').textContent=stLabel(st);$('real').textContent=t('real')[st];
 }
 function setLang(l){L=l;try{localStorage.setItem('ca-lang',l);}catch(e){}applyLang();}
@@ -841,7 +786,7 @@ main.frame(tt,dt);
 var SW=main.W,SH=main.H;
 fdt=dt;fxDraw(tt,SW,SH);
 }
-document.addEventListener('visibilitychange',function(){last=performance.now()/1000;if(ac){if(document.hidden&&ac.suspend)ac.suspend();else if(snd&&ac.resume)ac.resume();}});
+document.addEventListener('visibilitychange',function(){last=performance.now()/1000;});
 
 function liveSay(d){
 var a=d.act,x,n=d.callsTotal||0,bad;
@@ -914,7 +859,7 @@ else if(last.id!==capId){capId=last.id;cap.hidden=true;cap.textContent='';rich(c
 function feedTurn(d){if(d.turn===capTurn)return;if(capTurn!==null&&capId)capOld=capId;capTurn=d.turn;feedDraw();}
 function labelCm(){var b=$('cmb');b.textContent=t(cmOn?'cmOn':'cmOff');b.setAttribute('aria-pressed',cmOn?'true':'false');}
 $('cmb').addEventListener('click',function(){cmOn=!cmOn;try{localStorage.setItem('ca-cm',cmOn?'1':'0');}catch(e){}labelCm();feedDraw();});
-labelCm();labelCine();labelTh();
+labelCm();labelCine();
 function applyLive(d){
 if(!d)return;
 var ts=Number(d.ts)||0;
@@ -936,7 +881,7 @@ if(typeof d.tool==='string'&&d.tool&&!/^(Agent|Task)\b/.test(d.tool))bubble(1,d.
 if(typeof d.note==='string'&&d.note)bubble(2,d.note.slice(0,32));
 say(typeof d.say==='string'&&d.say?d.say.slice(0,90):liveSay(d).slice(0,110));
 urgent=d.st===4&&!!d.alert&&d.alert.kind!=='tool';tab();notify(d);feedTurn(d);
-if(ch||urgent!==wasU){card(st===3?'done':st===5?'compact':urgent?d.alert.kind:'',st===3?doneInfo(d).slice(3):urgent?d.alert.what:'',urgent);if(st===4&&!wasU)cam.k=1;if(urgent&&!wasU)cue(d.alert.kind==='permission'?'attention':'error',1);wasU=urgent;}
+if(ch||urgent!==wasU){card(st===3?'done':st===5?'compact':urgent?d.alert.kind:'',st===3?doneInfo(d).slice(3):urgent?d.alert.what:'',urgent);if(st===4&&!wasU)cam.k=1;wasU=urgent;}
 if(d.note&&d.alert&&d.alert.kind==='tool')cam.k=1;
 }
 function dropLive(){if(!live)return;setLive(false);setAuto(true);urgent=wasU=false;card();cu.disabled=false;clearStars();turnMs=0;turnOn=false;CU=0.35;proj='';feed=[];capTurn=null;feedDraw();crew=[];subT={};na=3;$('agn').value=3;$('ago').textContent=3;demoCrew();showCU(Math.round(CU*100));}

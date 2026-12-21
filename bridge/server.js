@@ -449,13 +449,6 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
-  if (req.method === 'GET' && url === '/cuelume.js') {
-    fs.readFile(path.join(path.dirname(PAGE), 'cuelume.js'), (err, js) => {
-      res.writeHead(err ? 404 : 200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' });
-      res.end(js);
-    });
-    return;
-  }
   if (req.method === 'GET' && url === '/health') { res.writeHead(200, { 'x-deus-pid': String(process.pid), 'x-deus-version': VERSION }); return res.end('ok'); }
   res.writeHead(404); res.end();
 });

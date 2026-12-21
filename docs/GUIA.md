@@ -212,7 +212,6 @@ Salida típica:
 | `A` | Modo ambiente (pantalla completa) |
 | `U` | Activar/desactivar la variante Ultracode |
 | `C` | Activar/desactivar el modo cine |
-| `M` | Activar/silenciar el sonido |
 | `Esc` o clic | Salir del modo ambiente |
 
 ---
@@ -302,8 +301,6 @@ Las etiquetas se cortan a 40 caracteres.
 | Deslizadores | debajo | Complejidad, intensidad, agentes y contexto (en modo demo; en vivo los controla Claude) |
 | Comentarios | botón | Lo que Claude va escribiendo mientras trabaja: el último sobre la escena y todo el turno debajo. Apágalos si compartes pantalla |
 | Avisos | botón | Notificación del sistema si Claude pide permiso, el turno se detiene por un error de la API o termina uno de 30 s o más. Solo cuando no estás mirando la página. Apagados por defecto |
-| Sonido | botón, altavoz de la escena o `M` | Un dron suave que cambia con el estado y un sonido distinto al leer, editar, ejecutar comandos, usar la web, lanzar subagentes, fallar, pedir permiso y terminar. Empieza apagado y la página recuerda tu elección (el navegador lo activa tras tu primer clic o tecla). Sonidos de [Cuelume](https://github.com/danielwh2/cuelume) (MIT), incluidos en el plugin |
-| Timbre | botón | Cambia el material de los sonidos: cálido, mecánico, burbuja o pulsación |
 | Cine | botón o `C` | Cámara que se mueve y se acerca a los subagentes y a los permisos, profundidad, resplandor y, en modo ambiente, bandas negras, subtítulos y títulos. La cámara se queda quieta si tu sistema pide menos movimiento |
 | ES / EN | arriba a la derecha | Idioma de la interfaz |
 
