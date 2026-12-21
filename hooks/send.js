@@ -10,6 +10,11 @@ const { spawn } = require('child_process');
 
 const PORT = +(process.env.DEUS_PORT || 7777);
 const HOST = '127.0.0.1';
+const E = process.env;
+// Settings that decide what counts as a full context (see bridge/context.js)
+const ENV = encodeURIComponent(JSON.stringify({
+  window: E.DEUS_CONTEXT_WINDOW, auto: E.CLAUDE_CODE_AUTO_COMPACT_WINDOW, no1m: E.CLAUDE_CODE_DISABLE_1M_CONTEXT,
+  remote: E.CLAUDE_CODE_REMOTE, noAuto: E.DISABLE_AUTO_COMPACT || E.DISABLE_COMPACT, project: E.CLAUDE_PROJECT_DIR, config: E.CLAUDE_CONFIG_DIR }));
 const done = () => process.exit(0);
 setTimeout(done, 2500).unref();
 
@@ -21,7 +26,7 @@ process.stdin.on('error', done);
 
 function post(first) {
   const req = http.request({ host: HOST, port: PORT, path: '/hook', method: 'POST',
-    headers: { 'content-type': 'application/json', 'content-length': Buffer.byteLength(raw) },
+    headers: { 'content-type': 'application/json', 'x-deus-env': ENV, 'content-length': Buffer.byteLength(raw) },
     timeout: 800 }, (res) => { res.resume(); res.on('end', done); });
   req.on('timeout', () => { req.destroy(); done(); });
   req.on('error', (e) => {

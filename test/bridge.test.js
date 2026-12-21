@@ -8,7 +8,8 @@ const path = require('node:path');
 
 const PORT = String(17000 + Math.floor(Math.random() * 2000));
 const ROOT = path.join(__dirname, '..');
-const env = { ...process.env, DEUS_PORT: PORT, DEUS_QUIET: '1', DEUS_NO_AUTOSTART: '1' };
+const CFG = fs.mkdtempSync(path.join(os.tmpdir(), 'deus-cfg-'));
+const env = { ...process.env, CLAUDE_CONFIG_DIR: CFG, CLAUDE_CODE_AUTO_COMPACT_WINDOW: '', CLAUDE_CODE_DISABLE_1M_CONTEXT: '', DISABLE_AUTO_COMPACT: '', CLAUDE_CODE_REMOTE: '', DISABLE_COMPACT: '', CLAUDE_PROJECT_DIR: '', DEUS_CONTEXT_WINDOW: '', DEUS_PORT: PORT, DEUS_QUIET: '1', DEUS_NO_AUTOSTART: '1' };
 const base = 'http://127.0.0.1:' + PORT;
 let srv;
 
@@ -127,11 +128,140 @@ test('ultracode is session-scoped: /effort toggles it, keywords light a single t
 
 test('ultracode set in the transcript is picked up', async () => {
   const tr = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'deus-')), 't.jsonl');
-  fs.writeFileSync(tr, JSON.stringify({ type: 'user', message: { content: '<command-name>/effort</command-name><command-args>ultracode on</command-args>' } }) + '\n');
+  fs.writeFileSync(tr, JSON.stringify({ type: 'user', message: { content: '<command-name>/effort</command-name>\n            <command-message>effort</command-message>\n            <command-args>ultracode on</command-args>' } }) + '\n');
   hook({ session_id: 'u2', transcript_path: tr, hook_event_name: 'UserPromptSubmit', prompt: 'go' });
   assert.strictEqual((await state()).ultra, true);
-  fs.appendFileSync(tr, JSON.stringify({ type: 'user', message: { content: '<command-name>/effort</command-name><command-args>ultracode off</command-args>' } }) + '\n');
+  fs.appendFileSync(tr, JSON.stringify({ type: 'user', message: { content: '<command-name>/effort</command-name>\n            <command-message>effort</command-message>\n            <command-args>ultracode off</command-args>' } }) + '\n');
   hook({ session_id: 'u2', transcript_path: tr, hook_event_name: 'PreToolUse', tool_name: 'Read', tool_input: {} });
   assert.strictEqual((await state()).ultra, false);
   hook({ session_id: 'u2', hook_event_name: 'SessionEnd' });
+});
+
+// ---------- context usage ----------
+const C = require('../bridge/context');
+const reply = (model, input, extra) => JSON.stringify({ type: 'assistant', version: '2.1.354', message: { model, usage: { input_tokens: 0, cache_read_input_tokens: input, output_tokens: 5000 } }, ...extra }) + '\n';
+const tmp = (text) => { const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'deus-')), 't.jsonl'); fs.writeFileSync(f, text); return f; };
+
+test('context: the window follows the model, not a fixed 200k', () => {
+  const w = (model, o) => C.effectiveWindow({ model, version: '2.1.354', tokens: 1000, ...o });
+  assert.strictEqual(w('claude-opus-5-6'), 400000);
+  assert.strictEqual(w('claude-opus-5-6', { version: '2.1.300' }), 1000000, 'before the 400k default');
+  assert.strictEqual(w('claude-opus-4-6'), 200000);
+  assert.strictEqual(w('claude-opus-4-6[1m]'), 1000000);
+  assert.strictEqual(w('us.anthropic.claude-haiku-4-5-20251001-v1:0'), 200000);
+  assert.strictEqual(w('claude-sonnet-4-20250514'), 200000);
+  assert.strictEqual(w('claude-opus-5-6', { env: { no1m: '1' } }), 200000);
+  assert.strictEqual(w('claude-opus-5-6', { env: { auto: '1M' } }), 1000000);
+  assert.strictEqual(w('claude-opus-5-6', { env: { remote: 'true' } }), 1000000, 'cloud session');
+  assert.strictEqual(w('claude-opus-5-6', { env: { window: '300k', auto: '1M' } }), 300000);
+  assert.strictEqual(w('claude-opus-5-6', { settings: [{ autoCompactEnabled: false }] }), 1000000);
+  assert.strictEqual(w('claude-opus-5-6', { settings: [{}, { autoCompactWindow: 600000, modelSettings: { 'claude-opus-5-6': { autoCompactWindow: 500000 } } }] }), 500000);
+  assert.strictEqual(w('claude-opus-5-6', { tokens: 450000 }), 1000000, 'running past 400k');
+  assert.strictEqual(w('my-gateway-model', { size: 128000 }), 128000, 'size from the hook wins');
+});
+
+test('context: /state reports tokens, window and model, and never invents a value', async () => {
+  const tr = tmp('');
+  const b = { session_id: 'c1', cwd: '/x/c', transcript_path: tr };
+  hook({ ...b, hook_event_name: 'SessionStart', source: 'startup', model: 'claude-opus-5-6' });
+  let s = await state();
+  assert.strictEqual(s.ctx, null);
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  // written after the hook fired, as Claude Code does
+  fs.appendFileSync(tr, reply('claude-opus-5-6', 100000));
+  s = await state();
+  assert.deepStrictEqual([s.ctx, s.ctxTokens, s.ctxWindow, s.model], [0.25, 100000, 400000, 'Opus 5.6']);
+  // API-error notices, subagent replies and a subagent's own window are not the main context
+  fs.appendFileSync(tr, reply('<synthetic>', 0) + reply('claude-haiku-4-5', 9000, { isSidechain: true }));
+  hook({ ...b, hook_event_name: 'PreToolUse', agent_id: 'a', tool_name: 'Read', tool_input: {}, model: 'claude-haiku-4-5', context_window: { context_window_size: 200000 } });
+  assert.strictEqual((await state()).ctx, 0.25);
+  fs.appendFileSync(tr, JSON.stringify({ type: 'user', message: { content: 'x'.repeat(3e6) } }) + '\n');
+  assert.strictEqual(C.readTranscript(tr).tokens, 100000, 'found behind a huge tool result');
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
+test('ultracode: effort.level does not turn it off, and quoted text does not turn it on', async () => {
+  const b = { session_id: 'u3' };
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: '/effort ultracode on' });
+  hook({ ...b, hook_event_name: 'PreToolUse', tool_name: 'Read', tool_input: {}, effort: { level: 'xhigh' } });
+  assert.strictEqual((await state()).ultra, true);
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+  const line = { type: 'user', message: { content: [{ type: 'tool_result', content: 'docs: run /effort ultracode on' }] } };
+  assert.strictEqual(C.readTranscript(tmp(JSON.stringify(line) + '\n')).ultra, null);
+});
+
+test('interrupts, API errors and manual compactions do not leave the scene stuck', async () => {
+  const b = { session_id: 'i1' };
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  hook({ ...b, hook_event_name: 'Interrupt', source: 'user' });
+  assert.strictEqual((await state()).st, 0);
+  hook({ ...b, hook_event_name: 'StopFailure', error: 'rate_limit' });
+  assert.strictEqual((await state()).st, 4);
+  hook({ ...b, hook_event_name: 'PreCompact', trigger: 'manual' });
+  hook({ ...b, hook_event_name: 'SessionStart', source: 'compact' });
+  assert.strictEqual((await state()).st, 0);
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
+test('the turn keeps one entry per tool call, with its kind and outcome', async () => {
+  const b = { session_id: 'k1' };
+  const call = (id, tool_name, end) => {
+    hook({ ...b, hook_event_name: 'PreToolUse', tool_name, tool_use_id: id, tool_input: {} });
+    if (end) hook({ ...b, hook_event_name: end, tool_name, tool_use_id: id, tool_input: {} });
+  };
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  call('1', 'Read', 'PostToolUse'); call('2', 'Bash', 'PostToolUseFailure'); call('3', 'mcp__x__y'); call('4', 'Edit');
+  let s = await state();
+  assert.deepStrictEqual(s.calls, ['r', 'b!', 'o~', 'e~']);
+  assert.strictEqual(s.callsTotal, 4); assert.strictEqual(s.turnOn, true);
+  hook({ ...b, hook_event_name: 'Stop' });
+  s = await state();
+  assert.deepStrictEqual(s.calls, ['r', 'b!', 'o', 'e']); assert.strictEqual(s.turnOn, false);
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'y' });
+  s = await state();
+  assert.deepStrictEqual(s.calls, []); assert.strictEqual(s.turn, 2);
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
+test('status line: the exact percentage wins, and the previous line is kept and restored', async () => {
+  const cfg = fs.mkdtempSync(path.join(os.tmpdir(), 'deus-sl-')), file = path.join(cfg, 'settings.json');
+  const original = { theme: 'dark', statusLine: { type: 'command', command: 'echo mine', padding: 2 } };
+  fs.writeFileSync(file, JSON.stringify(original));
+  const e = { ...env, CLAUDE_CONFIG_DIR: cfg };
+  const run = (...a) => spawnSync(process.execPath, [path.join(ROOT, 'scripts/context.js'), ...a], { env: e, encoding: 'utf8' });
+  run(); run('on'); // twice: must not wrap itself
+  const now = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.strictEqual(now.theme, 'dark'); assert.strictEqual(now.statusLine.padding, 2);
+  const tr = tmp(reply('claude-opus-5-6', 150000));
+  hook({ session_id: 'n1', transcript_path: tr, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  assert.strictEqual((await state()).ctx, 0.375);
+  const r = spawnSync(now.statusLine.command, { shell: true, env: e, encoding: 'utf8', input: JSON.stringify({ session_id: 'n1', context_window: { used_percentage: 30, total_input_tokens: 150000, context_window_size: 1000000 } }) });
+  assert.strictEqual(r.stdout.trim(), 'mine');
+  const s = await state();
+  assert.deepStrictEqual([s.ctx, s.ctxExact, s.ctxTokens, s.ctxWindow], [0.3, true, 150000, undefined]);
+  run('off');
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(file, 'utf8')), original);
+  fs.writeFileSync(file, '{broken'); run();
+  assert.strictEqual(fs.readFileSync(file, 'utf8'), '{broken', 'never touches a file it cannot parse');
+  hook({ session_id: 'n1', hook_event_name: 'SessionEnd' });
+});
+
+test('/context calibrates the window until the model or /autocompact changes', async () => {
+  const out = (w) => JSON.stringify({ type: 'system', subtype: 'local_command', content: '<local-command-stdout>## Context Usage\n\n**Model:** claude-opus-5-6  \n**Tokens:** 26.7k / ' + w + ' (5%)\n' }) + '\n';
+  const tr = tmp(reply('claude-opus-5-6', 150000) + out('500k'));
+  hook({ session_id: 'w1', transcript_path: tr, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  let s = await state();
+  assert.deepStrictEqual([s.ctx, s.ctxWindow, s.ctxExact], [0.3, 500000, true]);
+  fs.appendFileSync(tr, reply('claude-opus-5-6', 200000));
+  assert.strictEqual((await state()).ctx, 0.4, 'still valid for later replies');
+  fs.appendFileSync(tr, reply('claude-haiku-4-5', 100000));
+  s = await state();
+  assert.deepStrictEqual([s.ctxWindow, s.ctxExact], [200000, undefined], 'other model');
+  const ac = JSON.stringify({ type: 'user', message: { content: '<command-name>/autocompact</command-name>\n<command-args>300k</command-args>' } }) + '\n';
+  assert.strictEqual(C.readTranscript(tmp(reply('claude-opus-5-6', 1) + out('500k') + ac)).window, 0);
+  const tui = JSON.stringify({ type: 'user', message: { content: '## Context Usage\n\n**Tokens:** 40.5k / 300k (14%)\n' } }) + '\n';
+  assert.strictEqual(C.readTranscript(tmp(reply('claude-opus-5-6', 1) + tui)).window, 300000);
+  const quoted = JSON.stringify({ type: 'user', message: { content: [{ type: 'tool_result', content: 'Context Usage 1k / 5k (20%)' }] } }) + '\n';
+  assert.strictEqual(C.readTranscript(tmp(reply('claude-opus-5-6', 1) + quoted)).window, null);
+  hook({ session_id: 'w1', hook_event_name: 'SessionEnd' });
 });

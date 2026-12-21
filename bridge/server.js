@@ -7,10 +7,11 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const C = require('./context');
+const VERSION = require('../package.json').version;
 
 const PORT = +(process.env.DEUS_PORT || 7777);
 const HOST = process.env.DEUS_HOST || '127.0.0.1';
-const WINDOW = +(process.env.DEUS_CONTEXT_WINDOW || 200000);
 const PAGE = path.join(__dirname, '..', 'web', 'index.html');
 const QUIET = !!process.env.DEUS_QUIET;
 
@@ -18,9 +19,10 @@ const QUIET = !!process.env.DEUS_QUIET;
 const ST = { IDLE: 0, THINK: 1, TOOL: 2, DONE: 3, ALERT: 4, COMPACT: 5 };
 const AGENT_TOOLS = new Set(['Task', 'Agent']);
 // Ultracode: a session-scoped Claude Code setting (`/effort ultracode on|off`,
-// `claude --effort ultracode`). Detected from, in order: explicit fields in the
-// hook payload, the `/effort` command in the prompt or the transcript, and
-// DEUS_ULTRA=1 for sessions started with the CLI flag. A per-turn "ultrathink"
+// `claude --effort ultracode`). Detected from the `/effort` command in the prompt
+// or the transcript, the `ultracode` key in settings.json, and DEUS_ULTRA=1 for
+// sessions started with the CLI flag. The hook's own `effort.level` never says
+// "ultracode" (it reports xhigh, high…), so it can turn it on but never off. A per-turn "ultrathink"
 // or "ultracode" keyword lights it for that turn only. Prompts are only tested
 // against these patterns; they are never stored, logged or sent to the page.
 const EFFORT_RE = /\/effort\b[^\n"]{0,60}?\bultra[\s-]?code\b(?:[^\n"a-z]{0,10}(on|off))?/gi;
@@ -37,46 +39,58 @@ function payloadUltra(p) {
   if (typeof p.ultracode === 'boolean') return p.ultracode;
   const e = p.effort ?? p.effort_level ?? (p.settings && p.settings.effort);
   if (e === undefined || e === null) return null;
-  return /ultra[\s-]?code/i.test(typeof e === 'string' ? e : JSON.stringify(e));
+  return /ultra[\s-]?code/i.test(typeof e === 'string' ? e : JSON.stringify(e)) ? true : null;
 }
 
-const sessions = new Map(); // id -> { st, ctx, ts, proj, subs: [{id, st, t}], timer }
+const sessions = new Map(); // id -> { st, tokens, model, size, ts, proj, subs: [{id, st, t}], timer }
 const clients = new Set();
 let lastPrimary = null;
 
 function log(...a) { if (!QUIET) console.log(new Date().toISOString().slice(11, 19), ...a); }
 
-// ---------- context usage from the transcript ----------
-function readTranscript(file) {
-  const r = { ctx: null, ultra: null };
-  if (!file || typeof file !== 'string') return r;
-  let fd;
-  try {
-    fd = fs.openSync(file, 'r');
-    const size = fs.fstatSync(fd).size;
-    const len = Math.min(size, 1024 * 1024);
-    const buf = Buffer.alloc(len);
-    fs.readSync(fd, buf, 0, len, size - len);
-    const text = buf.toString('utf8');
-    if (text.includes('/effort')) r.ultra = effortSetting(text);
-    const lines = text.split('\n');
-    for (let i = lines.length - 1; i >= 0; i--) {
-      const ln = lines[i];
-      if (!ln || ln[0] !== '{') continue;
-      let o; try { o = JSON.parse(ln); } catch (e) { continue; }
-      if (o.isSidechain) continue;
-      if ((o.type === 'system' && o.subtype === 'compact_boundary') || o.isCompactSummary) { r.ctx = 0.03; return r; }
-      const u = o.type === 'assistant' && o.message && o.message.usage;
-      if (u) {
-        const tok = (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) +
-          (u.cache_creation_input_tokens || 0) + (u.output_tokens || 0);
-        r.ctx = Math.max(0, Math.min(1, tok / WINDOW));
-        return r;
-      }
-    }
-  } catch (e) { /* unreadable transcript: keep the last known value */ }
-  finally { if (fd !== undefined) try { fs.closeSync(fd); } catch (e) {} }
-  return r;
+// ---------- context usage ----------
+// Re-reads the transcript when it changed. Claude Code writes it asynchronously,
+// so the last reply often lands after the hook fired: this also runs on a timer.
+function refresh(s) {
+  if (!s.file) return false;
+  let sig;
+  try { const f = fs.statSync(s.file); sig = f.size + ':' + f.mtimeMs; } catch (e) { return false; }
+  if (sig === s.sig) return false;
+  s.sig = sig;
+  const t = C.readTranscript(s.file);
+  if (t.tokens !== null) { if (t.tokens !== s.tokens) s.tokensAt = Date.now(); s.tokens = t.tokens; s.compacted = t.compacted; }
+  if (t.version) s.version = t.version;
+  if (t.window !== null) s.window = t.window; // 0: no longer valid
+  // the hook's model id keeps the [1m] tag the transcript drops: only replace it on a real switch
+  if (t.model && C.normModel(t.model) !== C.normModel(s.model)) { s.model = t.model; s.size = null; if (t.window === null) s.window = 0; }
+  if (t.ultra !== null) s.ultraSession = t.ultra;
+  return true;
+}
+// Claude Code's own figures, relayed by its status line (scripts/statusline.js)
+function handleStatus(p) {
+  const s = sessions.get(String(p.session_id || '')), c = p.context_window;
+  if (!s || !c) return;
+  const pct = typeof c.used_percentage === 'number' ? c.used_percentage : null;
+  s.native = { pct, tokens: +c.total_input_tokens || 0, at: Date.now() };
+  if (+c.context_window_size > 0) s.size = +c.context_window_size;
+  broadcast();
+}
+function context(s) {
+  const o = { model: C.modelLabel(s.model) };
+  const n = s.native;
+  // exact reading, unless the transcript moved on and the status line went quiet
+  if (n && !(s.tokensAt - n.at > 5000)) {
+    o.ctxExact = true;
+    if (n.pct === null || !n.tokens) return Object.assign(o, { ctx: s.compacted ? 0 : null });
+    const win = C.effectiveWindow({ model: s.model, size: s.size, env: s.env, settings: s.settings, version: s.version, tokens: n.tokens, window: s.window });
+    Object.assign(o, { ctx: Math.min(1, n.pct / 100), ctxTokens: n.tokens });
+    if (Math.abs(n.tokens / win * 100 - n.pct) <= 1) o.ctxWindow = win; // only name the window when it agrees
+    return o;
+  }
+  if (s.tokens === null || s.compacted) return Object.assign(o, { ctx: s.compacted ? 0 : null });
+  const win = C.effectiveWindow({ model: s.model, size: s.size, env: s.env, settings: s.settings, version: s.version, tokens: s.tokens, window: s.window });
+  if (s.window) o.ctxExact = true;
+  return Object.assign(o, { ctx: Math.min(1, s.tokens / win), ctxTokens: s.tokens, ctxWindow: win });
 }
 
 // ---------- short human labels for tool calls ----------
@@ -99,11 +113,28 @@ function toolLabel(name, inp) {
   return s.length > 40 ? s.slice(0, 39) + '…' : s;
 }
 
+// The turn's tool calls, one entry each, for the constellation on the page.
+// k: r read, e edit, b shell, w web, a subagent, o other. st: '~' running, '!' failed, '' ok.
+const KIND = { Read: 'r', Grep: 'r', Glob: 'r', LSP: 'r', NotebookRead: 'r', Edit: 'e', Write: 'e', MultiEdit: 'e', NotebookEdit: 'e',
+  Bash: 'b', PowerShell: 'b', BashOutput: 'b', KillShell: 'b', Monitor: 'b', WebSearch: 'w', WebFetch: 'w', Task: 'a', Agent: 'a' };
+const MAX_CALLS = 48;
+function callStart(s, p) {
+  s.calls.push({ id: p.tool_use_id, k: KIND[p.tool_name] || 'o', st: '~' });
+  s.callsTotal++;
+  if (s.calls.length > MAX_CALLS) s.calls.shift();
+}
+function callEnd(s, p, st) {
+  const c = s.calls.find((x) => x.id === p.tool_use_id && x.st === '~');
+  if (c) c.st = st;
+}
+function turnStart(s) { s.turn++; s.calls = []; s.callsTotal = 0; s.turnAt = Date.now(); s.turnEnd = null; }
+function turnEnd(s) { if (s.turnAt && !s.turnEnd) s.turnEnd = Date.now(); s.calls.forEach((c) => { if (c.st === '~') c.st = ''; }); }
+
 // ---------- state machine ----------
 function sess(p) {
   const id = String(p.session_id || 'default');
   let s = sessions.get(id);
-  if (!s) { s = { id, st: ST.IDLE, ctx: null, ts: Date.now(), proj: '', subs: [], timer: null }; sessions.set(id, s); }
+  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, timer: null }; sessions.set(id, s); }
   if (p.cwd) s.proj = base(p.cwd);
   return s;
 }
@@ -118,23 +149,31 @@ function finishSub(s, sub) {
   setTimeout(() => { s.subs = s.subs.filter((x) => x !== sub); broadcast(); }, 5000);
 }
 
-function handle(p) {
+function handle(p, env) {
   const ev = p.hook_event_name;
   if (!ev) return;
   const s = sess(p);
   s.ts = Date.now();
   lastPrimary = s.id;
   const out = {};
-  const tr = readTranscript(p.transcript_path);
-  if (tr.ctx !== null) s.ctx = tr.ctx;
-  if (tr.ultra !== null) s.ultraSession = tr.ultra;
+  s.env = env || {};
+  s.settings = C.readSettings(s.env.project || p.cwd, s.env.config);
+  if (typeof p.transcript_path === 'string') s.file = p.transcript_path;
+  refresh(s);
+  if (!p.agent_id) { // inside a subagent these describe the subagent's model
+    const model = p.model || p.to_model;
+    if (typeof model === 'string' && model) { if (model !== s.model) s.size = null; s.model = model; }
+    const size = p.context_window && +p.context_window.context_window_size;
+    if (size > 0) s.size = size;
+    if (s.tokens === null && p.context_tokens > 0) s.tokens = +p.context_tokens; // resumed session
+  }
   const pu = payloadUltra(p);
   if (pu !== null) s.ultraSession = pu;
   const fromSub = p.agent_id && /ToolUse/.test(ev);
 
   switch (ev) {
     case 'SessionStart':
-      setSt(s, p.source === 'compact' ? ST.THINK : ST.IDLE);
+      setSt(s, p.source === 'compact' && s.compactBy !== 'manual' ? ST.THINK : ST.IDLE);
       break;
     case 'UserPromptSubmit':
       {
@@ -144,14 +183,17 @@ function handle(p) {
         s.ultraTurn = set === null && TURN_RE.test(pr) && !EFFORT_OTHER_RE.test(pr);
       }
       setSt(s, ST.THINK);
+      turnStart(s);
       break;
     case 'PreToolUse':
+      callStart(s, p);
       out.tool = toolLabel(p.tool_name, p.tool_input);
       if (fromSub) { const sub = runningSub(s, p.agent_id); if (sub) sub.st = ST.TOOL; break; }
       setSt(s, ST.TOOL);
       if (AGENT_TOOLS.has(p.tool_name) && s.subs.length < 32) s.subs.push({ id: 'pending:' + (p.tool_use_id || Date.now()), st: ST.THINK });
       break;
     case 'PostToolUse':
+      callEnd(s, p, '');
       if (fromSub) { const sub = runningSub(s, p.agent_id); if (sub) sub.st = ST.THINK; break; }
       if (AGENT_TOOLS.has(p.tool_name)) {
         const pend = s.subs.find((x) => x.id === 'pending:' + p.tool_use_id);
@@ -161,6 +203,7 @@ function handle(p) {
       later(s, 1500, () => { if (s.st === ST.TOOL) { s.st = ST.THINK; broadcast(); } });
       break;
     case 'PostToolUseFailure': {
+      callEnd(s, p, '!');
       out.tool = toolLabel(p.tool_name, p.tool_input);
       out.note = String(p.error || 'Tool error').split('\n')[0].slice(0, 32);
       if (fromSub) break;
@@ -193,12 +236,31 @@ function handle(p) {
       break;
     case 'Stop':
       setSt(s, ST.DONE);
+      turnEnd(s);
       // placeholders that never got a SubagentStart (older Claude Code) end with the turn
       s.subs.filter((x) => String(x.id).startsWith('pending:')).forEach((x) => finishSub(s, x));
       later(s, 12000, () => { if (s.st === ST.DONE) { s.st = ST.IDLE; s.ultraTurn = false; broadcast(); } });
       break;
     case 'PreCompact':
       setSt(s, ST.COMPACT);
+      s.compactBy = p.trigger;
+      break;
+    case 'PostCompact':
+      setSt(s, p.trigger === 'manual' ? ST.IDLE : ST.THINK);
+      break;
+    case 'PostModelSwitch':
+      break;
+    case 'Interrupt': // Esc: no Stop follows
+      setSt(s, ST.IDLE);
+      turnEnd(s);
+      s.ultraTurn = false;
+      s.subs.filter((x) => String(x.id).startsWith('pending:')).forEach((x) => finishSub(s, x));
+      break;
+    case 'StopFailure': // the turn died on an API error: no Stop follows
+      setSt(s, ST.ALERT);
+      turnEnd(s);
+      out.note = String(p.error || 'API error').replace(/_/g, ' ').slice(0, 32);
+      later(s, 12000, () => { if (s.st === ST.ALERT) { s.st = ST.IDLE; s.ultraTurn = false; broadcast(); } });
       break;
     case 'SessionEnd':
       clearTimeout(s.timer);
@@ -217,17 +279,20 @@ function snapshot(extra) {
   for (const [id, s] of sessions) if (now - s.ts > 30 * 60 * 1000) { clearTimeout(s.timer); sessions.delete(id); }
   let prim = sessions.get(lastPrimary);
   if (!prim) for (const s of sessions.values()) if (!prim || s.ts > prim.ts) prim = s;
-  if (!prim) return Object.assign({ ts: now, st: ST.IDLE, wait: true, agents: [] }, extra);
+  if (!prim) return Object.assign({ ts: now, st: ST.IDLE, wait: true, ctx: null, agents: [] }, extra);
+  refresh(prim);
   const agents = prim.subs.map((x) => x.st);
   for (const s of sessions.values()) if (s !== prim) agents.push(s.st);
-  const o = { ts: now, st: prim.st, ultra: ULTRA_ALWAYS || !!prim.ultraSession || !!prim.ultraTurn, agents: agents.slice(0, 3), agentsTotal: agents.length, proj: prim.proj, sessions: sessions.size };
-  if (prim.ctx !== null) o.ctx = prim.ctx;
-  return Object.assign(o, extra);
+  const o = { ts: now, st: prim.st, ultra: ULTRA_ALWAYS || !!(prim.ultraSession ?? C.firstSet(prim.settings, 'ultracode')) || !!prim.ultraTurn, agents: agents.slice(0, 3), agentsTotal: agents.length, proj: prim.proj, sessions: sessions.size };
+  if (prim.turnAt) Object.assign(o, { turn: prim.turn, turnMs: (prim.turnEnd || now) - prim.turnAt, turnOn: !prim.turnEnd });
+  Object.assign(o, { calls: prim.calls.map((c) => c.k + c.st), callsTotal: prim.callsTotal });
+  return Object.assign(o, context(prim), extra);
 }
 
 function send(res, data) { res.write('data: ' + JSON.stringify(data) + '\n\n'); }
 function broadcast(extra) { const d = snapshot(extra); for (const c of clients) send(c, d); }
 setInterval(() => broadcast(), 20000).unref();
+setInterval(() => { const s = clients.size && sessions.get(lastPrimary); if (s && refresh(s)) broadcast(); }, 1500).unref();
 
 // ---------- HTTP ----------
 function okOrigin(req) {
@@ -236,16 +301,21 @@ function okOrigin(req) {
   try { const h = new URL(o).hostname; return h === '127.0.0.1' || h === 'localhost'; } catch (e) { return false; }
 }
 
+// The hook runs with the session's environment; the bridge may outlive it or serve several sessions.
+function hookEnv(req) {
+  try { return JSON.parse(decodeURIComponent(req.headers['x-deus-env'])) || {}; } catch (e) { return { window: process.env.DEUS_CONTEXT_WINDOW }; }
+}
+
 const server = http.createServer((req, res) => {
   const url = req.url.split('?')[0];
-  if (req.method === 'POST' && url === '/hook') {
+  if (req.method === 'POST' && (url === '/hook' || url === '/status')) {
     if (!okOrigin(req)) { res.writeHead(403); return res.end(); }
     let body = '';
     req.setEncoding('utf8');
     req.on('data', (c) => { body += c; if (body.length > 8e6) req.destroy(); });
     req.on('end', () => {
       res.writeHead(204); res.end();
-      try { handle(JSON.parse(body)); } catch (e) { log('bad payload', e.message); }
+      try { if (url === '/status') handleStatus(JSON.parse(body)); else handle(JSON.parse(body), hookEnv(req)); } catch (e) { log('bad payload', e.message); }
     });
     return;
   }
@@ -268,7 +338,7 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
-  if (req.method === 'GET' && url === '/health') { res.writeHead(200, { 'x-deus-pid': String(process.pid) }); return res.end('ok'); }
+  if (req.method === 'GET' && url === '/health') { res.writeHead(200, { 'x-deus-pid': String(process.pid), 'x-deus-version': VERSION }); return res.end('ok'); }
   res.writeHead(404); res.end();
 });
 
@@ -278,4 +348,4 @@ server.on('error', (e) => {
 });
 server.listen(PORT, HOST, () => log('Deus Ex Machina → http://' + HOST + ':' + PORT));
 
-module.exports = { handle, snapshot, toolLabel, readTranscript, effortSetting, server };
+module.exports = { handle, snapshot, toolLabel, effortSetting, server };

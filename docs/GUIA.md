@@ -287,6 +287,8 @@ Las etiquetas se cortan a 40 caracteres.
 | `Contexto 42% · mi-proyecto` | bajo el nombre | Uso de contexto y carpeta de la sesión activa |
 | Insignia | arriba a la derecha | **En vivo** / **Simulado** |
 | Anillo exterior | alrededor de la escena | Uso de contexto; se vuelve ámbar por encima del 75 % |
+| Constelación | círculo interior | Cada herramienta del turno es una estrella, en orden y con el color de su tipo; parpadea mientras corre y queda como una cruz roja si falla. Se ven las últimas 48 |
+| Recuento | bajo la escena | Cuántas herramientas de cada tipo lleva el turno |
 | Burbujas | suben desde abajo | Herramientas reales, avisos y palabras de "pensando" |
 | Frase inferior | abajo | Qué está haciendo Claude, en una línea |
 | Barra de historial | bajo la escena | Los últimos 45 s de estados, con sus colores |
@@ -307,7 +309,7 @@ Variables de entorno. Defínelas **antes** de lanzar `claude` (el hook las hered
 | Variable | Por defecto | Descripción |
 |---|---|---|
 | `DEUS_PORT` | `7777` | Puerto del puente. Debe ser el mismo para el hook y el servidor. |
-| `DEUS_CONTEXT_WINDOW` | `200000` | Tokens que equivalen al 100 % del anillo. Usa `1000000` con modelos de 1M de contexto. |
+| `DEUS_CONTEXT_WINDOW` | automático | Fuerza los tokens que equivalen al 100 % del anillo (`400k`, `1M`…). Normalmente no hace falta: se deduce del modelo y de tus ajustes. |
 | `DEUS_HOST` | `127.0.0.1` | Interfaz donde escucha el puente. No la cambies salvo que sepas lo que haces. |
 | `DEUS_ULTRA` | — | `1` fuerza la variante Ultracode (para sesiones lanzadas con `claude --effort ultracode`). |
 | `DEUS_NO_AUTOSTART` | — | Si existe, el hook no arranca el puente; tendrás que hacerlo tú. |
@@ -358,6 +360,10 @@ Usa barras normales `/` en la ruta, también en Windows:
     "SubagentStop":       [{ "hooks": [{ "type": "command", "command": "node C:/Users/TU_USUARIO/deus-ex-machina/hooks/send.js", "timeout": 5 }] }],
     "Stop":               [{ "hooks": [{ "type": "command", "command": "node C:/Users/TU_USUARIO/deus-ex-machina/hooks/send.js", "timeout": 5 }] }],
     "PreCompact":         [{ "hooks": [{ "type": "command", "command": "node C:/Users/TU_USUARIO/deus-ex-machina/hooks/send.js", "timeout": 5 }] }],
+    "PostCompact":        [{ "hooks": [{ "type": "command", "command": "node C:/Users/TU_USUARIO/deus-ex-machina/hooks/send.js", "timeout": 5 }] }],
+    "StopFailure":        [{ "hooks": [{ "type": "command", "command": "node C:/Users/TU_USUARIO/deus-ex-machina/hooks/send.js", "timeout": 5 }] }],
+    "Interrupt":          [{ "hooks": [{ "type": "command", "command": "node C:/Users/TU_USUARIO/deus-ex-machina/hooks/send.js", "timeout": 5 }] }],
+    "PostModelSwitch":    [{ "hooks": [{ "type": "command", "command": "node C:/Users/TU_USUARIO/deus-ex-machina/hooks/send.js", "timeout": 5 }] }],
     "SessionEnd":         [{ "hooks": [{ "type": "command", "command": "node C:/Users/TU_USUARIO/deus-ex-machina/hooks/send.js", "timeout": 5 }] }]
   }
 }
@@ -402,8 +408,12 @@ y abre `http://127.0.0.1:7788`.
 
 ### El anillo de contexto marca de más o de menos
 
-- Ajusta `DEUS_CONTEXT_WINDOW` a la ventana de tu modelo (ver [sección 9](#9-configuración)).
-- El valor se actualiza con cada evento a partir de la última respuesta de Claude; justo después de compactar baja a casi cero hasta la siguiente respuesta.
+- **Ejecuta `/deus-context` una vez** (en la terminal). Conecta el anillo al porcentaje exacto que calcula Claude Code, a través de tu status line, que seguirá viéndose igual. Compruébalo en `/state`: debe aparecer `"ctxExact":true`. Para deshacerlo, `/deus-context off`.
+- **En la app** (sin status line) escribe `/context` una vez en la sesión: el puente lee ahí la ventana real y ajusta el anillo. Repítelo si cambias de modelo o usas `/autocompact`.
+- Sin ninguno de los dos, el puente deduce la ventana. El 100 % es la **ventana de autocompactación**, igual que en Claude Code: 400k por defecto en los modelos actuales de 1M (en sesiones en la nube, 1M). Ejecuta `/autocompact` y compara con el segundo número de la escena (`95k / 400k`).
+- Si no coinciden, seguramente usas `claude --autocompact …`, que el puente no puede ver: pon el mismo valor en `DEUS_CONTEXT_WINDOW`.
+- Si acabas de actualizar el plugin, ejecuta `/deus`: sustituye el puente antiguo que siguiera abierto.
+- Un guion (`—`) significa que aún no hay dato: sesión nueva o recién compactada, hasta la siguiente respuesta.
 
 ### Windows Firewall pregunta por Node.js
 
@@ -567,7 +577,7 @@ Todo está en `web/index.html`:
 ## 16. Limitaciones conocidas
 
 - **Probado en Linux;** Windows y macOS deberían funcionar igual (solo usa Node estándar), pero conviene confirmarlo en tu equipo.
-- **El contexto es una aproximación:** se calcula con los tokens de la última respuesta principal dividido entre `DEUS_CONTEXT_WINDOW`. No sabe qué modelo usas: ajusta la variable.
+- **Sin `/deus-context`, la ventana de contexto se deduce:** los tokens son los reales, pero la ventana sale del modelo, tus ajustes y el entorno. No ve `--autocompact`, los ajustes administrados por tu organización ni las ampliaciones puntuales que hace Claude Code.
 - **Solo se ve una sesión principal;** las demás aparecen como mini-escenas, hasta 3 en total.
 - **Eventos recientes:** algunos hooks (ver [sección 11](#algunos-estados-no-aparecen-nunca)) dependen de la versión de Claude Code.
 - **Detección de Ultracode sin verificar en una sesión real:** el puente busca `/effort ultracode` en el prompt, el transcript y el payload de los hooks, pero el formato exacto depende de la versión de Claude Code. `DEUS_ULTRA=1` siempre funciona.
