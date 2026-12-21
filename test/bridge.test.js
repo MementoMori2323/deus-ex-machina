@@ -202,3 +202,23 @@ test('interrupts, API errors and manual compactions do not leave the scene stuck
   assert.strictEqual((await state()).st, 0);
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });
+
+test('the turn keeps one entry per tool call, with its kind and outcome', async () => {
+  const b = { session_id: 'k1' };
+  const call = (id, tool_name, end) => {
+    hook({ ...b, hook_event_name: 'PreToolUse', tool_name, tool_use_id: id, tool_input: {} });
+    if (end) hook({ ...b, hook_event_name: end, tool_name, tool_use_id: id, tool_input: {} });
+  };
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  call('1', 'Read', 'PostToolUse'); call('2', 'Bash', 'PostToolUseFailure'); call('3', 'mcp__x__y'); call('4', 'Edit');
+  let s = await state();
+  assert.deepStrictEqual(s.calls, ['r', 'b!', 'o~', 'e~']);
+  assert.strictEqual(s.callsTotal, 4); assert.strictEqual(s.turnOn, true);
+  hook({ ...b, hook_event_name: 'Stop' });
+  s = await state();
+  assert.deepStrictEqual(s.calls, ['r', 'b!', 'o', 'e']); assert.strictEqual(s.turnOn, false);
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'y' });
+  s = await state();
+  assert.deepStrictEqual(s.calls, []); assert.strictEqual(s.turn, 2);
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});

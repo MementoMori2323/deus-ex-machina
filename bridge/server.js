@@ -92,11 +92,28 @@ function toolLabel(name, inp) {
   return s.length > 40 ? s.slice(0, 39) + '…' : s;
 }
 
+// The turn's tool calls, one entry each, for the constellation on the page.
+// k: r read, e edit, b shell, w web, a subagent, o other. st: '~' running, '!' failed, '' ok.
+const KIND = { Read: 'r', Grep: 'r', Glob: 'r', LSP: 'r', NotebookRead: 'r', Edit: 'e', Write: 'e', MultiEdit: 'e', NotebookEdit: 'e',
+  Bash: 'b', PowerShell: 'b', BashOutput: 'b', KillShell: 'b', Monitor: 'b', WebSearch: 'w', WebFetch: 'w', Task: 'a', Agent: 'a' };
+const MAX_CALLS = 48;
+function callStart(s, p) {
+  s.calls.push({ id: p.tool_use_id, k: KIND[p.tool_name] || 'o', st: '~' });
+  s.callsTotal++;
+  if (s.calls.length > MAX_CALLS) s.calls.shift();
+}
+function callEnd(s, p, st) {
+  const c = s.calls.find((x) => x.id === p.tool_use_id && x.st === '~');
+  if (c) c.st = st;
+}
+function turnStart(s) { s.turn++; s.calls = []; s.callsTotal = 0; s.turnAt = Date.now(); s.turnEnd = null; }
+function turnEnd(s) { if (s.turnAt && !s.turnEnd) s.turnEnd = Date.now(); s.calls.forEach((c) => { if (c.st === '~') c.st = ''; }); }
+
 // ---------- state machine ----------
 function sess(p) {
   const id = String(p.session_id || 'default');
   let s = sessions.get(id);
-  if (!s) { s = { id, st: ST.IDLE, tokens: null, compacted: false, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], timer: null }; sessions.set(id, s); }
+  if (!s) { s = { id, st: ST.IDLE, tokens: null, compacted: false, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, timer: null }; sessions.set(id, s); }
   if (p.cwd) s.proj = base(p.cwd);
   return s;
 }
@@ -145,14 +162,17 @@ function handle(p, env) {
         s.ultraTurn = set === null && TURN_RE.test(pr) && !EFFORT_OTHER_RE.test(pr);
       }
       setSt(s, ST.THINK);
+      turnStart(s);
       break;
     case 'PreToolUse':
+      callStart(s, p);
       out.tool = toolLabel(p.tool_name, p.tool_input);
       if (fromSub) { const sub = runningSub(s, p.agent_id); if (sub) sub.st = ST.TOOL; break; }
       setSt(s, ST.TOOL);
       if (AGENT_TOOLS.has(p.tool_name) && s.subs.length < 32) s.subs.push({ id: 'pending:' + (p.tool_use_id || Date.now()), st: ST.THINK });
       break;
     case 'PostToolUse':
+      callEnd(s, p, '');
       if (fromSub) { const sub = runningSub(s, p.agent_id); if (sub) sub.st = ST.THINK; break; }
       if (AGENT_TOOLS.has(p.tool_name)) {
         const pend = s.subs.find((x) => x.id === 'pending:' + p.tool_use_id);
@@ -162,6 +182,7 @@ function handle(p, env) {
       later(s, 1500, () => { if (s.st === ST.TOOL) { s.st = ST.THINK; broadcast(); } });
       break;
     case 'PostToolUseFailure': {
+      callEnd(s, p, '!');
       out.tool = toolLabel(p.tool_name, p.tool_input);
       out.note = String(p.error || 'Tool error').split('\n')[0].slice(0, 32);
       if (fromSub) break;
@@ -194,6 +215,7 @@ function handle(p, env) {
       break;
     case 'Stop':
       setSt(s, ST.DONE);
+      turnEnd(s);
       // placeholders that never got a SubagentStart (older Claude Code) end with the turn
       s.subs.filter((x) => String(x.id).startsWith('pending:')).forEach((x) => finishSub(s, x));
       later(s, 12000, () => { if (s.st === ST.DONE) { s.st = ST.IDLE; s.ultraTurn = false; broadcast(); } });
@@ -209,11 +231,13 @@ function handle(p, env) {
       break;
     case 'Interrupt': // Esc: no Stop follows
       setSt(s, ST.IDLE);
+      turnEnd(s);
       s.ultraTurn = false;
       s.subs.filter((x) => String(x.id).startsWith('pending:')).forEach((x) => finishSub(s, x));
       break;
     case 'StopFailure': // the turn died on an API error: no Stop follows
       setSt(s, ST.ALERT);
+      turnEnd(s);
       out.note = String(p.error || 'API error').replace(/_/g, ' ').slice(0, 32);
       later(s, 12000, () => { if (s.st === ST.ALERT) { s.st = ST.IDLE; s.ultraTurn = false; broadcast(); } });
       break;
@@ -239,6 +263,8 @@ function snapshot(extra) {
   const agents = prim.subs.map((x) => x.st);
   for (const s of sessions.values()) if (s !== prim) agents.push(s.st);
   const o = { ts: now, st: prim.st, ultra: ULTRA_ALWAYS || !!(prim.ultraSession ?? C.firstSet(prim.settings, 'ultracode')) || !!prim.ultraTurn, agents: agents.slice(0, 3), agentsTotal: agents.length, proj: prim.proj, sessions: sessions.size };
+  if (prim.turnAt) Object.assign(o, { turn: prim.turn, turnMs: (prim.turnEnd || now) - prim.turnAt, turnOn: !prim.turnEnd });
+  Object.assign(o, { calls: prim.calls.map((c) => c.k + c.st), callsTotal: prim.callsTotal });
   return Object.assign(o, context(prim), extra);
 }
 

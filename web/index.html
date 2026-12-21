@@ -47,6 +47,11 @@ canvas{width:100%;height:100%;display:block}
 .say::after{content:"▍";margin-left:2px;opacity:.7;animation:blink 1s steps(2) infinite}
 @keyframes blink{50%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.say::after{animation:none}}
+.hud{text-shadow:0 1px 5px #07080d,0 0 2px #07080d}
+.tally{display:flex;flex-wrap:wrap;gap:4px 16px;min-height:20px;font:12px var(--f-mono);color:var(--mut);font-variant-numeric:tabular-nums}
+.tally span{display:inline-flex;align-items:center;gap:6px}
+.tally i{width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.tally i.f{border-radius:0;background:none!important;box-shadow:none;width:auto;height:auto;font:600 13px/1 var(--f-mono);color:var(--acc)}
 .histw{height:12px;border-radius:6px;overflow:hidden;background:#07080d;margin-top:-6px}
 .lbl{font:11px var(--f-mono);text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:6px 0 -6px}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -96,13 +101,14 @@ body.amb .hint{display:block;animation:fade 3.5s forwards}
 
 <div class="stage" id="stage">
 <canvas id="c" aria-hidden="true"></canvas>
-<div class="hud" id="hud"><span class="nm"><span class="gl" id="hg"></span><span id="hn"></span><span class="ul">ULTRACODE</span></span><span class="ss" id="hs"></span><span class="cx" id="hc"></span></div>
+<div class="hud" id="hud"><span class="nm"><span class="gl" id="hg"></span><span id="hn"></span><span class="ul">ULTRACODE</span></span><span class="ss" id="hs"></span><span class="cx" id="hc"></span><span class="cx" id="hk"></span></div>
 <div class="badge" id="badge"><i></i><span id="bt"></span></div>
 <div class="agents" id="agents"></div>
 <div class="hint" data-t="hint"></div>
 <div class="say" id="say"></div>
 </div>
 <div class="histw" title=""><canvas id="hist" aria-hidden="true"></canvas></div>
+<div class="tally" id="tally"></div>
 <div class="sr" aria-live="polite" id="ann"></div>
 
 <div class="lbl" data-t="lState"></div>
@@ -133,7 +139,7 @@ body.amb .hint{display:block;animation:fade 3.5s forwards}
 <p data-t="howP1"></p>
 <div class="map" id="map"></div>
 <p data-t="howP2"></p>
-<ul><li data-t="b1"></li><li data-t="b2"></li><li data-t="b3"></li><li data-t="b4"></li></ul>
+<ul><li data-t="b1"></li><li data-t="b2"></li><li data-t="b3"></li><li data-t="b5"></li><li data-t="b4"></li></ul>
 </details>
 
 <footer><span data-t="foot"></span><span data-t="keys"></span></footer>
@@ -155,8 +161,8 @@ fsay:[['Esperando instrucciones.'],['Leyendo el pedido y planificando los pasos.
 howT:'Cómo funciona',howP1:'Cada estado corresponde a un evento real del ciclo de trabajo de Claude, recibido desde los hooks de Claude Code:',
 ev:['Sin eventos','Prompt enviado','Antes de una herramienta','Fin del turno','Error o permiso pendiente','Antes de compactar'],
 howP2:'Lo que es real y lo que no:',
-b1:'La insignia dice siempre si lo que ves es una señal real de Claude o una simulación de demostración.',b2:'Con el puente local activo, cada hook de Claude Code (prompt, herramientas, subagentes, permisos, compactación) mueve la escena en tiempo real, y el anillo muestra el uso de contexto leído del transcript. Sin señal, la página vuelve sola a la demo.',b3:'Todo ocurre en tu máquina: el puente escucha solo en 127.0.0.1 y no envía datos a ningún lado.',b4:'Respeta la preferencia de movimiento reducido, se pausa cuando la pestaña no está visible y baja la carga si el dispositivo va lento.',
-waitCC:'Conectado. Esperando a Claude Code…',lost:'Puente desconectado. Volviendo a la demo.',foot:'Concepto: Abe',keys:'Teclas: 1–6 estado · Espacio ciclo · A ambiente · U ultracode',ultOn:'Ultracode: activo',ultOff:'Ultracode: apagado',agentsN:'agentes'},
+b1:'La insignia dice siempre si lo que ves es una señal real de Claude o una simulación de demostración.',b2:'Con el puente local activo, cada hook de Claude Code (prompt, herramientas, subagentes, permisos, compactación) mueve la escena en tiempo real, y el anillo muestra el uso de contexto leído del transcript. Sin señal, la página vuelve sola a la demo.',b3:'Todo ocurre en tu máquina: el puente escucha solo en 127.0.0.1 y no envía datos a ningún lado.',b5:'Cada estrella del círculo es una herramienta usada en este turno, en orden y con el color de su tipo. Parpadea mientras se ejecuta y queda como una cruz si falla. El anillo grueso es el contexto: ámbar desde el 75 % y rojo desde el 90 %.',b4:'Respeta la preferencia de movimiento reducido, se pausa cuando la pestaña no está visible y baja la carga si el dispositivo va lento.',
+waitCC:'Conectado. Esperando a Claude Code…',lost:'Puente desconectado. Volviendo a la demo.',foot:'Concepto: Abe',keys:'Teclas: 1–6 estado · Espacio ciclo · A ambiente · U ultracode',ultOn:'Ultracode: activo',ultOff:'Ultracode: apagado',agentsN:'agentes',agent1:'agente',kinds:{r:'Leer',e:'Editar',b:'Terminal',w:'Web',a:'Agentes',o:'Otras'},failed:'Con error',call1:'herramienta',callN:'herramientas',noCalls:'Cada herramienta del turno aparecerá como una estrella.'},
 en:{sub:'A visual environment that changes with what Claude is actually doing: thinking, using tools, compacting or finishing.',hint:'Tap or press Esc to exit',lState:'State',lCtx:'Kind of work',lTheme:'Theme',sCx:'Task complexity',sIn:'Intensity',sAg:'Active agents',sCu:'Context used',
 autoOn:'Demo cycle: on',autoOff:'Demo cycle: paused',sndOn:'Sound: on',sndOff:'Sound: off',sndNo:'Sound unavailable',amb:'Ambient mode',
 sim:'Simulated',live:'Live',ctxP:'Context',agent:'Agent',ann:'State: ',
@@ -170,8 +176,8 @@ fsay:[['Waiting for instructions.'],['Reading the request and planning the steps
 howT:'How it works',howP1:'Each state maps to a real event in Claude’s working loop, received from Claude Code hooks:',
 ev:['No events','Prompt submitted','Before a tool call','Turn finished','Error or pending permission','Before compaction'],
 howP2:'What is real and what is not:',
-b1:'The badge always says whether you are seeing a real signal from Claude or a demo simulation.',b2:'With the local bridge running, every Claude Code hook (prompt, tools, subagents, permissions, compaction) moves the scene in real time, and the ring shows context usage read from the transcript. With no signal the page falls back to the demo on its own.',b3:'Everything happens on your machine: the bridge listens on 127.0.0.1 only and sends no data anywhere.',b4:'It honors reduced-motion settings, pauses when the tab is hidden and lowers its load on slow devices.',
-waitCC:'Connected. Waiting for Claude Code…',lost:'Bridge disconnected. Back to the demo.',foot:'Concept: Abe',keys:'Keys: 1–6 state · Space cycle · A ambient · U ultracode',ultOn:'Ultracode: on',ultOff:'Ultracode: off',agentsN:'agents'}};
+b1:'The badge always says whether you are seeing a real signal from Claude or a demo simulation.',b2:'With the local bridge running, every Claude Code hook (prompt, tools, subagents, permissions, compaction) moves the scene in real time, and the ring shows context usage read from the transcript. With no signal the page falls back to the demo on its own.',b3:'Everything happens on your machine: the bridge listens on 127.0.0.1 only and sends no data anywhere.',b5:'Each star on the circle is a tool call from this turn, in order and colored by type. It pulses while running and stays as a cross if it failed. The thick ring is context: amber from 75%, red from 90%.',b4:'It honors reduced-motion settings, pauses when the tab is hidden and lowers its load on slow devices.',
+waitCC:'Connected. Waiting for Claude Code…',lost:'Bridge disconnected. Back to the demo.',foot:'Concept: Abe',keys:'Keys: 1–6 state · Space cycle · A ambient · U ultracode',ultOn:'Ultracode: on',ultOff:'Ultracode: off',agentsN:'agents',agent1:'agent',kinds:{r:'Read',e:'Edit',b:'Shell',w:'Web',a:'Agents',o:'Other'},failed:'Failed',call1:'tool call',callN:'tool calls',noCalls:'Each tool call in the turn will appear as a star.'}};
 var HOOK=['SessionStart','UserPromptSubmit','PreToolUse','Stop','Notification','PreCompact'];
 var L='es';try{L=localStorage.getItem('ca-lang')||((navigator.language||'').slice(0,2)==='es'?'es':'en');}catch(e){L=(navigator.language||'').slice(0,2)==='es'?'es':'en';}
 function t(k){return T[L][k];}
@@ -240,10 +246,10 @@ c.beginPath();c.moveTo(ox-p.vx*0.018,oy-p.vy*0.018);c.lineTo(p.x,p.y);c.stroke()
 }
 function Scene(cv,n,sm){
 var o={cv:cv,ctx:cv.getContext('2d'),st:0,w:[1,0,0,0,0,0],col:S[0].rgb.slice(),tr:S[0].trail,P:[],W:0,H:0,cx:0,cy:0,mn:0,pulse:-9,pa:.22,sm:sm,u:sm?0.55:1,s:sm?0.22:1,n:n};
-for(var k=0;k<n;k++)o.P.push({x:0,y:0,px:0,py:0,ph:Math.random(),sp:0.6+Math.random()*0.9,a0:Math.random()*6.283,r0:[0.16,0.27,0.38][k%3]+Math.random()*0.02,rt:((k%5)+1)*0.09});
+for(var k=0;k<n;k++)o.P.push({x:0,y:0,px:0,py:0,ph:Math.random(),sp:0.6+Math.random()*0.9,a0:Math.random()*6.283,z:k%3,r0:[0.14,0.24,0.33][k%3]+Math.random()*0.02,rt:0.08+(k%5)*0.068});
 o.rg=function(a){return 'rgba('+(o.col[0]|0)+','+(o.col[1]|0)+','+(o.col[2]|0)+','+a+')';};
 o.fit=function(){
-var r=o.cv.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2),first=o.W===0;
+var r={width:o.cv.clientWidth,height:o.cv.clientHeight},d=Math.min(window.devicePixelRatio||1,2),first=o.W===0;
 if(!r.width||!r.height)return;
 o.cv.width=r.width*d;o.cv.height=r.height*d;o.ctx.setTransform(d,0,0,d,0,0);
 o.W=r.width;o.H=r.height;o.cx=o.W/2;o.cy=o.H/2;o.mn=Math.min(o.W,o.H);
@@ -261,10 +267,22 @@ ctx.fillStyle='rgba(7,8,13,'+o.tr+')';ctx.fillRect(0,0,W,H);
 var g=ctx.createRadialGradient(cx,cy,0,cx,cy,mn*0.45);
 g.addColorStop(0,o.rg((0.05+0.13*(w[1]+w[3]*0.8)+0.05*w[2])*al));g.addColorStop(1,o.rg(0));
 ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+if(!sm)for(j=0;j<2;j++){
+x=cx+Math.cos(tt*0.05*sc+j*3.1)*W*0.3;y=cy+Math.sin(tt*0.07*sc+j*2.6)*H*0.24;
+g=ctx.createRadialGradient(x,y,0,x,y,mn*0.62);var nc=j?mix(o.col,[60,80,190],0.6):o.col;
+g.addColorStop(0,'rgba('+(nc[0]|0)+','+(nc[1]|0)+','+(nc[2]|0)+','+(0.16*o.tr*al)+')');g.addColorStop(1,'rgba('+(nc[0]|0)+','+(nc[1]|0)+','+(nc[2]|0)+',0)');
+ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+}
 ctx.globalCompositeOperation='lighter';
+if(!sm){
+r=mn*(0.05+0.006*Math.sin(tt*(0.9+2.2*w[1]+3*w[2]+5*w[4])*mv));
+g=ctx.createRadialGradient(cx,cy,0,cx,cy,r);a=o.tr*al*(0.5+0.5*(1-w[0]));
+g.addColorStop(0,'rgba(255,255,255,'+0.9*a+')');g.addColorStop(0.35,o.rg(0.8*a));g.addColorStop(1,o.rg(0));
+ctx.fillStyle=g;ctx.fillRect(cx-r,cy-r,2*r,2*r);
+}
 ctx.lineWidth=1.5*u;
 if(w[1]>0.02||w[3]>0.02||w[4]>0.02)for(j=0;j<5;j++){
-r=mn*(0.08+0.09*j)+Math.sin(tt*1.1*mv-j*0.9)*mn*0.025*M+Math.sin(tt*6*mv-j)*mn*0.012*w[4];
+r=mn*(0.08+0.068*j)+Math.sin(tt*1.1*mv-j*0.9)*mn*0.025*M+Math.sin(tt*6*mv-j)*mn*0.012*w[4];
 a=(w[1]*(0.4-0.05*j)+w[3]*0.12*(j===1?1:0)+w[4]*(0.5-0.07*j)*(0.6+0.4*Math.sin(tt*6*mv)))*al;
 if(a<0.01)continue;
 ctx.strokeStyle=o.rg(a);ctx.beginPath();ctx.arc(cx,cy,Math.max(r,1),0,6.283);ctx.stroke();
@@ -289,8 +307,11 @@ for(j=0;j<2;j++){var q=age-j*0.3;if(q<0)continue;a=Math.max(0,1-q/2.2)*o.pa*al;c
 ctx.lineWidth=1.5*u;
 }
 var nv=Math.floor(o.n*(0.45+0.55*CF)*(o.sm?1:QL));
+ctx.lineCap='round';
+for(var z=0;z<3;z++){
+var zs=[0.6,1,1.45][z],zw=[0.6,1,1.7][z],za=[0.5,0.85,1][z];
 ctx.beginPath();
-for(i=0;i<nv;i++){
+for(i=z;i<nv;i+=3){
 var p=o.P[i],vx=0,vy=0,dx,dy,d,hx,hy,an;
 vx+=w[0]*Math.sin(tt*0.3+p.ph*6)*6*s;vy+=w[0]*Math.cos(tt*0.25+p.ph*5)*6*s;
 dx=p.x-cx;dy=p.y-cy;d=Math.sqrt(dx*dx+dy*dy)||1;
@@ -302,15 +323,15 @@ an=p.a0+tt*0.06*mv;hx=cx+Math.cos(an)*p.r0*mn;hy=cy+Math.sin(an)*p.r0*mn;
 vx+=w[3]*(hx-p.x)*1.2;vy+=w[3]*(hy-p.y)*1.2;
 vx+=w[4]*(Math.sin(tt*9+p.ph*40)*45*s-dy/d*50*s+(mn*p.rt-d)*0.8*dx/d);vy+=w[4]*(Math.cos(tt*8+p.ph*30)*45*s+dx/d*50*s+(mn*p.rt-d)*0.8*dy/d);
 vx+=w[5]*(-dx*0.9-dy/d*60*s);vy+=w[5]*(-dy*0.9+dx/d*60*s);
-p.px=p.x;p.py=p.y;p.x+=vx*dt*mv;p.y+=vy*dt*mv;
+p.px=p.x;p.py=p.y;p.x+=vx*dt*mv*zs;p.y+=vy*dt*mv*zs;
 if(p.x>W+8){p.x=-8;p.px=p.x;}else if(p.x<-8){p.x=W+8;p.px=p.x;}
 if(p.y>H+8){p.y=-8;p.py=p.y;}else if(p.y<-8){p.y=H+8;p.py=p.y;}
 ctx.moveTo(p.px,p.py);ctx.lineTo(p.x+0.01,p.y+0.01);
 }
-ctx.lineCap='round';ctx.lineWidth=(1.6+w[2]*0.6)*u;
-ctx.strokeStyle=o.rg((0.35+0.4*(w[1]+w[2])+0.25*w[3]+0.15*w[0]+0.4*w[4]+0.4*w[5])*al);
-ctx.stroke();
-ctx.lineWidth*=3.2;ctx.strokeStyle=o.rg((0.1+0.06*(w[1]+w[2]+w[5]))*al);ctx.stroke();
+a=(0.35+0.4*(w[1]+w[2])+0.25*w[3]+0.15*w[0]+0.4*w[4]+0.4*w[5])*al*za;
+ctx.lineWidth=(1.6+w[2]*0.6)*u*zw;ctx.strokeStyle=o.rg(a);ctx.stroke();
+ctx.lineWidth*=3.2;ctx.strokeStyle=o.rg(a*0.22);ctx.stroke();
+}
 if(!sm&&UL>0.01)fire(o,tt,dt,mv,al);
 ctx.globalCompositeOperation='source-over';
 };
@@ -333,7 +354,7 @@ fx.setAttribute('aria-hidden','true');fx.style.cssText='position:absolute;left:0
 stage.insertBefore(fx,agEl);
 function fitAll(){
 main.fit();showMinis();
-var r=stage.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2);
+var r={width:stage.clientWidth,height:stage.clientHeight},d=Math.min(window.devicePixelRatio||1,2);
 fx.width=r.width*d;fx.height=r.height*d;fx.style.width=r.width+'px';fx.style.height=r.height+'px';fxc.setTransform(d,0,0,d,0,0);
 hw=hcv.width=hcv.parentNode.clientWidth;hcv.height=12;
 }
@@ -349,15 +370,73 @@ if(k>0){hx.fillStyle='#07080d';hx.fillRect(x0,0,1,12);}
 }
 while(hist.length>2&&tt-hist[1].t0>win)hist.shift();
 }
+// ---- Constellation: every tool call of the turn is a star, in order, colored by kind ----
+var SKY=[],KC={r:'125,184,255',e:'255,179,107',b:'127,224,168',w:'201,162,255',a:'255,143,184',o:'207,211,220'},SLOTS=48,stars=[],turnId=null,callsN=0,turnMs=0,turnAtP=0,turnOn=false,tallyKey='';
+for(i=0;i<90;i++)SKY.push([Math.random(),Math.random(),0.12+Math.random()*0.4,0.4+Math.random()*1.4,Math.random()<0.2?2:1]);
+function kindOf(x){x=x||'';return /^(Read|Grep|Glob)/.test(x)?'r':/^(Edit|Write)/.test(x)?'e':/^Bash/.test(x)?'b':/^Web/.test(x)?'w':/^(Task|Agent)/.test(x)?'a':'o';}
+function clearStars(){stars=[];callsN=0;}
+function addStar(n,code,quiet){stars.push({n:n,k:KC[code.charAt(0)]?code.charAt(0):'o',f:code.charAt(1),t0:performance.now()/1000-(quiet?9:0)});if(stars.length>SLOTS)stars.shift();}
+function starsLive(d){
+if(!Array.isArray(d.calls))return;
+var first=turnId===null,base=(d.callsTotal||0)-d.calls.length,q,n,s;
+if(d.turn!==turnId||(d.callsTotal||0)<callsN){clearStars();turnId=d.turn;}
+for(q=0;q<d.calls.length;q++){n=base+q;s=null;for(var z=stars.length-1;z>=0;z--)if(stars[z].n===n){s=stars[z];break;}
+if(s)s.f=String(d.calls[q]).charAt(1);else addStar(n,String(d.calls[q]),first);}
+callsN=d.callsTotal||0;turnMs=+d.turnMs||0;turnAtP=performance.now();turnOn=!!d.turnOn;
+}
+function starsDraw(c,cx,cy,mn,tt){
+var Rs=mn*0.395,rot=rm?0:tt*0.012,q,s,a,e,x,y,px,py,age,z,k=Math.max(1,mn/480),dim=st===0?0.5:1;
+c.lineCap='round';
+for(q=0;q<stars.length;q++){
+s=stars[q];age=tt-s.t0;e=rm?1:1-Math.pow(1-Math.min(1,age/0.7),3);
+a=-1.5708+(s.n%SLOTS+0.5)*6.283/SLOTS+rot;z=Rs+((s.n*7)%5-2)*mn*0.0055;
+x=cx+Math.cos(a)*z*e;y=cy+Math.sin(a)*z*e;
+if(q&&stars[q-1].n===s.n-1&&e>0.98){c.lineWidth=1;c.strokeStyle='rgba('+KC[s.k]+','+0.28*dim+')';c.beginPath();c.moveTo(px,py);c.lineTo(x,y);c.stroke();}
+if(e<1){c.lineWidth=2*k;c.strokeStyle='rgba('+KC[s.k]+','+(1-e)*0.8+')';c.beginPath();c.moveTo(cx+Math.cos(a)*z*Math.max(0,e-0.3),cy+Math.sin(a)*z*Math.max(0,e-0.3));c.lineTo(x,y);c.stroke();}
+if(s.f==='!'){c.lineWidth=2.2*k;c.strokeStyle='rgba(255,92,70,'+dim+')';z=4.2*k;c.beginPath();c.moveTo(x-z,y-z);c.lineTo(x+z,y+z);c.moveTo(x+z,y-z);c.lineTo(x-z,y+z);c.stroke();}
+else{
+z=s.f==='~'?1+0.35*Math.sin(tt*6*sc):1;
+c.fillStyle='rgba('+KC[s.k]+','+0.2*dim+')';c.beginPath();c.arc(x,y,(s.f==='~'?11:7.5)*k*z,0,6.283);c.fill();
+c.fillStyle='rgba('+KC[s.k]+','+dim+')';c.beginPath();c.arc(x,y,3.4*k,0,6.283);c.fill();
+c.fillStyle='rgba(255,255,255,'+0.85*dim+')';c.beginPath();c.arc(x,y,1.3*k,0,6.283);c.fill();
+}
+px=x;py=y;
+}
+}
+function tally(){
+var cnt={},bad=0,q,ms=turnMs+(turnOn?performance.now()-turnAtP:0),sec=Math.floor(ms/1000),h='';
+stars.forEach(function(s){cnt[s.k]=(cnt[s.k]||0)+1;if(s.f==='!')bad++;});
+h=[callsN?callsN+' '+t(callsN===1?'call1':'callN'):'',live&&ms?Math.floor(sec/60)+':'+('0'+sec%60).slice(-2):''].filter(Boolean).join(' · ');
+var key=L+h+JSON.stringify(cnt)+bad;if(key===tallyKey)return;tallyKey=key;
+$('hk').textContent=h;
+var el=$('tally');el.textContent='';
+if(!stars.length){el.textContent=t('noCalls');return;}
+'rebwao'.split('').forEach(function(k){if(!cnt[k])return;var sp=document.createElement('span'),d=document.createElement('i');d.style.background='rgb('+KC[k]+')';sp.appendChild(d);sp.appendChild(document.createTextNode(t('kinds')[k]+' '+cnt[k]));el.appendChild(sp);});
+if(bad){var sp=document.createElement('span'),x=document.createElement('i');x.className='f';x.textContent='×';sp.appendChild(x);sp.appendChild(document.createTextNode(t('failed')+' '+bad));el.appendChild(sp);}
+}
 function fxDraw(tt,W,H){
 if(!W)return;
-var c=fxc,rg=main.rg,cx=W/2,cy=H/2,R=Math.min(W,H)*0.43,q;
+var c=fxc,rg=main.rg,cx=W/2,cy=H/2,mn=Math.min(W,H),R=mn*0.45,q,a,b;
 c.clearRect(0,0,W,H);
+for(q=0;q<SKY.length;q++){b=SKY[q];c.fillStyle='rgba(225,230,255,'+(b[2]*(0.6+0.4*Math.sin(tt*b[3]*sc+q)))+')';c.fillRect(b[0]*W,b[1]*H,b[4],b[4]);}
 floor(c,W,H,tt);
-c.lineWidth=3;c.lineCap='round';
-c.strokeStyle=rg(0.12);c.beginPath();c.arc(cx,cy,R,0,6.283);c.stroke();
 CUd+=(CU-CUd)*0.12;
-c.strokeStyle=CUd>0.75?'rgba(255,190,60,.85)':rg(0.6);c.beginPath();c.arc(cx,cy,R,-1.5708,-1.5708+6.283*CUd);c.stroke();
+var known=!live||!!CK,gc=CUd>=0.9?'255,92,70':CUd>=0.75?'255,190,60':main.col.map(Math.round).join(','),gw=Math.max(4,mn*0.012);
+c.lineCap='butt';c.lineWidth=gw;c.strokeStyle='rgba(255,255,255,'+(known?0.1:0.06)+')';
+if(!known)c.setLineDash([3,9]);
+c.beginPath();c.arc(cx,cy,R,0,6.283);c.stroke();c.setLineDash([]);
+c.lineWidth=1;
+for(q=0;q<20;q++){a=q*0.31416-1.5708;b=q%5?gw*0.9:gw*1.7;c.strokeStyle='rgba(255,255,255,'+(q%5?0.16:0.4)+')';c.beginPath();c.moveTo(cx+Math.cos(a)*(R-gw/2-2),cy+Math.sin(a)*(R-gw/2-2));c.lineTo(cx+Math.cos(a)*(R-gw/2-2-b),cy+Math.sin(a)*(R-gw/2-2-b));c.stroke();}
+if(known&&CUd>0.004){
+a=-1.5708+6.283*CUd;c.lineCap='round';
+c.lineWidth=gw*3;c.strokeStyle='rgba('+gc+',.16)';c.beginPath();c.arc(cx,cy,R,-1.5708,a);c.stroke();
+c.lineWidth=gw;c.strokeStyle='rgba('+gc+',.92)';c.beginPath();c.arc(cx,cy,R,-1.5708,a);c.stroke();
+b=CUd>=0.75?1+0.25*Math.sin(tt*4*sc):1;
+c.fillStyle='rgba('+gc+',.3)';c.beginPath();c.arc(cx+Math.cos(a)*R,cy+Math.sin(a)*R,gw*1.9*b,0,6.283);c.fill();
+c.fillStyle='#fff';c.beginPath();c.arc(cx+Math.cos(a)*R,cy+Math.sin(a)*R,gw*0.62,0,6.283);c.fill();
+}
+starsDraw(c,cx,cy,mn,tt);
+c.lineCap='round';
 for(q=0;q<na-1;q++){
 var m=minis[q],A=ag[q],pr=0,on=false;
 if(m.bx===undefined)continue;
@@ -368,7 +447,7 @@ c.setLineDash([6,8]);c.lineDashOffset=-tt*30;c.lineWidth=1;c.strokeStyle=rg(0.35
 c.beginPath();c.moveTo(cx,cy);c.lineTo(m.bx,m.by);c.stroke();c.setLineDash([]);
 c.fillStyle=rg(0.95);c.beginPath();c.arc(cx+(m.bx-cx)*pr,cy+(m.by-cy)*pr,3,0,6.283);c.fill();
 }
-histDraw(tt);
+histDraw(tt);tally();
 }
 fitAll();window.addEventListener('resize',fitAll);
 
@@ -383,6 +462,7 @@ var annT=0;
 function swapHud(k){var h=$('hud'),r=$('real');h.classList.add('sw');r.style.opacity=0;setTimeout(function(){$('hg').textContent=S[k].g;$('hn').textContent=S[k].n;$('hs').textContent=stLabel(k);r.textContent=t('real')[k];h.classList.remove('sw');r.style.opacity=1;},180);
 var now=Date.now();if(now-annT>1500){annT=now;$('ann').textContent=t('ann')+S[k].n+', '+t('st')[k];}}
 function setState(k){
+if(!live&&k===1&&st!==2&&st!==4)clearStars();
 st=k;tAuto=0;main.set(k);hist.push({st:k,t0:performance.now()/1000});sound(k);
 swapHud(k);glow();
 bEls.forEach(function(b,j){b.setAttribute('aria-pressed',j===k?'true':'false');});
@@ -399,7 +479,7 @@ var lThm=group('thm',function(){return t('thm');},function(){return th;},functio
 var cu=$('cu');
 var CK=null,MD='';
 function kt(n){return n>=1e6?(n/1e6).toFixed(n%1e6?2:0)+'M':n>=1000?Math.round(n/1000)+'k':''+n;}
-function showCU(v){var known=!live||CK;$('cuo').textContent=known?v:'—';$('hc').textContent=t('ctxP')+' '+(known?v+'%':'—')+(live&&CK?' · '+kt(CK[0])+' / '+kt(CK[1]):'')+(live&&MD?' · '+MD:'')+(live&&proj?' · '+proj:'')+(live&&NAG>0?' · '+NAG+' '+t('agentsN'):'');}
+function showCU(v){var known=!live||CK;$('cuo').textContent=known?v:'—';$('hc').textContent=t('ctxP')+' '+(known?v+'%':'—')+(live&&CK?' · '+kt(CK[0])+' / '+kt(CK[1]):'')+(live&&MD?' · '+MD:'')+(live&&proj?' · '+proj:'')+(live&&NAG>0?' · '+NAG+' '+t(NAG===1?'agent1':'agentsN'):'');}
 cu.addEventListener('input',function(){CU=cu.value/100;showCU(cu.value);});
 function syncU(){var v=Math.round(CU*100);if(+cu.value!==v){cu.value=v;showCU(v);}}
 var cxr=$('cx');cxr.addEventListener('input',function(){CF=cxr.value/100;M=0.6+0.8*CF;$('cxo').textContent=cxr.value;});
@@ -471,6 +551,7 @@ var words=['Clauding…','Pondering…','Cogitating…','Noodling…','Simmering
 var tools=['Read','Edit','Bash','Grep','Write','WebSearch'];
 function pick(a){return a[Math.floor(Math.random()*a.length)];}
 function bubble(kd,txt){
+if(kd===1&&!live){txt=txt||pick(tools);addStar(callsN++,kindOf(txt));}
 if(nb>=6||document.hidden)return;
 var e=document.createElement('div');e.className='bub'+(kd===1?' t':kd===2?' a':'');
 e.textContent=txt?(kd===2?txt:'› '+txt):kd===1?'› '+pick(tools):kd===2?pick(t('alerts')):kd===3?pick(t('packs')):pick(words);
@@ -522,7 +603,7 @@ if(!d)return;
 var ts=Number(d.ts)||0;
 if(!ts||Date.now()-ts>600000)return;
 lastTs=ts;
-if(!live){setLive(true);setAuto(false);}
+if(!live){setLive(true);setAuto(false);clearStars();turnId=null;}
 // no reading yet (new session, just compacted): empty ring and a dash, never the demo value
 CU=typeof d.ctx==='number'?Math.max(0,Math.min(1,d.ctx)):0;
 CK=d.ctxTokens>0&&d.ctxWindow>0?[d.ctxTokens,d.ctxWindow]:null;MD=typeof d.model==='string'?d.model:'';
@@ -535,13 +616,13 @@ showMinis();
 }
 proj=typeof d.proj==='string'?d.proj:'';
 if(typeof d.ultra==='boolean')setUltra(d.ultra);
-NAG=d.agentsTotal||0;showCU(Math.round(CU*100));
+starsLive(d);NAG=d.agentsTotal||0;showCU(Math.round(CU*100));
 var ch=typeof d.st==='number'&&d.st>=0&&d.st<6&&d.st!==st;if(ch)setState(d.st);
 if(typeof d.tool==='string'&&d.tool)bubble(1,d.tool.slice(0,40));
 if(typeof d.note==='string'&&d.note)bubble(2,d.note.slice(0,32));
 if(typeof d.say==='string'&&d.say)say(d.say.slice(0,90));else if(d.wait)say(t('waitCC'));else if(ch||!sayT)say(t('says')[st]);
 }
-function dropLive(){if(!live)return;setLive(false);setAuto(true);cu.disabled=false;CU=0.35;proj='';showCU(Math.round(CU*100));}
+function dropLive(){if(!live)return;setLive(false);setAuto(true);cu.disabled=false;clearStars();turnMs=0;turnOn=false;CU=0.35;proj='';showCU(Math.round(CU*100));}
 setInterval(function(){if(live&&Date.now()-lastTs>(src==='sse'?60000:600000))dropLive();},5000);
 if(window.DEUS_BRIDGE&&window.EventSource){src='sse';var es=new EventSource('events');es.onmessage=function(m){try{applyLive(JSON.parse(m.data));}catch(e){}};es.onerror=function(){if(live&&es.readyState!==1){say(t('lost'));lastTs=0;dropLive();}};}
 if(window.claude&&window.claude.use){window.claude.use('db').then(function(db){if(!db)return;db.doc('live/status').onSnapshot(function(sn){if(sn.exists)applyLive(sn.data());},function(){});}).catch(function(){});}
