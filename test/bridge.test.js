@@ -395,6 +395,8 @@ test('keeps the steps of the last turn for the replay, and only those', async ()
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'deus-')), tr = path.join(dir, 't.jsonl');
   const text = (id, x) => fs.appendFileSync(tr, JSON.stringify({ type: 'assistant', uuid: id, message: { id, content: [{ type: 'text', text: x }] } }) + '\n');
   text('m0', 'From before');
+  const page = new AbortController(); // a page with Comments on
+  await fetch(base + '/events?comments=1', { signal: page.signal });
   const b = { session_id: 'rp1', cwd: '/x/rp', transcript_path: tr };
   const turn = (id, cmd) => {
     hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'secret prompt' });
@@ -405,7 +407,7 @@ test('keeps the steps of the last turn for the replay, and only those', async ()
   turn('m1', 'ls'); hook({ ...b, hook_event_name: 'Stop' });
   const s = await state();
   assert.ok(s.tape);
-  const get = async () => (await fetch(base + '/replay')).json();
+  const get = async () => (await fetch(base + '/replay?comments=1')).json();
   let t = await get();
   assert.strictEqual(t.id, s.tape);
   const f = t.frames;
@@ -417,5 +419,34 @@ test('keeps the steps of the last turn for the replay, and only those', async ()
   assert.strictEqual((await get()).id, t.id); assert.strictEqual((await state()).tape, t.id);
   hook({ ...b, hook_event_name: 'Stop' }); await state();
   assert.notStrictEqual((await get()).id, t.id);
+  page.abort();
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
+test('comments are read only when a page asks, and dropped when it stops', async () => {
+  const f = tmp('words.jsonl'), b = { session_id: 'w1', transcript_path: f };
+  fs.writeFileSync(f, JSON.stringify({ type: 'assistant', uuid: 'a', message: { model: 'claude-opus-5-6', usage: { input_tokens: 1000 }, content: [{ type: 'text', text: 'Hush hush.' }] } }) + '\n');
+  const listen = async (q) => { // everything a page gets in its first moments
+    const ac = new AbortController(), res = await fetch(base + '/events' + q, { signal: ac.signal }), rd = res.body.getReader();
+    let out = '';
+    const stop = setTimeout(() => ac.abort(), 700);
+    try { for (;;) { const { value, done } = await rd.read(); if (done) break; out += Buffer.from(value).toString(); } } catch (e) { /* aborted */ }
+    clearTimeout(stop);
+    return out;
+  };
+  const replay = async (q) => (await fetch(base + '/replay' + q)).text();
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  hook({ ...b, hook_event_name: 'PreToolUse', tool_name: 'Read', tool_input: { file_path: 'a' } });
+  assert.doesNotMatch(await listen(''), /Hush|event: feed/);
+  assert.match(await listen('?comments=1'), /event: feed[\s\S]*Hush hush/);
+  fs.appendFileSync(f, JSON.stringify({ type: 'assistant', uuid: 'b', message: { model: 'claude-opus-5-6', usage: { input_tokens: 2000 }, content: [{ type: 'text', text: 'Still here.' }] } }) + '\n');
+  const on = listen('?comments=1');
+  await new Promise((r) => setTimeout(r, 200));
+  hook({ ...b, hook_event_name: 'Stop' });
+  await on;
+  assert.match(await replay('?comments=1'), /Still here/);
+  assert.doesNotMatch(await replay(''), /Still here/);
+  await listen('');
+  assert.doesNotMatch(await replay('?comments=1'), /Still here/, 'gone once it is turned off');
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });

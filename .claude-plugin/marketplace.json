@@ -1,6 +1,9 @@
 {
   "name": "deus-ex-machina",
-  "owner": { "name": "Abaham Tardencilla" },
+  "description": "Deus Ex Machina: a live visual environment for Claude Code.",
+  "owner": {
+    "name": "Abraham Tardencilla"
+  },
   "plugins": [
     {
       "name": "deus-ex-machina",

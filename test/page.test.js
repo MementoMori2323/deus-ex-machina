@@ -21,3 +21,7 @@ test('every theme has a palette, a world and a name in both languages', () => {
   assert.strictEqual(names.length, 2);
   for (const n of names) assert.strictEqual(n[1].split("','").length, skins);
 });
+
+test('the page loads nothing from other servers', () => {
+  assert.doesNotMatch(html, /(src|href)=["']?https?:|@import|url\(["']?https?:|fetch\(["'`]https?:/);
+});

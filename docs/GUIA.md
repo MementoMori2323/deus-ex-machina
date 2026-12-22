@@ -296,7 +296,7 @@ Las etiquetas se cortan a 40 caracteres.
 | Repetir el turno | botón bajo la escena o `R` | Vuelve a representar el último turno terminado en 7 a 30 segundos, con el tema que tengas puesto. `Esc` o un toque lo corta. Si Claude te necesita mientras tanto, se corta solo y vuelve al directo |
 | Guardar en vídeo | botón bajo la escena | Repite el turno y lo graba (16:9 en el ordenador, 9:16 en el móvil). Se graba en tu navegador y no se sube a ningún sitio. Deja la pestaña a la vista mientras graba. En el vídeo salen el proyecto, los archivos, los comandos y los comentarios de Claude: apaga **Comentarios** si no los quieres, y revísalo antes de compartirlo |
 | Demo y ajustes | sección plegada, abajo | Forzar un estado a mano, ciclo de demo, y agentes y contexto de la demo (en vivo los controla Claude) |
-| Comentarios | botón | Lo que Claude va escribiendo mientras trabaja: el último sobre la escena y todo el turno debajo. Apágalos si compartes pantalla |
+| Comentarios | botón | Lo que Claude va escribiendo mientras trabaja: el último sobre la escena y todo el turno debajo. La página te pregunta la primera vez y recuerda tu respuesta; hasta que digas que sí, el puente no lee ese texto |
 | Avisos | botón | Notificación del sistema si Claude pide permiso, el turno se detiene por un error de la API o termina uno de 30 s o más. Solo cuando no estás mirando la página. Apagados por defecto |
 | Tema | miniaturas, `T`, o el nombre en la URL (`#cyberpunk`, `#ocean`, `#ink`, `#terminal`, `#machina`, `#glass`, `#forest`, `#arcade`, `#storm`, `#origami`, `#magic`, `#silk`, `#samurai`, `#egypt`, `#lab`, `#vinyl`, `#dragon`, `#swarm`, `#clawd`) | Cambia el mundo entero, no solo los colores. **Cosmos**: el de siempre. **Cyberpunk**: núcleo hexagonal sobre una ciudad de neón. **Océano**: una medusa entre corrientes. **Tinta**: pinceladas que se secan. **Terminal**: todo con caracteres. **Machina**: autómata barroco con engranajes. **Vitral**: un rosetón que se ilumina pieza a pieza con cada herramienta. **Bosque**: un árbol que crece durante el turno, con una hoja por herramienta. **Arcade**: una nave de 8 bits. **Tormenta**: un huracán con un rayo por herramienta. **Origami**: una grulla que se pliega y se despliega. **Hechicería**: un libro de conjuros entre velas flotantes. **Seda**: una polilla tejedora en una caverna de campanas. **Samurái**: un ronin ante la luna, con un tajo por herramienta. **Egipto**: un ojo de oro en una tumba. **Laboratorio**: algo vivo en un matraz. **Vinilo**: un disco con una pista de color por herramienta. **Dragón**: dormido sobre su tesoro, con una llamarada por herramienta. **Enjambre**: una cara gigante hecha de miles de máquinas. **Clawd**: la mascota de Claude Code en su cuarto, de noche; se cambia de gorro según la herramienta, salta sobre los papeles al compactar y levanta un cartel cuando te necesita. La página recuerda tu elección |
 | Ahorro | botón o `S` | Limita la escena a 30 fps, para gastar menos batería o dejar libre la tarjeta gráfica. Apagado por defecto |
@@ -445,12 +445,12 @@ La página reduce partículas sola si detecta caídas de fotogramas. También pu
 ## 12. Privacidad y seguridad
 
 - **Todo es local.** El puente escucha solo en `127.0.0.1`; ningún otro equipo de tu red puede verlo, y no envía nada a internet.
-- **La repetición vive en memoria.** El puente guarda los pasos del último turno (estados, nombres de archivos y comandos, y los comentarios de Claude), nunca tus mensajes ni la salida de las herramientas, y se borran al cerrarlo.
-- **Sin datos externos.** La página carga únicamente tipografías de Google Fonts; no hay analítica ni llamadas a otros servidores.
+- **La repetición vive en memoria.** El puente guarda los pasos del último turno (estados, nombres de archivos y comandos, y los comentarios de Claude si los tienes encendidos), nunca tus mensajes ni la salida de las herramientas, y se borran al cerrarlo.
+- **Sin datos externos.** La página no carga nada de otros servidores (las tipografías van dentro) y no hay analítica.
 - **Tus prompts no se muestran ni se guardan.** El puente recibe el payload del hook, pero solo usa el tipo de evento, la herramienta y sus argumentos resumidos (nombre de archivo, patrón, dominio…). Nada se escribe en disco.
 - **Protección frente a webs maliciosas.** El puente rechaza (`403`) cualquier `POST /hook` que venga de un origen web que no sea `localhost`/`127.0.0.1`, para que otra página abierta en tu navegador no pueda falsear estados.
 - **No puede alterar a Claude.** El hook no escribe en stdout, siempre sale con código 0 y tiene límites de tiempo cortos: no puede bloquear, aprobar ni denegar acciones.
-- **Lectura del transcript.** El puente lee como máximo el último MB del archivo `.jsonl` de la sesión, solo para sacar el número de tokens.
+- **Lectura del transcript.** El puente lee el final del archivo `.jsonl` de la sesión y se queda solo con cifras: tokens, modelo, ventana de contexto, versión y si Ultracode está activo. Lo que escribe Claude solo lo extrae si enciendes **Comentarios**, y al apagarlos lo borra. Más en [PRIVACY.md](../PRIVACY.md).
 
 > Ojo en demos: las burbujas muestran nombres de archivos, comandos y búsquedas reales. Si vas a compartir pantalla, trabaja en un proyecto que puedas enseñar.
 
@@ -462,6 +462,7 @@ La página reduce partículas sola si detecta caídas de fotogramas. También pu
 deus-ex-machina/
 ├── .claude-plugin/
 │   ├── plugin.json          # manifiesto del plugin de Claude Code
+│   ├── icon.png             # icono para el directorio de plugins
 │   └── marketplace.json     # permite instalarlo con /plugin marketplace add
 ├── hooks/
 │   ├── hooks.json           # qué eventos escucha el plugin
@@ -473,13 +474,16 @@ deus-ex-machina/
 ├── scripts/
 │   └── open.js              # lógica de /deus y de `npm run open`
 ├── web/
-│   └── index.html           # la escena (HTML + CSS + JS en un solo archivo)
+│   ├── index.html           # la escena (HTML + CSS + JS + tipografías en un solo archivo)
+│   └── fonts-LICENSE.txt    # licencias de las tipografías
 ├── test/
 │   └── bridge.test.js       # tests de extremo a extremo (node:test)
 ├── docs/
-│   └── GUIA.md              # este documento
+│   ├── GUIA.md              # este documento
+│   └── REFERENCE.md         # referencia en inglés
 ├── package.json             # scripts npm (start, test); sin dependencias
 ├── README.md
+├── PRIVACY.md               # qué lee, qué conserva y qué no hace
 └── LICENSE                  # MIT
 ```
 
@@ -492,9 +496,9 @@ Todas las rutas en `http://127.0.0.1:7777`.
 | Método | Ruta | Descripción |
 |---|---|---|
 | `GET` | `/` | La página, con `window.DEUS_BRIDGE=1` inyectado para que se conecte en vivo |
-| `GET` | `/events` | Flujo SSE: un mensaje por cambio, más un latido cada 20 s |
+| `GET` | `/events` | Flujo SSE: un mensaje por cambio, más un latido cada 20 s. Con `?comments=1` se leen y envían también los comentarios de Claude |
 | `GET` | `/state` | El estado actual en JSON (útil para depurar o para otras integraciones) |
-| `GET` | `/replay` | Los pasos del último turno terminado, para repetirlo (`404` si aún no hay ninguno) |
+| `GET` | `/replay` | Los pasos del último turno terminado, para repetirlo (`404` si aún no hay ninguno). Con `?comments=1` incluye los comentarios, si están encendidos |
 | `GET` | `/health` | Responde `ok` |
 | `POST` | `/hook` | Recibe el JSON de un hook de Claude Code; responde `204` |
 

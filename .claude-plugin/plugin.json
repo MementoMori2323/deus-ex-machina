@@ -1,8 +1,22 @@
 {
   "name": "deus-ex-machina",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "description": "A live visual environment that reacts to what Claude Code is actually doing: thinking, using tools, running subagents, asking permission, compacting or finishing.",
-  "author": { "name": "Abaham Tardencilla" },
+  "author": {
+    "name": "Abraham Tardencilla"
+  },
+  "displayName": "Deus Ex Machina",
+  "homepage": "https://github.com/MementoMori2323/deus-ex-machina",
+  "repository": "https://github.com/MementoMori2323/deus-ex-machina",
   "license": "MIT",
-  "keywords": ["visualization", "ambient", "hooks", "status"]
+  "keywords": [
+    "visualization",
+    "ambient",
+    "hooks",
+    "status"
+  ],
+  "icon": "./.claude-plugin/icon.png",
+  "documentationUrl": "https://github.com/MementoMori2323/deus-ex-machina#readme",
+  "supportUrl": "https://github.com/MementoMori2323/deus-ex-machina/issues",
+  "privacyPolicyUrl": "https://github.com/MementoMori2323/deus-ex-machina/blob/main/PRIVACY.md"
 }
