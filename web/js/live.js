@@ -47,6 +47,7 @@ function applyLive(d) {
   $('ago').textContent = na;
   proj = typeof d.proj === 'string' ? d.proj : '';
   if (typeof d.ultra === 'boolean') setUltra(d.ultra);
+  if (d.clear) wipe();
   starsLive(d);
   NAG = d.agentsTotal || 0;
   showCU(Math.round(CU * 100));
@@ -69,5 +70,6 @@ function applyLive(d) {
     if (st === 4 && !wasU) cam.k = 1;
     wasU = urgent;
   }
+  if (d.clear) card('clear');
   if (d.note && d.alert && d.alert.kind === 'tool') cam.k = 1;
 }

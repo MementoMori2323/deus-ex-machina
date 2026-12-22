@@ -8,7 +8,30 @@ S.forEach(function (s, k) {
   $('btns').appendChild(b);
   bEls.push(b);
 });
+// what /clear looks like, without a session
+var clB = document.createElement('button');
+function demoClear() {
+  if (live) return;
+  setAuto(false);
+  sumD = null;
+  wipe();
+  callsN = 0;
+  CU = 0;
+  setState(0);
+  setCrew([]);
+  card('clear');
+  setTimeout(function () {
+    if (!live) demoCrew();
+  }, 4000);
+}
+clB.addEventListener('click', demoClear);
+$('btns').appendChild(clB);
 function labelStates() {
+  clB.textContent = '';
+  add(clB, 'kbd', '7');
+  add(clB, 'span', '⌫', 'g');
+  clB.appendChild(document.createTextNode('/clear'));
+  add(clB, 'small', t('clearB'));
   bEls.forEach(function (b, k) {
     b.innerHTML = '';
     var g = document.createElement('span');
@@ -231,8 +254,8 @@ function isAmb() {
 function setAmb(v) {
   if (!v && RP) stopReplay();
   // on the full screen they go over the scene; the question about comments would be out of sight otherwise
-  if (v) stage.append($('sum'), $('cmq'));
-  else $('tally').after($('sum'), $('cmq'));
+  if (v) stage.append($('sum'), $('team'), $('cmq'));
+  else $('tally').after($('sum'), $('team'), $('cmq'));
   document.body.classList.toggle('amb', v);
   var de = document.documentElement,
     p;
@@ -282,7 +305,8 @@ document.addEventListener('keydown', function (e) {
   if (e.key >= '1' && e.key <= '6') {
     setAuto(false);
     setState(+e.key - 1);
-  } else if (e.key === ' ' && tag !== 'button' && tag !== 'summary') {
+  } else if (e.key === '7') demoClear();
+  else if (e.key === ' ' && tag !== 'button' && tag !== 'summary') {
     e.preventDefault();
     setAuto(!auto);
   } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && stars.length) {

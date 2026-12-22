@@ -59,6 +59,7 @@ function Scene(cv, n, sm) {
     cy: 0,
     mn: 0,
     pulse: -9,
+    wipe: -99,
     pa: 0.22,
     sm: sm,
     u: sm ? 0.55 : 1,
@@ -250,6 +251,7 @@ function Scene(cv, n, sm) {
       }
       ctx.lineWidth = 1.5 * u;
     }
+    var wp = rm ? 0 : Math.max(0, 1 - (tt - o.wipe) / 0.9); // /clear blows them outwards
     var nv = Math.floor(o.n * (o.sm ? 1 : QL));
     ctx.lineCap = 'round';
     for (var z = 0; z < 3; z++) {
@@ -283,6 +285,10 @@ function Scene(cv, n, sm) {
         vy += w[3] * (hy - p.y) * 1.2;
         vx += w[4] * (Math.sin(tt * 9 + p.ph * 40) * 45 * s - (dy / d) * 50 * s + ((mn * p.rt - d) * 0.8 * dx) / d);
         vy += w[4] * (Math.cos(tt * 8 + p.ph * 30) * 45 * s + (dx / d) * 50 * s + ((mn * p.rt - d) * 0.8 * dy) / d);
+        if (wp > 0) {
+          vx += (dx / d) * 950 * wp * s;
+          vy += (dy / d) * 950 * wp * s;
+        }
         vx += w[5] * (-dx * 0.9 - (dy / d) * 60 * s);
         vy += w[5] * (-dy * 0.9 + (dx / d) * 60 * s);
         p.px = p.x;

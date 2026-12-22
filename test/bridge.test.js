@@ -450,3 +450,40 @@ test('comments are read only when a page asks, and dropped when it stops', async
   assert.doesNotMatch(await replay('?comments=1'), /Still here/, 'gone once it is turned off');
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });
+
+test("each subagent's result, its words only with comments on, and /clear", async () => {
+  const b = { session_id: 'team', transcript_path: tmp('team.jsonl'), cwd: '/x/app' }, http = require('http');
+  fs.writeFileSync(b.transcript_path, '');
+  const open = (q) => new Promise((ok) => { const c = { d: [], end: () => r.destroy() }; let buf = ''; const r = http.get(base + '/events' + q, (res) => { res.on('data', (x) => { buf += x; let i; while ((i = buf.indexOf('\n\n')) >= 0) { const m = buf.slice(0, i); buf = buf.slice(i + 2); if (m.startsWith('data: ')) c.d.push(JSON.parse(m.slice(6))); } }); ok(c); }); r.on('error', () => {}); });
+  const run = (say, id) => {
+    hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+    hook({ ...b, hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_use_id: 't1', tool_input: { description: 'Review the tests' } });
+    hook({ ...b, hook_event_name: 'SubagentStart', agent_id: id, agent_type: 'general-purpose' });
+    hook({ ...b, hook_event_name: 'PreToolUse', agent_id: id, tool_name: 'Read', tool_use_id: 'r1', tool_input: { file_path: '/x/a.js' } });
+    hook({ ...b, hook_event_name: 'PostToolUseFailure', agent_id: id, tool_name: 'Read', tool_use_id: 'r1', tool_input: {} });
+    hook({ ...b, hook_event_name: 'SubagentStop', agent_id: id, last_assistant_message: say });
+    hook({ ...b, hook_event_name: 'PostToolUse', tool_name: 'Agent', tool_use_id: 't1', tool_input: {} });
+    hook({ ...b, hook_event_name: 'Stop' });
+  };
+  run('Secret report', 'g1');
+  let s = await state();
+  assert.deepStrictEqual(s.team.map((x) => [x.name, x.n, x.bad, x.say]), [['Review the tests', 1, 1, undefined]], 'not read while nobody asked');
+  const yes = await open('?comments=1'), no = await open('');
+  await new Promise((r) => setTimeout(r, 150));
+  run('## Report\n\n**All** good', 'g2');
+  await state();
+  await new Promise((r) => setTimeout(r, 150));
+  assert.strictEqual(yes.d.at(-1).team[0].say, 'All good');
+  assert.ok(!JSON.stringify(no.d).includes('"say"'), 'pages without comments never get it');
+  assert.strictEqual((await state()).team[0].say, undefined);
+  assert.ok(!(await (await fetch(base + '/replay')).text()).includes('"say":"All good"'));
+  assert.ok((await (await fetch(base + '/replay?comments=1')).text()).includes('"say":"All good"'));
+  hook({ ...b, hook_event_name: 'SessionEnd', reason: 'clear' });
+  hook({ ...b, session_id: 'team2', hook_event_name: 'SessionStart', source: 'clear' });
+  await state();
+  await new Promise((r) => setTimeout(r, 150));
+  assert.strictEqual(no.d.filter((x) => x.clear).length, 1, 'the page is told once');
+  assert.strictEqual((await state()).clear, undefined, 'said once');
+  yes.end(); no.end();
+  hook({ ...b, session_id: 'team2', hook_event_name: 'SessionEnd' });
+});

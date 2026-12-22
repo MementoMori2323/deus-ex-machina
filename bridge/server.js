@@ -35,10 +35,18 @@ function wordsOn() {
 }
 // turned off: drop what was read, from the recorded turns too
 function wordsOff() {
-  const drop = (T) => { if (T) for (const f of T.frames) f.say = null; };
-  for (const s of sessions.values()) { s.feed = null; drop(s.tape); drop(s.taped); }
+  const drop = (T) => { if (T) for (const f of T.frames) f.say = null, f.d = bare(f.d); };
+  for (const s of sessions.values()) { s.feed = null; for (const x of s.team) x.say = ''; drop(s.tape); drop(s.taped); }
   drop(lastTape);
 }
+// The first line of what a subagent reported, without titles or Markdown marks.
+function gist(x) {
+  const all = String(x || '').split('\n').filter((y) => /[\p{L}\p{N}]/u.test(y));
+  const l = (all.find((y) => !/^\s*(#|```)/.test(y)) || all[0] || '').replace(/^[\s#>*-]+(?=\S)/, '').replace(/\*\*/g, '').trim();
+  return l.length > 160 ? l.slice(0, 159) + '…' : l;
+}
+// The state for whoever didn't ask for comments.
+function bare(d) { return d.team && d.team.some((x) => x.say) ? { ...d, team: d.team.map(({ say, ...x }) => x) } : d; }
 
 // ---------- context usage ----------
 // Re-reads the transcript when it changed. Claude Code writes it asynchronously,
@@ -230,7 +238,7 @@ function record(d) {
   for (let i = items.length - 1; i >= 0 && !say; i--) if (items[i].x) say = { id: items[i].id, x: items[i].x };
   if (!T.frames.length) T.old = say && say.id; // the previous turn's last words
   if (say && say.id === T.old) say = null;
-  const sig = JSON.stringify([d.st, d.calls.map((c) => c[0] + c[1]), d.crew.map((c) => [c.id, c.st, c.act, c.calls]), d.alert, d.ctx, d.ultra, d.endBy, d.sum, say && say.id]);
+  const sig = JSON.stringify([d.st, d.calls.map((c) => c[0] + c[1]), d.crew.map((c) => [c.id, c.st, c.act, c.calls]), d.alert, d.ctx, d.ultra, d.endBy, d.sum, d.team, say && say.id]);
   T.done = !!s.turnEnd;
   if (T.done) lastTape = T;
   if (sig === T.sig) return;
@@ -245,14 +253,14 @@ function tapeNow() {
   const s = sessions.get(lastPrimary);
   return (s && ((s.tape && s.tape.done && s.tape) || s.taped)) || lastTape;
 }
-function turnStart(s) { s.waiting = false; s.reports.clear(); s.turn++; s.sum = newSum(); s.endBy = null; s.calls = []; s.callsTotal = 0; s.subTally = {}; s.turnAt = Date.now(); s.turnEnd = null; }
+function turnStart(s) { s.waiting = false; s.reports.clear(); s.turn++; s.sum = newSum(); s.endBy = null; s.calls = []; s.callsTotal = 0; s.subTally = {}; s.team = s.subs.filter((x) => x.st !== ST.DONE); s.turnAt = Date.now(); s.turnEnd = null; }
 function turnEnd(s, by) { s.endBy = by; if (s.turnAt && !s.turnEnd) s.turnEnd = Date.now(); s.calls.forEach((c) => { if (c.st === '~') { c.st = ''; c.ms = Date.now() - c.t0; } }); }
 
 // ---------- state machine ----------
 function sess(p) {
   const id = String(p.session_id || 'default');
   let s = sessions.get(id);
-  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, act: null, alert: null, feed: null, subTally: {}, sum: newSum(), endBy: null, waiting: false, reports: new Set(), timer: null }; sessions.set(id, s); }
+  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], team: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, act: null, alert: null, feed: null, subTally: {}, sum: newSum(), endBy: null, waiting: false, reports: new Set(), timer: null }; sessions.set(id, s); }
   if (p.cwd) s.proj = base(p.cwd);
   return s;
 }
@@ -275,8 +283,9 @@ function answered(s) {
 // ---------- subagents ----------
 function newSub(s, id, name, type) {
   if (s.subs.length >= 32) return null;
-  const sub = { id: String(id), tid: null, st: ST.THINK, name: name || '', type: type && type !== 'general-purpose' ? type : '', act: null, calls: [], n: 0, t0: Date.now(), bg: false };
+  const sub = { id: String(id), tid: null, st: ST.THINK, name: name || '', type: type && type !== 'general-purpose' ? type : '', act: null, calls: [], n: 0, bad: 0, say: '', t0: Date.now(), bg: false };
   s.subs.push(sub);
+  s.team.push(sub);
   return sub;
 }
 // Claude Code notes next to the transcript which Agent call started each subagent.
@@ -302,18 +311,20 @@ function subFor(s, p, create) {
 function subCall(s, p) {
   const sub = subFor(s, p, true);
   if (!sub) return;
+  if (p.tool_name === 'SubagentHandback') { report(sub, p.tool_input && p.tool_input.message); return; } // how it delivers its report
   const k = KIND[p.tool_name] || 'o';
   sub.st = ST.TOOL; sub.act = activity(p.tool_name, p.tool_input); sub.n++;
   sub.calls.push({ id: p.tool_use_id, k, st: '~', label: toolLabel(p.tool_name, p.tool_input) });
   if (sub.calls.length > 10) sub.calls.shift();
   s.subTally[k] = (s.subTally[k] || 0) + 1;
 }
+function report(sub, x) { if (sub && x && !sub.say && wantsWords()) sub.say = gist(x); }
 function subCallEnd(s, p, st) {
   const sub = subFor(s, p, false);
   if (!sub) return;
   const c = sub.calls.find((x) => x.id === p.tool_use_id && x.st === '~');
   if (c) c.st = st;
-  if (st) s.subTally.f = (s.subTally.f || 0) + 1;
+  if (st) { s.subTally.f = (s.subTally.f || 0) + 1; sub.bad++; }
   if (sub.st !== ST.DONE && !sub.calls.some((x) => x.st === '~')) sub.st = ST.THINK;
 }
 // An interrupted or finished turn takes its subagents with it, except background ones.
@@ -348,6 +359,7 @@ function handle(p, env) {
   switch (ev) {
     case 'SessionStart':
       setSt(s, p.source === 'compact' && s.compactBy !== 'manual' ? ST.THINK : ST.IDLE);
+      if (p.source === 'clear') out.clear = true;
       break;
     case 'UserPromptSubmit':
       if (NOTE_RE.test(p.prompt) && s.turn) {
@@ -414,10 +426,13 @@ function handle(p, env) {
     case 'SubagentStart':
       subFor(s, p, true);
       break;
-    case 'SubagentStop':
-      finishSub(s, subFor(s, p, false));
+    case 'SubagentStop': {
+      const sub = subFor(s, p, false);
+      report(sub, p.last_assistant_message);
+      finishSub(s, sub);
       if (s.waiting) waitSubs(s);
       break;
+    }
     case 'Stop':
       if (s.reports.size) { endSubs(s); waitSubs(s); } else finishTurn(s);
       break;
@@ -454,6 +469,11 @@ function handle(p, env) {
   broadcast(out);
 }
 
+// What each subagent of the turn did, for the end of it
+function teamOf(s) {
+  return s.team.filter((x) => x.st === ST.DONE && !x.id.startsWith('pending:')).slice(0, 12)
+    .map((x) => ({ name: x.name || x.type, n: x.n, bad: x.bad, ms: x.ms, ...(x.say && { say: x.say }) }));
+}
 function snapshot(extra) {
   const now = Date.now();
   for (const [id, s] of sessions) if (now - s.ts > 30 * 60 * 1000) { clearTimeout(s.timer); sessions.delete(id); }
@@ -467,7 +487,7 @@ function snapshot(extra) {
   const crew = prim.subs.map((x) => ({ id: x.id, tid: x.tid, st: x.st, name: x.name, type: x.type, act: x.st === ST.TOOL ? x.act : null, calls: x.calls.map((c) => c.k + c.st), n: x.n, ms: x.ms ?? now - x.t0 }));
   for (const s of sessions.values()) if (s !== prim) crew.push({ id: s.id, st: s.st, name: s.proj, ses: true, act: s.st === ST.TOOL ? s.act : null, calls: [], n: s.callsTotal, ms: 0 });
   const o = { v: VERSION, ts: now, st: prim.st, crew: crew.slice(0, 8), subTally: prim.subTally, ultra: !!(prim.ultraSession ?? C.firstSet(prim.settings, 'ultracode')), agents: agents.slice(0, 3), agentsTotal: agents.length, proj: prim.proj, sessions: sessions.size };
-  if (prim.turnAt) Object.assign(o, { turn: prim.turn, turnMs: (prim.turnEnd || now) - prim.turnAt, turnOn: !prim.turnEnd, sum: prim.turnEnd ? summary(prim) : null, endBy: prim.endBy });
+  if (prim.turnAt) Object.assign(o, { turn: prim.turn, turnMs: (prim.turnEnd || now) - prim.turnAt, turnOn: !prim.turnEnd, sum: prim.turnEnd ? summary(prim) : null, team: prim.turnEnd ? teamOf(prim) : null, endBy: prim.endBy });
   Object.assign(o, { calls: prim.calls.map((c) => [c.k + c.st, c.label, c.ms ?? now - c.t0]), callsTotal: prim.callsTotal, sid: prim.id.slice(0, 8), act: prim.act, alert: prim.alert });
   const T = tapeNow();
   o.tape = T ? T.id : null;
@@ -475,7 +495,7 @@ function snapshot(extra) {
 }
 
 function send(res, data) { res.write('data: ' + JSON.stringify(data) + '\n\n'); }
-function broadcast(extra) { const d = snapshot(extra); if (d.turn) { record(d); const T = tapeNow(); d.tape = T ? T.id : null; } for (const c of clients) { send(c, d); sendFeed(c); } }
+function broadcast(extra) { const d = snapshot(extra); if (d.turn) { record(d); const T = tapeNow(); d.tape = T ? T.id : null; } for (const c of clients) { send(c, c.words ? d : bare(d)); sendFeed(c); } }
 // Comments travel apart from the state, and only when they changed for that page.
 function feedNow() {
   const s = sessions.get(lastPrimary), f = s && s.feed;
@@ -523,18 +543,18 @@ const server = http.createServer((req, res) => {
     clients.add(res);
     const now = snapshot();
     if (words) wordsOn(); else if (!wantsWords()) wordsOff();
-    send(res, now); sendFeed(res);
+    send(res, words ? now : bare(now)); sendFeed(res);
     req.on('close', () => clients.delete(res));
     return;
   }
   if (req.method === 'GET' && url === '/state') {
     res.writeHead(200, { 'content-type': 'application/json' });
-    return res.end(JSON.stringify(snapshot()));
+    return res.end(JSON.stringify(bare(snapshot())));
   }
   if (req.method === 'GET' && url === '/replay') {
     const T = tapeNow();
     res.writeHead(T ? 200 : 404, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-    return res.end(T ? JSON.stringify({ id: T.id, frames: words ? T.frames : T.frames.map((f) => ({ ...f, say: null })) }) : '{}');
+    return res.end(T ? JSON.stringify({ id: T.id, frames: words ? T.frames : T.frames.map((f) => ({ ...f, say: null, d: bare(f.d) })) }) : '{}');
   }
   if (req.method === 'GET' && (url === '/' || url === '/index.html')) {
     let html;
