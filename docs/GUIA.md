@@ -293,6 +293,8 @@ Las etiquetas se cortan a 40 caracteres.
 | Modo ambiente | botón grande bajo la escena, o `A` | Pantalla completa |
 | Barra de historial | bajo la escena | Los últimos 45 s de estados, con sus colores |
 | Resumen del turno | bajo la escena; a la derecha en modo ambiente | Al terminar: si pasaron los últimos tests (y si cambió algo después), los archivos cambiados con sus líneas y lo que falló sin resolverse. Se queda hasta el siguiente turno. No cuenta los archivos cambiados con comandos de terminal |
+| Resumen de los subagentes | modo ambiente, a la izquierda | Al terminar: lo que hizo cada uno, sus herramientas y su tiempo. Con los comentarios encendidos, también la primera línea de su informe. Hace falta una ventana de más de 900 px de ancho |
+| `/clear` | sola | Lo que dejó la conversación sale volando y el anillo del contexto se vacía. Tecla `7` para verla en la demo |
 | Repetir el turno | botón bajo la escena o `R` | Vuelve a representar el último turno terminado en 7 a 30 segundos, con el tema que tengas puesto. `Esc` o un toque lo corta. Si Claude te necesita mientras tanto, se corta solo y vuelve al directo |
 | Guardar en vídeo | botón bajo la escena | Repite el turno y lo graba (16:9 en el ordenador, 9:16 en el móvil). Se graba en tu navegador y no se sube a ningún sitio. Deja la pestaña a la vista mientras graba. En el vídeo salen el proyecto, los archivos, los comandos y los comentarios de Claude: apaga **Comentarios** si no los quieres, y revísalo antes de compartirlo |
 | Demo y ajustes | sección plegada, abajo | Forzar un estado a mano, ciclo de demo, y agentes y contexto de la demo (en vivo los controla Claude) |

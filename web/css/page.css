@@ -607,7 +607,7 @@ body.amb.summed .stage > .ask {
   flex: none;
   font-variant-numeric: tabular-nums;
 }
-.stage > #sum:not([hidden]) {
+.stage > .sum:not([hidden]) {
   position: absolute;
   z-index: 4;
   right: 24px;
@@ -623,6 +623,38 @@ body.amb.summed .stage > .ask {
   --acc: #ff9a72;
   animation: cmin 0.8s 2.6s ease both;
 }
+.stage > #team:not([hidden]) {
+  right: auto;
+  left: 24px;
+  animation-delay: 3s;
+}
+#team strong {
+  font-weight: 600;
+}
+#team span small {
+  display: block;
+  font: 11px/1.6 var(--f-mono);
+  color: var(--mut);
+}
+#team em {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: inherit;
+  opacity: 0.85;
+}
+#team .more {
+  display: block;
+  margin: 8px 0 0 20px;
+  color: var(--mut);
+}
+/* no room for both */
+@media (max-width: 900px), (max-height: 520px) {
+  .stage > #team:not([hidden]) {
+    display: none;
+  }
+}
 @media (max-width: 560px) {
   .stage > #sum:not([hidden]) {
     right: 16px;
@@ -634,7 +666,7 @@ body.amb.summed .stage > .ask {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .stage > #sum:not([hidden]) {
+  .stage > .sum:not([hidden]) {
     animation: none;
   }
 }

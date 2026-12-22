@@ -204,7 +204,7 @@ function recFrame(tt) {
     var r = e.getBoundingClientRect();
     if (r.height) g.fillRect(0, (r.top - b.top) * k, w, r.height * k + 1);
   });
-  var sel = '.pl,#hud,#badge,.bub,#cm,#say,#card,#sum';
+  var sel = '.pl,#hud,#badge,.bub,#cm,#say,#card,#sum,#team';
   stage.querySelectorAll(sel).forEach(function (e) {
     var o = 1,
       p = e.parentNode;

@@ -81,7 +81,15 @@ nb_.addEventListener('click', function () {
   }
 });
 // What the turn changed. It stays until the next one starts, so it is there when you come back.
+function add(p, tag, x, c) {
+  var e = document.createElement(tag);
+  if (x) e.textContent = x;
+  if (c) e.className = c;
+  p.appendChild(e);
+  return e;
+}
 var sumKey = '',
+  teamKey = '',
   sumD = null;
 function sumDraw() {
   var d = sumD,
@@ -91,18 +99,12 @@ function sumDraw() {
     words = show && isAmb() && capId ? capText : '', // on the page they are in the list below
     key = show ? L + info + JSON.stringify(d.s) + d.by + words : '';
   document.body.classList.toggle('summed', show);
+  teamDraw(show && isAmb() && d.team && d.team.length ? d.team : null);
   if (key === sumKey) return;
   sumKey = key;
   el.textContent = '';
   el.hidden = !show;
   if (!show) return;
-  function add(p, tag, x, c) {
-    var e = document.createElement(tag);
-    if (x) e.textContent = x;
-    if (c) e.className = c;
-    p.appendChild(e);
-    return e;
-  }
   function row(g, c, x, note) {
     var p = add(el, 'p', '', c);
     p.dataset.g = g;
@@ -142,15 +144,57 @@ function sumDraw() {
     });
   }
 }
+// What each subagent did, across from the summary
+function teamDraw(list) {
+  var el = $('team'),
+    key = list ? L + cmOn + JSON.stringify(list) : '',
+    max = 4;
+  if (key === teamKey) return;
+  teamKey = key;
+  el.textContent = '';
+  el.hidden = !list;
+  if (!list) return;
+  add(add(el, 'h2', t('teamT')), 'small', String(list.length));
+  list.slice(0, max).forEach(function (x) {
+    var p = add(el, 'p', '', 'ok'),
+      s = add(p, 'span'),
+      ms = x.ms / 1000;
+    p.dataset.g = '✓';
+    add(s, 'strong', x.name || t('crewT').sub);
+    add(
+      s,
+      'small',
+      (x.n ? x.n + ' ' + t(x.n === 1 ? 'call1' : 'callN') + ' · ' : '') +
+        Math.floor(ms / 60) +
+        ':' +
+        ('0' + Math.floor(ms % 60)).slice(-2) +
+        (x.bad ? ' · ' + x.bad + ' ' + t('fails') : ''),
+    );
+    if (cmOn && x.say) rich(add(s, 'em'), x.say);
+  });
+  if (list.length > max) add(el, 'small', t('sumMore').replace('%', list.length - max), 'more');
+}
 function sumLive(d) {
-  sumD = d.sum ? { s: d.sum, by: d.endBy, raw: d } : null;
+  sumD = d.sum ? { team: d.team, s: d.sum, by: d.endBy, raw: d } : null;
   sumDraw();
 }
+function demoTeam(n) {
+  return t('demoC').slice(0, n).map(function (x, i) {
+    return { name: x, n: [3, 2, 2][i], bad: 0, ms: [9000, 14000, 11000][i], say: t('demoT')[i] };
+  });
+}
 function sumDemo(k) {
-  if (k === 3)
+  if (k === 3) {
+    ag.forEach(function (A) {
+      A.st = 3;
+      A.t = 0;
+      A.dur = 7;
+    });
+    demoCrew();
     sumD = {
       by: 'done',
       info: '0:42',
+      team: demoTeam(na - 1),
       s: {
         files: [
           ['session.js', 12, 4, 0],
@@ -164,7 +208,7 @@ function sumDemo(k) {
         nFails: 0,
       },
     };
-  else if (k) sumD = null;
+  } else if (k) sumD = null;
   sumDraw();
 }
 function notify(d) {

@@ -12,6 +12,67 @@ function kindOf(x) {
             ? 'a'
             : 'o';
 }
+// /clear: everything the turn left flies off the scene, and the context ring empties
+var gone = [],
+  wipeT = -99;
+function wipe() {
+  wipeT = performance.now() / 1000;
+  gone = stars.filter(function (s) {
+    return s.x;
+  });
+  stars = [];
+  hov = null;
+  main.wipe = wipeT;
+  main.pulse = wipeT;
+  main.pa = 0.7;
+  if (!rm) warp = 0.9;
+}
+function wipeDraw(c, cx, cy, mn, tt) {
+  var age = tt - wipeT,
+    k = Math.max(1, mn / 480),
+    q,
+    f;
+  if (age > 2.4) {
+    gone = [];
+    return;
+  }
+  if (!rm)
+    for (q = 0; q < 3; q++) {
+      f = (age - q * 0.16) / 1.7;
+      if (f <= 0 || f >= 1) continue;
+      c.lineWidth = (q ? 1.5 : 3) * k;
+      c.strokeStyle = main.rg((q ? 0.35 : 0.7) * (1 - f));
+      c.beginPath();
+      c.arc(cx, cy, mn * (0.06 + 0.95 * (1 - Math.pow(1 - f, 2.2))), 0, 6.283);
+      c.stroke();
+    }
+  gone.forEach(function (s, i) {
+    var f = Math.min(1, Math.max(0, (age - i * 0.018) / 1.3)),
+      m = rm ? 1 : 1 + f * f * 2.4,
+      a = 1 - f,
+      dx = s.x - cx,
+      dy = s.y - cy,
+      x = cx + dx * m,
+      y = cy + dy * m,
+      l = f * 0.28;
+    if (a <= 0) return;
+    if (!rm && f > 0.05) {
+      c.lineWidth = 2 * k;
+      c.strokeStyle = 'rgba(' + KC[s.k] + ',' + a * 0.6 + ')';
+      c.beginPath();
+      c.moveTo(x - dx * m * l, y - dy * m * l);
+      c.lineTo(x, y);
+      c.stroke();
+    }
+    if (SKIN) WORLD[SKIN].chip(c, x, y, 3.9 * k, KC[s.k], a, s);
+    else {
+      c.fillStyle = 'rgba(' + KC[s.k] + ',' + a + ')';
+      c.beginPath();
+      c.arc(x, y, 3.4 * k, 0, 6.283);
+      c.fill();
+    }
+  });
+}
 function clearStars() {
   stars = [];
   callsN = 0;
@@ -298,6 +359,7 @@ function fxDraw(tt, W, H) {
       c.stroke();
     }
   }
+  if (tt - wipeT < 2.6) wipeDraw(c, cx, cy, mn, tt);
   starsDraw(c, cx, cy, mn, tt);
   c.lineCap = 'round';
   crewDraw(c, cx, cy, mn, tt, fdt);

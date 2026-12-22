@@ -105,6 +105,7 @@ function replay(save) {
         st: 0,
         alert: null,
         sum: null,
+        team: null,
         subTally: {},
       }),
     );
@@ -320,6 +321,7 @@ function demoTape() {
   f(3, 900, {
     turnOn: false,
     endBy: 'done',
+    team: demoTeam(3),
     sum: {
       files: [
         ['session.ts', 12, 4, 0],
