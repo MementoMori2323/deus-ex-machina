@@ -60,46 +60,9 @@ body.amb .hint {
     animation: none;
   }
 }
-/* The turn's summary and Claude's last words share the bottom. Wide: the words stay centered, the summary at the right */
-body.amb.summed .stage .cm,
-body.amb.summed .stage.cine .cm {
-  left: 348px;
-  right: 348px;
-  width: auto;
-  max-width: none;
-  margin-left: 0;
-  text-align: center;
-}
-@media (max-width: 1099px) {
-  body.amb.summed .stage .cm,
-  body.amb.summed .stage.cine .cm {
-    left: 24px;
-  }
-}
-/* Narrow: one panel, the words on top and the summary under them */
-@media (max-width: 700px) {
-  body.amb .stage > #sum:not([hidden]) {
-    left: 16px;
-    right: 16px;
-    width: auto;
-  }
-  body.amb.summed .stage .cm:not([hidden]) ~ #sum {
-    border-top: 0;
-    border-radius: 0 0 12px 12px;
-  }
-  body.amb.summed .stage .cm,
-  body.amb.summed .stage.cine .cm {
-    left: 16px;
-    right: 16px;
-    bottom: calc(var(--bar) + 18px + var(--sumh, 0px));
-    box-sizing: border-box;
-    padding: 14px 16px 0;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    border-bottom: 0;
-    border-radius: 12px 12px 0 0;
-    background: rgba(7, 8, 13, 0.78);
-    text-align: left;
-  }
+/* When the turn ends, Claude's last words are the first line of its summary */
+body.amb.summed .stage .cm {
+  display: none;
 }
 @media (max-height: 520px) {
   body.amb .stage.cine.held .cm {

@@ -2,6 +2,7 @@
 var feed = [],
   feedKey = '',
   capId = '',
+  capText = '',
   capOld = '',
   capTurn = null,
   cmOn = false,
@@ -74,6 +75,7 @@ function feedDraw() {
   if (!on) {
     el.hidden = cap.hidden = true;
     feedKey = capId = '';
+    sumDraw();
     return;
   }
   var key =
@@ -122,10 +124,12 @@ function feedDraw() {
     capId = last.id;
     cap.hidden = true;
     cap.textContent = '';
-    rich(cap, last.x.split(/\n\s*\n/)[0]);
+    capText = last.x.split(/\n\s*\n/)[0];
+    rich(cap, capText);
     void cap.offsetWidth;
     cap.hidden = false;
   }
+  sumDraw();
 }
 // a new turn hides the previous turn's last words until Claude speaks again
 function feedTurn(d) {

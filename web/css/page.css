@@ -569,6 +569,18 @@ body.amb.summed .stage > .ask {
 .sum p.bad::before {
   color: var(--acc);
 }
+.sum .words span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  overflow: hidden;
+}
+.sum code {
+  font: 0.88em var(--f-mono);
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.14);
+}
 .sum em {
   font-style: normal;
   color: var(--mut);
@@ -600,7 +612,7 @@ body.amb.summed .stage > .ask {
   z-index: 4;
   right: 24px;
   bottom: calc(var(--bar) + 18px);
-  width: min(300px, calc(100% - 32px));
+  width: min(360px, calc(100% - 32px));
   box-sizing: border-box;
   pointer-events: none;
   color: #ecebe6;

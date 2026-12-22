@@ -88,7 +88,8 @@ function sumDraw() {
     el = $('sum'),
     show = !!d && (isAmb() ? st === 0 || st === 3 : live),
     info = show ? (d.raw ? doneInfo(d.raw).slice(3) : d.info) : '',
-    key = show ? L + info + JSON.stringify(d.s) + d.by : '';
+    words = show && isAmb() && capId ? capText : '', // on the page they are in the list below
+    key = show ? L + info + JSON.stringify(d.s) + d.by + words : '';
   document.body.classList.toggle('summed', show);
   if (key === sumKey) return;
   sumKey = key;
@@ -107,6 +108,7 @@ function sumDraw() {
     p.dataset.g = g;
     var s = add(p, 'span', x);
     if (note) add(s, 'em', ' · ' + note);
+    return s;
   }
   function pm(a, r) {
     return [a ? '+' + a : '', r ? '−' + r : ''].filter(Boolean).join(' ');
@@ -114,6 +116,7 @@ function sumDraw() {
   var s = d.s,
     h = add(el, 'h2', t('sumT')[d.by] || t('sumT').done);
   add(h, 'small', info);
+  if (words) rich(row('›', 'words', ''), words);
   if (s.tests)
     row(
       s.tests.st === 'ok' ? '✓' : s.tests.st === 'fail' ? '×' : '?',
@@ -138,7 +141,6 @@ function sumDraw() {
       add(add(v, 'li'), 'span', x);
     });
   }
-  stage.style.setProperty('--sumh', el.offsetHeight + 'px');
 }
 function sumLive(d) {
   sumD = d.sum ? { s: d.sum, by: d.endBy, raw: d } : null;

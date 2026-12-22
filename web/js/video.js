@@ -232,42 +232,25 @@ function paint(g, el, o, b, k) {
   if (o < 0.01 || cs.visibility === 'hidden') return;
   var x = (r.left - b.left) * k,
     y = (r.top - b.top) * k,
-    bw = px(cs.borderLeftWidth) * k * z,
+    bw = px(cs.borderTopWidth) * k * z,
     bg = el.className === 'ul' ? '#ff7a2e' : cs.backgroundColor;
   if (!/, 0\)$|transparent/.test(bg) || bw) {
-    var rad = ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'].map(function (c) {
-      c = cs['border' + c + 'Radius'];
-      return /%/.test(c) ? (r.width * k) / 2 : Math.min(px(c) * k * z, (r.width * k) / 2, (r.height * k) / 2);
-    });
-    // a side without a border joins the next box: draw past it and cut it off
-    var up = bw && !px(cs.borderTopWidth) ? bw * 2 : 0,
-      dn = bw && !px(cs.borderBottomWidth) ? bw * 2 : 0;
-    g.save();
-    if (up || dn) {
-      g.beginPath();
-      g.rect(x, y, r.width * k, r.height * k);
-      g.clip();
-    }
+    var rad = /%/.test(cs.borderTopLeftRadius)
+      ? (r.width * k) / 2
+      : Math.min(px(cs.borderTopLeftRadius) * k * z, (r.width * k) / 2, (r.height * k) / 2);
     g.globalAlpha = o;
     g.shadowColor = 'transparent';
     g.beginPath();
     if (g.roundRect)
-      g.roundRect(
-        x + bw / 2,
-        y + bw / 2 - up,
-        Math.max(0, r.width * k - bw),
-        Math.max(0, r.height * k - bw + up + dn),
-        rad,
-      );
+      g.roundRect(x + bw / 2, y + bw / 2, Math.max(0, r.width * k - bw), Math.max(0, r.height * k - bw), rad);
     else g.rect(x, y, r.width * k, r.height * k);
     g.fillStyle = bg;
     g.fill();
     if (bw) {
       g.lineWidth = bw;
-      g.strokeStyle = cs.borderLeftColor;
+      g.strokeStyle = cs.borderTopColor;
       g.stroke();
     }
-    g.restore();
   }
   if (el.dataset && el.dataset.g) {
     var bf = getComputedStyle(el, '::before');
