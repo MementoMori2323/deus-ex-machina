@@ -213,7 +213,7 @@ Salida típica:
 | `U` | Activar/desactivar la variante Ultracode |
 | `C` | Activar/desactivar el modo cine |
 | `S` | Activar/desactivar el ahorro (30 fps) |
-| `T` | Cambiar de tema (hay 13; en modo ambiente aparecen las miniaturas) |
+| `T` | Cambiar de tema (hay 19; en modo ambiente aparecen las miniaturas) |
 | `Esc` o clic | Salir del modo ambiente |
 
 ---
@@ -297,13 +297,13 @@ Las etiquetas se cortan a 40 caracteres.
 | Recuento | bajo la escena | Cuántas herramientas de cada tipo lleva el turno |
 | Burbujas | suben desde abajo | Herramientas reales, avisos y palabras de "pensando" |
 | Frase inferior | abajo | Qué está haciendo Claude: `Editando auth.ts`, `Ejecutando los tests`… |
+| Modo ambiente | botón grande bajo la escena, o `A` | Pantalla completa |
 | Barra de historial | bajo la escena | Los últimos 45 s de estados, con sus colores |
 | Botones de estado | debajo | Forzar un estado a mano |
-| Tipo de trabajo / Tinte | debajo | Tiñen la paleta (General, Código, Escritura, Investigación · Claude, Neutro, Océano, Bosque) |
 | Deslizadores | debajo | Complejidad, intensidad, agentes y contexto (en modo demo; en vivo los controla Claude) |
 | Comentarios | botón | Lo que Claude va escribiendo mientras trabaja: el último sobre la escena y todo el turno debajo. Apágalos si compartes pantalla |
 | Avisos | botón | Notificación del sistema si Claude pide permiso, el turno se detiene por un error de la API o termina uno de 30 s o más. Solo cuando no estás mirando la página. Apagados por defecto |
-| Tema | miniaturas, `T`, o el nombre en la URL (`#cyberpunk`, `#ocean`, `#ink`, `#terminal`, `#machina`, `#glass`, `#forest`, `#arcade`, `#storm`, `#origami`, `#magic`, `#silk`) | Cambia el mundo entero, no solo los colores. **Cosmos**: el de siempre. **Cyberpunk**: núcleo hexagonal sobre una ciudad de neón. **Océano**: una medusa entre corrientes. **Tinta**: pinceladas que se secan. **Terminal**: todo con caracteres. **Machina**: autómata barroco con engranajes. **Vitral**: un rosetón que se ilumina pieza a pieza con cada herramienta. **Bosque**: un árbol que crece durante el turno, con una hoja por herramienta. **Arcade**: una nave de 8 bits. **Tormenta**: un huracán con un rayo por herramienta. **Origami**: una grulla que se pliega y se despliega. **Hechicería**: un libro de conjuros entre velas flotantes. **Seda**: una polilla tejedora en una caverna de campanas. La página recuerda tu elección |
+| Tema | miniaturas, `T`, o el nombre en la URL (`#cyberpunk`, `#ocean`, `#ink`, `#terminal`, `#machina`, `#glass`, `#forest`, `#arcade`, `#storm`, `#origami`, `#magic`, `#silk`, `#samurai`, `#egypt`, `#lab`, `#vinyl`, `#dragon`, `#swarm`) | Cambia el mundo entero, no solo los colores. **Cosmos**: el de siempre. **Cyberpunk**: núcleo hexagonal sobre una ciudad de neón. **Océano**: una medusa entre corrientes. **Tinta**: pinceladas que se secan. **Terminal**: todo con caracteres. **Machina**: autómata barroco con engranajes. **Vitral**: un rosetón que se ilumina pieza a pieza con cada herramienta. **Bosque**: un árbol que crece durante el turno, con una hoja por herramienta. **Arcade**: una nave de 8 bits. **Tormenta**: un huracán con un rayo por herramienta. **Origami**: una grulla que se pliega y se despliega. **Hechicería**: un libro de conjuros entre velas flotantes. **Seda**: una polilla tejedora en una caverna de campanas. **Samurái**: un ronin ante la luna, con un tajo por herramienta. **Egipto**: un ojo de oro en una tumba. **Laboratorio**: algo vivo en un matraz. **Vinilo**: un disco con una pista de color por herramienta. **Dragón**: dormido sobre su tesoro, con una llamarada por herramienta. **Enjambre**: una cara gigante hecha de miles de máquinas. La página recuerda tu elección |
 | Ahorro | botón o `S` | Limita la escena a 30 fps, para gastar menos batería o dejar libre la tarjeta gráfica. Apagado por defecto |
 | Cine | botón o `C` | Cámara que se mueve y se acerca a los subagentes y a los permisos, profundidad y, en modo ambiente, bandas negras, subtítulos y títulos. La cámara se queda quieta si tu sistema pide menos movimiento |
 | ES / EN | arriba a la derecha | Idioma de la interfaz |
