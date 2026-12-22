@@ -211,6 +211,7 @@ Salida típica:
 | `Espacio` | Activar/pausar el ciclo de demo |
 | `A` | Modo ambiente (pantalla completa) |
 | `C` | Activar/desactivar el modo cine |
+| `R` | Repetir el último turno (otra vez para cortarlo) |
 | `S` | Activar/desactivar el ahorro (30 fps) |
 | `T` | Cambiar de tema (hay 19; en modo ambiente aparecen las miniaturas) |
 | `Esc` o clic | Salir del modo ambiente |
@@ -292,6 +293,8 @@ Las etiquetas se cortan a 40 caracteres.
 | Modo ambiente | botón grande bajo la escena, o `A` | Pantalla completa |
 | Barra de historial | bajo la escena | Los últimos 45 s de estados, con sus colores |
 | Resumen del turno | bajo la escena; a la derecha en modo ambiente | Al terminar: si pasaron los últimos tests (y si cambió algo después), los archivos cambiados con sus líneas y lo que falló sin resolverse. Se queda hasta el siguiente turno. No cuenta los archivos cambiados con comandos de terminal |
+| Repetir el turno | botón bajo la escena o `R` | Vuelve a representar el último turno terminado en 7 a 30 segundos, con el tema que tengas puesto. `Esc` o un toque lo corta. Si Claude te necesita mientras tanto, se corta solo y vuelve al directo |
+| Guardar en vídeo | botón bajo la escena | Repite el turno y lo graba (16:9 en el ordenador, 9:16 en el móvil). Se graba en tu navegador y no se sube a ningún sitio. Deja la pestaña a la vista mientras graba. En el vídeo salen el proyecto, los archivos, los comandos y los comentarios de Claude: apaga **Comentarios** si no los quieres, y revísalo antes de compartirlo |
 | Demo y ajustes | sección plegada, abajo | Forzar un estado a mano, ciclo de demo, complejidad e intensidad de la escena, y agentes y contexto de la demo (en vivo los controla Claude) |
 | Comentarios | botón | Lo que Claude va escribiendo mientras trabaja: el último sobre la escena y todo el turno debajo. Apágalos si compartes pantalla |
 | Avisos | botón | Notificación del sistema si Claude pide permiso, el turno se detiene por un error de la API o termina uno de 30 s o más. Solo cuando no estás mirando la página. Apagados por defecto |
@@ -442,6 +445,7 @@ La página reduce partículas sola si detecta caídas de fotogramas. También pu
 ## 12. Privacidad y seguridad
 
 - **Todo es local.** El puente escucha solo en `127.0.0.1`; ningún otro equipo de tu red puede verlo, y no envía nada a internet.
+- **La repetición vive en memoria.** El puente guarda los pasos del último turno (estados, nombres de archivos y comandos, y los comentarios de Claude), nunca tus mensajes ni la salida de las herramientas, y se borran al cerrarlo.
 - **Sin datos externos.** La página carga únicamente tipografías de Google Fonts; no hay analítica ni llamadas a otros servidores.
 - **Tus prompts no se muestran ni se guardan.** El puente recibe el payload del hook, pero solo usa el tipo de evento, la herramienta y sus argumentos resumidos (nombre de archivo, patrón, dominio…). Nada se escribe en disco.
 - **Protección frente a webs maliciosas.** El puente rechaza (`403`) cualquier `POST /hook` que venga de un origen web que no sea `localhost`/`127.0.0.1`, para que otra página abierta en tu navegador no pueda falsear estados.
@@ -490,6 +494,7 @@ Todas las rutas en `http://127.0.0.1:7777`.
 | `GET` | `/` | La página, con `window.DEUS_BRIDGE=1` inyectado para que se conecte en vivo |
 | `GET` | `/events` | Flujo SSE: un mensaje por cambio, más un latido cada 20 s |
 | `GET` | `/state` | El estado actual en JSON (útil para depurar o para otras integraciones) |
+| `GET` | `/replay` | Los pasos del último turno terminado, para repetirlo (`404` si aún no hay ninguno) |
 | `GET` | `/health` | Responde `ok` |
 | `POST` | `/hook` | Recibe el JSON de un hook de Claude Code; responde `204` |
 

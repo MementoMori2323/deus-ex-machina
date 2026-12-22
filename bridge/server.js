@@ -202,6 +202,34 @@ function waitSubs(s) {
   setSt(s, busy ? ST.TOOL : ST.THINK);
   if (!busy) later(s, 3000, () => { finishTurn(s); broadcast(); });
 }
+// ---------- tape ----------
+// The steps of each turn, kept in memory only, so the page can play the last one again.
+const TAPE_MAX = 600;
+let lastTape = null;
+function record(d) {
+  const s = sessions.get(lastPrimary);
+  if (!s || !s.turnAt || (s.tape && s.tape.turn === s.turn && s.tape.done && s.turnEnd && Date.now() - s.turnEnd > 3000)) return; // the last words can land just after the end
+  if (!s.tape || s.tape.turn !== s.turn) { if (s.tape && s.tape.done) s.taped = s.tape; s.tape = { id: s.id.slice(0, 8) + ':' + s.turn, turn: s.turn, done: false, frames: [], sig: '' }; }
+  const T = s.tape, items = s.feed ? s.feed.items : [];
+  let say = null;
+  for (let i = items.length - 1; i >= 0 && !say; i--) if (items[i].x) say = { id: items[i].id, x: items[i].x };
+  if (!T.frames.length) T.old = say && say.id; // the previous turn's last words
+  if (say && say.id === T.old) say = null;
+  const sig = JSON.stringify([d.st, d.calls.map((c) => c[0] + c[1]), d.crew.map((c) => [c.id, c.st, c.act, c.calls]), d.alert, d.ctx, d.ultra, d.endBy, d.sum, say && say.id]);
+  T.done = !!s.turnEnd;
+  if (T.done) lastTape = T;
+  if (sig === T.sig) return;
+  T.sig = sig;
+  const { tape, ...f } = d;
+  T.frames.push({ at: d.turnMs, d: f, say });
+  // a very long turn loses every other step, never the first or the last
+  if (T.frames.length > TAPE_MAX) T.frames = T.frames.filter((x, i, a) => i % 2 === 0 || i === a.length - 1 || x.d.st === ST.ALERT);
+  if (T.frames.length > TAPE_MAX) T.frames.splice(1, T.frames.length - TAPE_MAX);
+}
+function tapeNow() {
+  const s = sessions.get(lastPrimary);
+  return (s && ((s.tape && s.tape.done && s.tape) || s.taped)) || lastTape;
+}
 function turnStart(s) { s.waiting = false; s.reports.clear(); s.turn++; s.sum = newSum(); s.endBy = null; s.calls = []; s.callsTotal = 0; s.subTally = {}; s.turnAt = Date.now(); s.turnEnd = null; }
 function turnEnd(s, by) { s.endBy = by; if (s.turnAt && !s.turnEnd) s.turnEnd = Date.now(); s.calls.forEach((c) => { if (c.st === '~') { c.st = ''; c.ms = Date.now() - c.t0; } }); }
 
@@ -426,11 +454,13 @@ function snapshot(extra) {
   const o = { ts: now, st: prim.st, crew: crew.slice(0, 8), subTally: prim.subTally, ultra: !!(prim.ultraSession ?? C.firstSet(prim.settings, 'ultracode')), agents: agents.slice(0, 3), agentsTotal: agents.length, proj: prim.proj, sessions: sessions.size };
   if (prim.turnAt) Object.assign(o, { turn: prim.turn, turnMs: (prim.turnEnd || now) - prim.turnAt, turnOn: !prim.turnEnd, sum: prim.turnEnd ? summary(prim) : null, endBy: prim.endBy });
   Object.assign(o, { calls: prim.calls.map((c) => [c.k + c.st, c.label, c.ms ?? now - c.t0]), callsTotal: prim.callsTotal, sid: prim.id.slice(0, 8), act: prim.act, alert: prim.alert });
+  const T = tapeNow();
+  o.tape = T ? T.id : null;
   return Object.assign(o, context(prim), extra);
 }
 
 function send(res, data) { res.write('data: ' + JSON.stringify(data) + '\n\n'); }
-function broadcast(extra) { const d = snapshot(extra); for (const c of clients) { send(c, d); sendFeed(c); } }
+function broadcast(extra) { const d = snapshot(extra); if (d.turn) { record(d); const T = tapeNow(); d.tape = T ? T.id : null; } for (const c of clients) { send(c, d); sendFeed(c); } }
 // Comments travel apart from the state, and only when they changed for that page.
 function feedNow() {
   const s = sessions.get(lastPrimary), f = s && s.feed;
@@ -480,6 +510,11 @@ const server = http.createServer((req, res) => {
   if (req.method === 'GET' && url === '/state') {
     res.writeHead(200, { 'content-type': 'application/json' });
     return res.end(JSON.stringify(snapshot()));
+  }
+  if (req.method === 'GET' && url === '/replay') {
+    const T = tapeNow();
+    res.writeHead(T ? 200 : 404, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    return res.end(T ? JSON.stringify({ id: T.id, frames: T.frames }) : '{}');
   }
   if (req.method === 'GET' && url === '/feed') {
     snapshot();

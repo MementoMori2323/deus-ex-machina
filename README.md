@@ -83,6 +83,7 @@ If a new command (like `/deus`) doesn't show up, reinstall with `/plugin install
 - **Exact context reading (recommended, terminal)**: run `/deus-context` once. Claude Code only hands its own percentage to the status line, so this wraps yours (it keeps looking the same) and forwards the number to the bridge. `/state` then shows `"ctxExact":true`. Undo with `/deus-context off`. In the app, which has no status line, type `/context` once in a session: the bridge reads the real window from its output. Otherwise it works the window out as described above.
 - **Turn constellation**: every tool call of the turn becomes a star, in order and colored by kind (read, edit, shell, web, agents, other). It pulses while running and stays as a red cross if it failed; the last 48 are shown, with counts and the turn's duration.
 - **Turn summary**: when a turn ends, what you need to know on coming back: whether the last test run passed (and whether something changed after it), the files changed with their added and removed lines, and what failed and was not solved. It stays until the next turn starts. Files changed by shell commands aren't counted, and if the outcome of the tests can't be told from the output it says so.
+- **Replay and video**: play the last turn again in 7 to 30 seconds, in the theme you like (`R`), or save it as a video ready to share, 16:9 on a computer and 9:16 on a phone. It is recorded in your browser and nothing is uploaded. A video shows the project name, file names, commands and Claude's comments (turn Comments off to leave those out), so look at it before you share it. If Claude needs you during a replay, it stops and goes back to live.
 - **Background subagents**: Claude Code stops while they work and goes on by itself when they report back. The scene treats it all as one turn, so it only says *Done* when everything is.
 - **Live comments**: what Claude writes while it works, as in the chat. The latest one shows over the scene, and the whole turn, with the tools in between, below it. Read from the session's local transcript; private reasoning is never shown. Turn it off with the *Comments* button, for example when sharing your screen.
 - **Star details**: hover or tap a star, or use `←` `→`, to see the call, how long it took and whether it failed. Slower calls are bigger.
@@ -141,7 +142,7 @@ npm start     # run the bridge in the foreground with a log of every event
 npm run open  # same as /deus: start the bridge if needed and open the page
 ```
 
-Keyboard on the page: `1`–`6` force a state · `Space` demo cycle · `A` ambient (full screen) · `C` cinema · `S` saver · `T` theme · `←` `→` browse the turn's stars.
+Keyboard on the page: `1`–`6` force a state · `Space` demo cycle · `A` ambient (full screen) · `C` cinema · `S` saver · `T` theme · `R` replay · `←` `→` browse the turn's stars.
 
 ---
 

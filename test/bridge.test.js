@@ -390,3 +390,32 @@ test('background subagents: one turn until they have all reported', async () => 
   assert.strictEqual(s.st, 3); assert.strictEqual(s.turn, 1); assert.strictEqual(s.turnOn, false);
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });
+
+test('keeps the steps of the last turn for the replay, and only those', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'deus-')), tr = path.join(dir, 't.jsonl');
+  const text = (id, x) => fs.appendFileSync(tr, JSON.stringify({ type: 'assistant', uuid: id, message: { id, content: [{ type: 'text', text: x }] } }) + '\n');
+  text('m0', 'From before');
+  const b = { session_id: 'rp1', cwd: '/x/rp', transcript_path: tr };
+  const turn = (id, cmd) => {
+    hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'secret prompt' });
+    text(id, 'Words ' + id);
+    hook({ ...b, hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_use_id: id, tool_input: { command: cmd } });
+    hook({ ...b, hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_use_id: id, tool_input: { command: cmd }, tool_response: { stdout: 'secret output' } });
+  };
+  turn('m1', 'ls'); hook({ ...b, hook_event_name: 'Stop' });
+  const s = await state();
+  assert.ok(s.tape);
+  const get = async () => (await fetch(base + '/replay')).json();
+  let t = await get();
+  assert.strictEqual(t.id, s.tape);
+  const f = t.frames;
+  assert.strictEqual(f[0].d.st, 1); assert.strictEqual(f[f.length - 1].d.st, 3); assert.ok(f.some((x) => x.d.st === 2));
+  assert.ok(f.every((x, i) => !i || x.at >= f[i - 1].at));
+  assert.strictEqual(f[0].say && f[0].say.x, null, 'the previous turn is not quoted'); assert.strictEqual(f[f.length - 1].say.x, 'Words m1');
+  assert.ok(!/secret/.test(JSON.stringify(t)), 'no prompts, no outputs');
+  turn('m2', 'pwd'); // still running: the finished one stays available
+  assert.strictEqual((await get()).id, t.id); assert.strictEqual((await state()).tape, t.id);
+  hook({ ...b, hook_event_name: 'Stop' }); await state();
+  assert.notStrictEqual((await get()).id, t.id);
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});
