@@ -230,7 +230,7 @@ function terminal(o, tt, dt) {
         continue;
       }
       u = q < nx / 2 ? 0 : 1;
-      ch = T[u].charAt(u ? q - nx + Math.min(room, 18) : q - Math.max(1, room - 20)) || ' ';
+      ch = T[u].charAt(u ? q - nx + Math.min(room, 24) : q - Math.max(1, room - 20)) || ' ';
       if (ch !== ' ') {
         if (head[u] < 7) ((s1 += ch), (s0 += ' '));
         else ((s0 += ch), (s1 += ' '));

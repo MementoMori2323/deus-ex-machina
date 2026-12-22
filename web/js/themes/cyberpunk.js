@@ -128,7 +128,8 @@ function cyGlow(o, W, cx, hy, fh, fa) {
   var c = CY.air.getContext('2d'),
     top = hy - CY.sh * 1.05,
     H = CY.sh * 1.05 + fh * 0.8,
-    m = o.ctx;
+    m = o.ctx,
+    far = 0; // how much of the width is lit, from the centre
   c.setTransform(CY.air.width / W, 0, 0, CY.air.height / H, 0, (-top * CY.air.height) / H);
   c.globalCompositeOperation = 'source-over';
   c.fillStyle = '#000';
@@ -141,6 +142,7 @@ function cyGlow(o, W, cx, hy, fh, fa) {
       r = W * 0.13,
       v;
     if (a < 0.01) continue;
+    far = Math.max(far, Math.min(1, d + 0.26));
     v = puff(cyCol(d, 0.5));
     c.globalAlpha = a * 0.42;
     c.drawImage(v, x - r, hy - CY.sh * 1.05, r * 2, CY.sh * 2.1);
@@ -148,8 +150,10 @@ function cyGlow(o, W, cx, hy, fh, fa) {
     c.drawImage(v, 0, 32, 64, 32, x - r * 0.9, hy, r * 1.8, fh * 0.8);
   }
   c.globalAlpha = 1;
+  if (!far) return;
   m.globalCompositeOperation = 'lighter';
-  m.drawImage(CY.air, 0, top, W, H);
+  v = CY.air;
+  m.drawImage(v, (v.width / 2) * (1 - far), 0, v.width * far, v.height, cx - (W / 2) * far, top, W * far, H);
   m.globalCompositeOperation = 'source-over';
 }
 // The lines of the floor that run to the horizon never move, and a cell of the honeycomb is always the same:
