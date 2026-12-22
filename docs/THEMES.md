@@ -38,6 +38,8 @@ To see it with a real session, run `npm start` in this folder instead and open h
 
 What `main` gets in `o`: `ctx`, the size `W` and `H`, the centre `cx` and `cy`, the short side `mn`, the color of the moment `col` (and `rg(alpha)` to use it), the weight of each state `w[0]`–`w[5]`, and the last change `pulse`, in seconds.
 
+If your theme puts up a sign when it needs you, leave its box in `o.sign` as `[left, top, right, bottom, margin]`, and `null` when there is none. The ring, the calls and the labels then keep out of it. [Terminal](../web/js/themes/terminal.js) does it.
+
 ## What makes a good one
 
 - **The state reads at a glance.** Someone across the room should tell *thinking* from *needs you*. Test it with `1`–`6`.

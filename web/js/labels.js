@@ -91,6 +91,7 @@ function labels(act, cx, cy, mn, k, tt, dt) {
   });
   if (tt - LBT > 0.12) {
     LBT = tt;
+    if (main.sign) set.push(main.sign);
     fix = FIXED.map(function (r) {
       return [inX(r[0]), inY(r[1]), inX(r[2]), inY(r[3])];
     });

@@ -439,6 +439,15 @@ function fxDraw(tt, W, H) {
   constellation(c, W, H, cx, cy, mn, tt);
   floor(c, W, H, tt);
   CUd += (CU - CUd) * (1 - Math.exp(-fdt * 7.5));
+  c.save();
+  if (main.sign) {
+    // a theme's sign ([left, top, right, bottom, margin]) is in front of the ring and the calls
+    var sg = main.sign;
+    c.beginPath();
+    c.rect(0, 0, W, H);
+    c.rect(sg[0] - sg[4], sg[1] - sg[4], sg[2] - sg[0] + 2 * sg[4], sg[3] - sg[1] + 2 * sg[4]);
+    c.clip('evenodd');
+  }
   if (SKIN) gauge(c, cx, cy, R);
   else {
     c.lineWidth = 3;
@@ -458,6 +467,7 @@ function fxDraw(tt, W, H) {
   finDraw(c, cx, cy, mn, tt);
   awayDraw(c, cx, cy, mn, tt);
   starsDraw(c, cx, cy, mn, tt);
+  c.restore();
   failDraw(c, cx, cy, mn, tt);
   c.lineCap = 'round';
   crewDraw(c, cx, cy, mn, tt, fdt);

@@ -102,3 +102,11 @@ test('a label goes round its subagent and stays inside the view', () => {
   assert.strictEqual(o.shared([0, 0, 10, 10], [20, 0, 30, 10], 0), 0);
   assert.strictEqual(o.shared([0, 0, 10, 10], [5, 5, 15, 15], 0), 25);
 });
+
+test('the big sign of Terminal has every letter it needs, in both languages', () => {
+  const read = (f) => fs.readFileSync(path.join(JS, f), 'utf8');
+  const { T, BIG } = vm.runInNewContext(read('words.js') + read('themes/terminal.js') + ';({ T, BIG })', { localStorage: { getItem: () => 'en' }, navigator: {}, theme: () => {} });
+  for (const lang of ['es', 'en'])
+    for (const kind of ['permission', 'api'])
+      for (const ch of T[lang].signT[kind][0]) assert.match(BIG[ch] || '', /^[0-9a-v]{7}$/, lang + ' ' + kind + ': ' + ch);
+});

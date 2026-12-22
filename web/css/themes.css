@@ -131,6 +131,13 @@
   margin: 10px auto 0;
   padding: 2px 8px;
 }
+/* the sign in the scene already says it: below it, only what it is about */
+.stage.terminal .card13.hold {
+  top: 69%;
+}
+.stage.terminal .card13.hold b {
+  display: none;
+}
 /* machina */
 .stage.machina .hud .nm,
 .stage.machina .pl b,

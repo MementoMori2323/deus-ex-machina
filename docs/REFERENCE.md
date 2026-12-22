@@ -52,10 +52,10 @@ Pick one from the pictures under **Theme** (**Show all** brings up the rest), pr
 | **Ocean** `#ocean` | a jellyfish | currents and shoals | lantern fish | sonar |
 | **Atlas** `#atlas`, on light paper | the compass rose of an old sea chart | a stretch of an island's coast, with a drawing of its kind | ships under sail | a sea serpent comes up |
 | **Ink** `#ink` | a drop on dark paper | a brush stroke | drops | a red seal |
-| **Terminal** `#terminal` | a spinning ASCII torus | lines of code | little windows | a frame of `!!` |
+| **Terminal** `#terminal` | a spinning ASCII torus | lines of code | little windows | `ALLOW?` in giant letters |
 | **Machina** `#machina` | an eye in a gear train that really meshes | a medal | winged automata | the rings become an eye |
 | **Stained glass** `#glass` | the sun of a rose window | a pane lights up | small windows | the whole rose turns red |
-| **Forest** `#forest` | a spirit in a tree that grows during the turn | a leaf | fireflies | eyes open in the dark |
+| **Forest** `#forest` | a spirit in a tree that grows during the turn | a leaf | fireflies | two huge eyes open behind the tree |
 | **Arcade** `#arcade` | a pixel ship | an invader to shoot down | allied ships | INSERT COIN |
 | **Storm** `#storm` | a charged core in a hurricane | a bolt | weather balloons | frozen lightning |
 | **Origami** `#origami` | a crane that folds and unfolds | paper planes | small cranes | it opens into a note |

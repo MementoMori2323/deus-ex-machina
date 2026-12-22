@@ -32,6 +32,7 @@ function setSkin(k) {
     stage.classList.toggle(n, q === k);
   });
   stage.classList.toggle('light', !!paper());
+  main.sign = null;
   try {
     localStorage.setItem('ca-skin', SKINS[k]);
   } catch (e) {}

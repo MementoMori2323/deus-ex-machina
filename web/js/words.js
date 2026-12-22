@@ -74,6 +74,7 @@ var T = {
     saOff: 'Ahorro: no',
     ciOn: 'Cine: sí',
     ciOff: 'Cine: no',
+    signT: { permission: ['¿PERMITIR?', 'Responde en Claude Code'], api: ['DETENIDO', 'Míralo en Claude Code'] },
     cardT: {
       done: 'Listo',
       permission: 'Necesito tu permiso',
@@ -229,6 +230,7 @@ var T = {
     saOff: 'Saver: off',
     ciOn: 'Cinema: on',
     ciOff: 'Cinema: off',
+    signT: { permission: ['ALLOW?', 'Answer in Claude Code'], api: ['STOPPED', 'Look at it in Claude Code'] },
     cardT: {
       done: 'Done',
       permission: 'Your permission',
