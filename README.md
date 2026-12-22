@@ -63,7 +63,7 @@ The next `/deus` replaces a bridge left running from an older version.
 
 If a new command (like `/deus`) doesn't show up, reinstall with `/plugin install deus-ex-machina@deus-ex-machina` and restart Claude Code.
 
-**Check that Ultracode is detected** — run `/effort ultracode on`, then open http://127.0.0.1:7777/state. You should see `"ultra":true`. If you don't, your Claude Code version reports the setting in a way the bridge doesn't recognize yet: set `DEUS_ULTRA=1` before launching `claude` to force it, and open an issue with what `/state` shows.
+**Check that Ultracode is detected** — with Ultracode on in Claude Code, send a prompt and open http://127.0.0.1:7777/state. You should see `"ultra":true`. If you don't, open an issue with what `/state` shows and your `claude --version`.
 
 ## What maps to what
 
@@ -82,6 +82,8 @@ If a new command (like `/deus`) doesn't show up, reinstall with `/plugin install
 - **Context ring**: the same percentage Claude Code reports: input tokens of the last reply over the session's auto-compact window. The window comes from the model, your settings and Claude Code's environment (400k by default on current 1M models). The scene shows both numbers (`24% · 95k / 400k · Opus 5.6`), and a dash when there is no reading yet. It turns amber above 75%.
 - **Exact context reading (recommended, terminal)**: run `/deus-context` once. Claude Code only hands its own percentage to the status line, so this wraps yours (it keeps looking the same) and forwards the number to the bridge. `/state` then shows `"ctxExact":true`. Undo with `/deus-context off`. In the app, which has no status line, type `/context` once in a session: the bridge reads the real window from its output. Otherwise it works the window out as described above.
 - **Turn constellation**: every tool call of the turn becomes a star, in order and colored by kind (read, edit, shell, web, agents, other). It pulses while running and stays as a red cross if it failed; the last 48 are shown, with counts and the turn's duration.
+- **Turn summary**: when a turn ends, what you need to know on coming back: whether the last test run passed (and whether something changed after it), the files changed with their added and removed lines, and what failed and was not solved. It stays until the next turn starts. Files changed by shell commands aren't counted, and if the outcome of the tests can't be told from the output it says so.
+- **Background subagents**: Claude Code stops while they work and goes on by itself when they report back. The scene treats it all as one turn, so it only says *Done* when everything is.
 - **Live comments**: what Claude writes while it works, as in the chat. The latest one shows over the scene, and the whole turn, with the tools in between, below it. Read from the session's local transcript; private reasoning is never shown. Turn it off with the *Comments* button, for example when sharing your screen.
 - **Star details**: hover or tap a star, or use `←` `→`, to see the call, how long it took and whether it failed. Slower calls are bigger.
 - **Desktop alerts** (off by default, *Alerts* button): when Claude needs your permission, the turn stops on an API error, or a turn of 30 s or more finishes. Only when the page isn't in front of you. The tab title and icon always show the state.
@@ -112,7 +114,7 @@ If a new command (like `/deus`) doesn't show up, reinstall with `/plugin install
   | **Swarm** `#swarm` | a giant face made of thousands of small machines | a column of them flies out | sentries | the face closes in, eyes red |
 
 - **Cinema mode**: a camera that drifts, leans in on new subagents and closes in on whatever needs your permission, with depth, letterbox, subtitles and title cards in ambient mode. Turn it off with `C` or the **Cinema** button; it holds still if your system asks for reduced motion.
-- **Ultracode variant**: with `/effort ultracode on` (or `DEUS_ULTRA=1`) every state catches fire: a living flame floor, sparks, faster motion, an ULTRACODE badge, a spark burst when the turn finishes and a running count of parallel subagents. `ultrathink`/`ultracode` in a single prompt lights it for that turn only. Toggle it by hand with the `U` key.
+- **Ultracode variant**: it follows Claude Code by itself. While Ultracode is on in the session, however you turned it on, every state catches fire: a living flame floor, sparks, faster motion, an ULTRACODE badge, a spark burst when the turn finishes and a running count of parallel subagents.
 - **Several sessions** at once: the most recently active one drives the main scene; the others show up as ringed planets.
 - **Live / Simulated badge**: always honest. With no bridge (or the bridge silent for 60 s) the page falls back to the demo cycle.
 
@@ -122,7 +124,6 @@ If a new command (like `/deus`) doesn't show up, reinstall with `/plugin install
 |---|---|---|
 | `DEUS_PORT` | `7777` | bridge port (hook and server) |
 | `DEUS_CONTEXT_WINDOW` | auto | force the tokens that count as 100% (e.g. `1M`, `400k`); only needed if you use `--autocompact` without `/deus-context` |
-| `DEUS_ULTRA` | — | `1` forces the Ultracode variant (use it when you start with `claude --effort ultracode`) |
 | `DEUS_NO_AUTOSTART` | — | don't let the hook launch the bridge |
 | `DEUS_QUIET` | — | silence the bridge log |
 
@@ -140,7 +141,7 @@ npm start     # run the bridge in the foreground with a log of every event
 npm run open  # same as /deus: start the bridge if needed and open the page
 ```
 
-Keyboard on the page: `1`–`6` force a state · `Space` demo cycle · `A` ambient (full screen) · `U` Ultracode variant · `C` cinema · `S` saver · `T` theme · `←` `→` browse the turn's stars. Add `#ultracode` to the page URL to open it with the variant already on.
+Keyboard on the page: `1`–`6` force a state · `Space` demo cycle · `A` ambient (full screen) · `C` cinema · `S` saver · `T` theme · `←` `→` browse the turn's stars.
 
 ---
 
@@ -153,7 +154,7 @@ Keyboard on the page: `1`–`6` force a state · `Space` demo cycle · `A` ambie
 3. Trabaja con Claude Code. La insignia pasa a **En vivo**.
 4. Para actualizar tras cambios en `main`: `/plugin marketplace update deus-ex-machina`.
 
-**Ultracode:** con `/effort ultracode on` todos los estados se encienden en fuego. Para comprobar que se detecta, abre http://127.0.0.1:7777/state y busca `"ultra":true`. Si no aparece, lanza `claude` con `DEUS_ULTRA=1` para forzarlo. En la página, la tecla `U` lo activa a mano y `#ultracode` al final de la URL la abre ya encendida. Guía completa: [docs/GUIA.md](docs/GUIA.md).
+**Ultracode:** con `/effort ultracode on` todos los estados se encienden en fuego. Para comprobar que se detecta, abre http://127.0.0.1:7777/state y busca `"ultra":true`. Se enciende y se apaga solo, según lo que tenga activo Claude. Guía completa: [docs/GUIA.md](docs/GUIA.md).
 
 Todo corre en tu máquina; el puente solo escucha en `127.0.0.1`.
 

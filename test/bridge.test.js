@@ -104,28 +104,6 @@ test('open script starts the bridge when it is down and prints the URL', async (
   process.kill(pid);
 });
 
-test('ultracode is session-scoped: /effort toggles it, keywords light a single turn', async () => {
-  const b = { session_id: 'u1', cwd: '/x/u' };
-  const st = async () => (await state()).ultra;
-  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'fix the login bug' });
-  assert.strictEqual(await st(), false);
-  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: '/effort ultracode on' });
-  assert.strictEqual(await st(), true);
-  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'migrate the whole API to v2' });
-  assert.strictEqual(await st(), true, 'stays on across turns');
-  const s = await state();
-  assert.ok(!JSON.stringify(s).includes('migrate'), 'prompt must not leak');
-  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: '/effort ultracode off' });
-  assert.strictEqual(await st(), false);
-  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'ultrathink about this one' });
-  assert.strictEqual(await st(), true, 'keyword lights this turn');
-  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'thanks' });
-  assert.strictEqual(await st(), false, 'and only this turn');
-  hook({ ...b, hook_event_name: 'PreToolUse', tool_name: 'Read', tool_input: {}, effort: 'ultracode' });
-  assert.strictEqual(await st(), true, 'payload field wins when present');
-  hook({ ...b, hook_event_name: 'SessionEnd' });
-});
-
 test('ultracode set in the transcript is picked up', async () => {
   const tr = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'deus-')), 't.jsonl');
   fs.writeFileSync(tr, JSON.stringify({ type: 'user', message: { content: '<command-name>/effort</command-name>\n            <command-message>effort</command-message>\n            <command-args>ultracode on</command-args>' } }) + '\n');
@@ -180,14 +158,17 @@ test('context: /state reports tokens, window and model, and never invents a valu
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });
 
-test('ultracode: effort.level does not turn it off, and quoted text does not turn it on', async () => {
-  const b = { session_id: 'u3' };
-  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: '/effort ultracode on' });
-  hook({ ...b, hook_event_name: 'PreToolUse', tool_name: 'Read', tool_input: {}, effort: { level: 'xhigh' } });
-  assert.strictEqual((await state()).ultra, true);
-  hook({ ...b, hook_event_name: 'SessionEnd' });
-  const line = { type: 'user', message: { content: [{ type: 'tool_result', content: 'docs: run /effort ultracode on' }] } };
+test("ultracode: follows Claude Code's own marker, never a mention", async () => {
+  const mark = (type) => JSON.stringify({ type: 'attachment', attachment: { type, reminderType: 'full' } }) + '\n';
+  assert.strictEqual(C.readTranscript(tmp(mark('ultra_effort_enter'))).ultra, true, 'also when started with the CLI flag');
+  assert.strictEqual(C.readTranscript(tmp(mark('ultra_effort_enter') + mark('ultra_effort_exit'))).ultra, false);
+  const line = { type: 'user', message: { content: [{ type: 'tool_result', content: 'docs: run /effort ultracode on, "ultra_effort_enter"' }] } };
   assert.strictEqual(C.readTranscript(tmp(JSON.stringify(line) + '\n')).ultra, null);
+  const b = { session_id: 'u3' };
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'ultrathink: explain /effort ultracode on' });
+  const s = await state();
+  assert.strictEqual(s.ultra, false); assert.ok(!JSON.stringify(s).includes('explain'), 'prompt must not leak');
+  hook({ ...b, hook_event_name: 'SessionEnd' });
 });
 
 test('interrupts, API errors and manual compactions do not leave the scene stuck', async () => {
@@ -340,5 +321,72 @@ test('subagents keep their own name, tools and end', async () => {
   hook({ ...b, hook_event_name: 'PostToolUse', tool_name: 'Agent', tool_use_id: 't2', tool_input: {}, tool_response: { status: 'async_launched' } });
   hook({ ...b, hook_event_name: 'Stop' });
   assert.deepStrictEqual((await crew()).map((x) => x.st), [3, 1], 'background subagents outlive the turn');
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
+test('turn summary: files, last test run and failures left', async () => {
+  const b = { session_id: 'sum1', cwd: '/x/app' };
+  const call = (id, tool_name, tool_input, tool_response, error) => {
+    hook({ ...b, hook_event_name: 'PreToolUse', tool_name, tool_use_id: id, tool_input });
+    hook({ ...b, hook_event_name: error ? 'PostToolUseFailure' : 'PostToolUse', tool_name, tool_use_id: id, tool_input, tool_response, error });
+  };
+  const patch = (...lines) => ({ structuredPatch: [{ lines }] });
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  call('1', 'Bash', { command: 'npm test' }, null, 'Exit code 1\n# pass 3\n# fail 1');
+  call('2', 'Edit', { file_path: '/x/app/a.js' }, patch(' x', '-old', '+new', '+more'));
+  call('3', 'Edit', { file_path: '/x/app/a.js' }, patch('+again'));
+  call('4', 'Write', { file_path: '/x/app/b.js', content: 'one\ntwo\n' }, { type: 'create', structuredPatch: [] });
+  call('5', 'Bash', { command: 'ls nope' }, null, 'Exit code 2');
+  call('6', 'Bash', { command: 'cat gone' }, null, 'Exit code 1');
+  call('7', 'Bash', { command: 'cat gone' }, { stdout: 'here' });
+  assert.strictEqual((await state()).sum, null, 'nothing while the turn runs');
+  hook({ ...b, hook_event_name: 'Stop' });
+  let s = await state();
+  assert.deepStrictEqual(s.sum, { files: [['a.js', 3, 1, 0], ['b.js', 2, 0, 1]], nFiles: 2, add: 5, del: 1,
+    tests: { st: 'fail', stale: true }, fails: ['Bash · ls nope'], nFails: 1 });
+  assert.strictEqual(s.endBy, 'done');
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'y' });
+  call('8', 'Bash', { command: 'npm test' }, { stdout: '# pass 4\n# fail 0' });
+  hook({ ...b, hook_event_name: 'Interrupt' });
+  s = await state();
+  assert.deepStrictEqual(s.sum.tests, { st: 'ok', stale: false }); assert.strictEqual(s.sum.nFiles, 0); assert.strictEqual(s.endBy, 'stopped');
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
+test('test outcome: a masked exit code is never taken for a pass', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'bridge', 'server.js'), 'utf8');
+  const f = new Function(src.match(/const TEST_BAD[^]*?;\nconst TEST_OK.*\n/)[0] + src.match(/function testOutcome[^]*?\n}/)[0] + 'return testOutcome')();
+  const is = (r, cmd, out, failed) => assert.strictEqual(f(cmd, out, failed), r, cmd + ' / ' + out);
+  is('ok', 'npm test', '', false); is('fail', 'npm test', '', true);
+  is('ran', 'npm test | tail -1', 'done', false); is('fail', 'npm test | tail', 'Tests: 2 failed, 10 passed', false);
+  is('ok', 'pytest | tail', '12 passed in 0.3s', false); is('ok', 'npm test; true', 'ℹ pass 4\nℹ fail 0', false);
+  is('fail', 'npm test; true', 'ℹ pass 4\nℹ fail 2', false); is('ok', 'jest', 'Tests: 0 failed, 10 passed', false);
+  is('fail', 'jest', '10 failed', false); is('ok', 'cargo test', 'test result: ok. 5 passed; 0 failed', false);
+  is('fail', 'go test ./...', 'FAIL\tpkg 0.1s', false); is('ran', 'npm test && npm run lint', '# pass 4\n# fail 0', true);
+});
+
+test('background subagents: one turn until they have all reported', async () => {
+  const b = { session_id: 'bg1' }, note = (id) => '<task-notification>\n<tool-use-id>' + id + '</tool-use-id>\n/effort ultracode on';
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'go' });
+  for (const id of ['t1', 't2']) {
+    hook({ ...b, hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_use_id: id, tool_input: { description: id } });
+    hook({ ...b, hook_event_name: 'PostToolUse', tool_name: 'Agent', tool_use_id: id, tool_input: {}, tool_response: { status: 'async_launched' } });
+    hook({ ...b, hook_event_name: 'SubagentStart', agent_id: 'ag-' + id });
+  }
+  hook({ ...b, hook_event_name: 'Stop' });
+  let s = await state();
+  assert.strictEqual(s.st, 2, 'not done while they work'); assert.strictEqual(s.turnOn, true);
+  hook({ ...b, hook_event_name: 'SubagentStop', agent_id: 'ag-t1' });
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: note('t1') });
+  s = await state();
+  assert.strictEqual(s.turn, 1); assert.strictEqual(s.callsTotal, 2); assert.strictEqual(s.ultra, false, 'a report is not a command');
+  hook({ ...b, hook_event_name: 'Stop' });
+  assert.strictEqual((await state()).st, 2);
+  hook({ ...b, hook_event_name: 'SubagentStop', agent_id: 'ag-t2' });
+  assert.strictEqual((await state()).st, 1, 'about to report');
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: note('t2') });
+  hook({ ...b, hook_event_name: 'Stop' });
+  s = await state();
+  assert.strictEqual(s.st, 3); assert.strictEqual(s.turn, 1); assert.strictEqual(s.turnOn, false);
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });

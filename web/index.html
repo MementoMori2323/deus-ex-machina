@@ -73,6 +73,22 @@ body.amb .say{left:24px}
 .feed details div{font:12px/1.6 var(--f-mono);padding-left:14px}
 .feed>:last-child{margin-bottom:0}
 @media (prefers-reduced-motion:reduce){.cm{animation:none}}
+.sum{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:14px;overflow-wrap:anywhere}
+.sum[hidden]{display:none}
+.sum h2{margin:0 0 8px;font:600 15px var(--f-disp);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.sum h2 small{font:12px/1.6 var(--f-mono);color:var(--mut);font-variant-numeric:tabular-nums}
+.sum p{margin:8px 0 0;display:flex;gap:8px;align-items:baseline}
+.sum p::before{content:attr(data-g);font:600 13px var(--f-mono);width:12px;flex:none;text-align:center}
+.sum p.ok::before{color:var(--live)}.sum p.bad::before{color:var(--acc)}
+.sum em{font-style:normal;color:var(--mut)}
+.sum ul{list-style:none;margin:2px 0 0;padding:0 0 0 20px;font:12px/1.7 var(--f-mono);color:var(--mut)}
+.sum li{display:flex;gap:10px;justify-content:space-between}
+.sum li span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sum li span+span{flex:none;font-variant-numeric:tabular-nums}
+body.amb .wrap>#sum:not([hidden]){display:block;position:fixed;z-index:11;right:24px;bottom:calc(clamp(34px,8.5vh,104px) + 18px);width:min(300px,calc(100vw - 32px));box-sizing:border-box;pointer-events:none;color:#ecebe6;background:rgba(7,8,13,.78);border-color:rgba(255,255,255,.16);--mut:#a9a79f;--live:#6fd6a7;--acc:#ff9a72;animation:cmin .8s 2.6s ease both}
+body.amb.summed .cm{display:none}
+@media (max-width:560px){body.amb .wrap>#sum:not([hidden]){right:16px;width:auto;left:16px}body.amb #sum .fl{display:none}}
+@media (prefers-reduced-motion:reduce){body.amb .wrap>#sum:not([hidden]){animation:none}}
 .tip{position:absolute;left:0;top:0;z-index:3;max-width:min(280px,70%);padding:6px 10px;border-radius:8px;background:rgba(7,8,13,.92);border:1px solid rgba(255,255,255,.22);color:#ecebe6;font:12px/1.4 var(--f-mono);pointer-events:none;overflow-wrap:anywhere}
 .tip small{display:block;opacity:.75;font-size:11px}
 #amb{width:100%;min-height:56px;text-align:center;font:600 17px var(--f-disp);color:#fff;background:#a84a28;border-color:transparent}
@@ -110,6 +126,7 @@ button kbd{float:right;font:11px var(--f-mono);color:var(--mut)}
 input[type=range]{width:100%;accent-color:var(--acc);margin:6px 0}
 details{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:4px 14px}
 summary{cursor:pointer;padding:10px 0;font:500 15px var(--f-disp)}
+#demo[open]{padding-bottom:14px}#demo>*+*{margin-top:12px}#demo .lbl{margin-bottom:-4px}
 details p,details li{font-size:14px;color:var(--mut);max-width:65ch}
 details ul{padding-left:18px;margin:6px 0 12px}
 details code{font:12px var(--f-mono);color:var(--fg);background:var(--hov);padding:1px 5px;border-radius:4px}
@@ -223,30 +240,34 @@ body.amb .hint{display:block;animation:fade 3.5s forwards}
 <div class="histw" title=""><canvas id="hist" aria-hidden="true"></canvas></div>
 <button id="amb" data-t="amb"></button>
 <div class="tally" id="tally"></div>
+<section class="sum" id="sum" hidden></section>
 <div class="feed" id="feed" role="log" tabindex="0" hidden></div>
 <div class="sr" aria-live="polite" id="ann"></div>
-
-<div class="lbl" data-t="lState"></div>
-<div class="grid" id="btns"></div>
-<div class="card" id="real"></div>
 
 <div class="lbl" data-t="lSkin"></div>
 <div class="grid pics" id="skin"></div>
 
+<div class="grid fit">
+<button id="ntf" aria-pressed="false"></button>
+<button id="cmb" aria-pressed="true"></button>
+<button id="cib" aria-pressed="true"></button><button id="sab" aria-pressed="false"></button>
+</div>
+
+<details id="demo">
+<summary data-t="lDemo"></summary>
+<div class="lbl" data-t="lState"></div>
+<div class="grid" id="btns"></div>
+<div class="card" id="real"></div>
+<div class="grid">
+<button id="auto" aria-pressed="true"></button>
+</div>
 <div class="sliders">
 <div class="sl"><div class="r"><label for="cx" data-t="sCx"></label><output id="cxo">50</output></div><input type="range" id="cx" min="0" max="100" value="50"></div>
 <div class="sl"><div class="r"><label for="it" data-t="sIn"></label><output id="ito">70</output></div><input type="range" id="it" min="10" max="100" value="70"></div>
 <div class="sl"><div class="r"><label for="agn" data-t="sAg"></label><output id="ago">3</output></div><input type="range" id="agn" min="1" max="4" value="3"></div>
 <div class="sl"><div class="r"><label for="cu" data-t="sCu"></label><output id="cuo">35</output></div><input type="range" id="cu" min="0" max="100" value="35"></div>
 </div>
-
-<div class="grid fit">
-<button id="auto" aria-pressed="true"></button>
-<button id="ult" aria-pressed="false"></button>
-<button id="ntf" aria-pressed="false"></button>
-<button id="cmb" aria-pressed="true"></button>
-<button id="cib" aria-pressed="true"></button><button id="sab" aria-pressed="false"></button>
-</div>
+</details>
 
 <details id="how">
 <summary data-t="howT"></summary>
@@ -262,7 +283,7 @@ body.amb .hint{display:block;animation:fade 3.5s forwards}
 <script>
 (function(){
 var T={
-es:{sub:'Un entorno visual que cambia con lo que Claude está haciendo de verdad: pensar, usar herramientas, compactar o terminar.',hint:'Toca o pulsa Esc para salir',lState:'Estado',lSkin:'Tema',skins:['Cosmos','Cyberpunk','Océano','Tinta','Terminal','Machina','Vitral','Bosque','Arcade','Tormenta','Origami','Hechicería','Seda','Samurái','Egipto','Laboratorio','Vinilo','Dragón','Enjambre'],sCx:'Complejidad de la tarea',sIn:'Intensidad',sAg:'Agentes activos',sCu:'Uso de contexto',
+es:{sub:'Un entorno visual que cambia con lo que Claude está haciendo de verdad: pensar, usar herramientas, compactar o terminar.',hint:'Toca o pulsa Esc para salir',lState:'Estado',lSkin:'Tema',lDemo:'Demo y ajustes',sumT:{done:'Resumen del turno',stopped:'Turno interrumpido',api:'Detenido por un error'},sumF:['archivo cambiado','archivos cambiados'],sumNew:'nuevo',sumMore:'y % más',sumTs:{ok:'Los tests pasan',fail:'Los tests fallan',ran:'Tests ejecutados, resultado sin confirmar'},sumOld:'antes del último cambio',sumE:['fallo sin resolver','fallos sin resolver'],skins:['Cosmos','Cyberpunk','Océano','Tinta','Terminal','Machina','Vitral','Bosque','Arcade','Tormenta','Origami','Hechicería','Seda','Samurái','Egipto','Laboratorio','Vinilo','Dragón','Enjambre'],sCx:'Complejidad de la tarea',sIn:'Intensidad',sAg:'Agentes activos',sCu:'Uso de contexto',
 autoOn:'Ciclo demo: activo',autoOff:'Ciclo demo: pausado',amb:'Modo ambiente',
 sim:'Simulado',live:'En vivo',ctxP:'Contexto',agent:'Agente',ann:'Estado: ',
 st:['Reposo','Pensando','Usando herramientas','Completo','Necesita atención','Compactando'],
@@ -273,8 +294,8 @@ howT:'Cómo funciona',howP1:'Cada estado corresponde a un evento real del ciclo 
 ev:['Sin eventos','Prompt enviado','Antes de una herramienta','Fin del turno','Error o permiso pendiente','Antes de compactar'],
 howP2:'Lo que es real y lo que no:',
 b1:'La insignia dice siempre si lo que ves es una señal real de Claude o una simulación de demostración.',b2:'Con el puente local activo, cada hook de Claude Code (prompt, herramientas, subagentes, permisos, compactación) mueve la escena en tiempo real, y el anillo muestra el uso de contexto leído del transcript. Sin señal, la página vuelve sola a la demo.',b3:'Todo ocurre en tu máquina: el puente escucha solo en 127.0.0.1 y no envía datos a ningún lado.',b5:'Cada estrella del círculo es una herramienta usada en este turno, en orden y con el color de su tipo. Es más grande cuanto más tardó, parpadea mientras se ejecuta y queda como una cruz si falla. Pasa el cursor por encima, tócala o usa ← → para ver qué fue. El anillo exterior es el contexto: se vuelve ámbar por encima del 75 %.',b4:'Respeta la preferencia de movimiento reducido, se pausa cuando la pestaña no está visible y baja la carga si el dispositivo va lento.',
-waitCC:'Conectado. Esperando a Claude Code…',lost:'Puente desconectado. Volviendo a la demo.',foot:'Concepto: Abe',keys:'Teclas: 1–6 estado · Espacio ciclo · A ambiente · U ultracode · C cine · S ahorro · T tema',ultOn:'Ultracode: activo',ultOff:'Ultracode: apagado',saOn:'Ahorro: sí',saOff:'Ahorro: no',ciOn:'Cine: sí',ciOff:'Cine: no',cardT:{done:'Listo',permission:'Necesito tu permiso',api:'Turno detenido',compact:'Compactando'},crewN:'% subagentes trabajando',crew1:'Un subagente trabajando',crewT:{sub:'Subagente',ses:'Otra sesión'},demoC:['Explorar el repo','Revisar los tests','Buscar en la documentación'],noted:'Comentarios de Claude',cmOn:'Comentarios: sí',cmOff:'Comentarios: no',did:{r:['Leyó %','Hizo % lecturas'],e:['Editó %','Hizo % ediciones'],b:['Ejecutó un comando','Ejecutó % comandos'],w:['Consultó la web','Consultó la web % veces'],a:['Lanzó un subagente','Lanzó % subagentes'],o:['Usó una herramienta','Usó % herramientas']},doing:{read:'Leyendo %',edit:'Editando %',write:'Escribiendo %',search:'Buscando %',web:'Buscando en la web: %',fetch:'Leyendo %',agent:'Lanzando un subagente: %',ask:'Tengo una pregunta para ti',test:'Ejecutando los tests',push:'Subiendo los cambios',commit:'Haciendo un commit',install:'Instalando dependencias',build:'Compilando el proyecto',run:'Ejecutando: %',other:'Usando %'},next:'Pensando el siguiente paso.',doneS:'Listo',fails:'con error',perm:'Necesito tu permiso',toolF:'Falló',apiF:'El turno se detuvo por un error',running:'en curso',failedS:'falló',nOn:'Avisos: activos',nOff:'Avisos: apagados',nNo:'Avisos: bloqueados',nT:{permission:'Claude necesita tu permiso',api:'El turno se detuvo por un error',done:'Claude terminó'},nReady:'Te avisaré aquí cuando no estés mirando.',agentsN:'agentes',agent1:'agente',kinds:{r:'Leer',e:'Editar',b:'Terminal',w:'Web',a:'Agentes',o:'Otras'},failed:'Con error',call1:'herramienta',callN:'herramientas',noCalls:'Cada herramienta del turno aparecerá como una estrella.'},
-en:{sub:'A visual environment that changes with what Claude is actually doing: thinking, using tools, compacting or finishing.',hint:'Tap or press Esc to exit',lState:'State',lSkin:'Theme',skins:['Cosmos','Cyberpunk','Ocean','Ink','Terminal','Machina','Stained glass','Forest','Arcade','Storm','Origami','Wizardry','Silk','Samurai','Egypt','Laboratory','Vinyl','Dragon','Swarm'],sCx:'Task complexity',sIn:'Intensity',sAg:'Active agents',sCu:'Context used',
+waitCC:'Conectado. Esperando a Claude Code…',lost:'Puente desconectado. Volviendo a la demo.',foot:'Concepto: Abe',keys:'Teclas: 1–6 estado · Espacio ciclo · A ambiente · C cine · S ahorro · T tema',saOn:'Ahorro: sí',saOff:'Ahorro: no',ciOn:'Cine: sí',ciOff:'Cine: no',cardT:{done:'Listo',permission:'Necesito tu permiso',api:'Turno detenido',compact:'Compactando'},crewN:'% subagentes trabajando',crew1:'Un subagente trabajando',crewT:{sub:'Subagente',ses:'Otra sesión'},demoC:['Explorar el repo','Revisar los tests','Buscar en la documentación'],noted:'Comentarios de Claude',cmOn:'Comentarios: sí',cmOff:'Comentarios: no',did:{r:['Leyó %','Hizo % lecturas'],e:['Editó %','Hizo % ediciones'],b:['Ejecutó un comando','Ejecutó % comandos'],w:['Consultó la web','Consultó la web % veces'],a:['Lanzó un subagente','Lanzó % subagentes'],o:['Usó una herramienta','Usó % herramientas']},doing:{read:'Leyendo %',edit:'Editando %',write:'Escribiendo %',search:'Buscando %',web:'Buscando en la web: %',fetch:'Leyendo %',agent:'Lanzando un subagente: %',ask:'Tengo una pregunta para ti',test:'Ejecutando los tests',push:'Subiendo los cambios',commit:'Haciendo un commit',install:'Instalando dependencias',build:'Compilando el proyecto',run:'Ejecutando: %',other:'Usando %'},next:'Pensando el siguiente paso.',doneS:'Listo',fails:'con error',perm:'Necesito tu permiso',toolF:'Falló',apiF:'El turno se detuvo por un error',running:'en curso',failedS:'falló',nOn:'Avisos: activos',nOff:'Avisos: apagados',nNo:'Avisos: bloqueados',nT:{permission:'Claude necesita tu permiso',api:'El turno se detuvo por un error',done:'Claude terminó'},nReady:'Te avisaré aquí cuando no estés mirando.',agentsN:'agentes',agent1:'agente',kinds:{r:'Leer',e:'Editar',b:'Terminal',w:'Web',a:'Agentes',o:'Otras'},failed:'Con error',call1:'herramienta',callN:'herramientas',noCalls:'Cada herramienta del turno aparecerá como una estrella.'},
+en:{sub:'A visual environment that changes with what Claude is actually doing: thinking, using tools, compacting or finishing.',hint:'Tap or press Esc to exit',lState:'State',lSkin:'Theme',lDemo:'Demo and settings',sumT:{done:'Turn summary',stopped:'Turn interrupted',api:'Stopped by an error'},sumF:['file changed','files changed'],sumNew:'new',sumMore:'and % more',sumTs:{ok:'Tests pass',fail:'Tests fail',ran:'Tests ran, outcome not confirmed'},sumOld:'before the last change',sumE:['unresolved failure','unresolved failures'],skins:['Cosmos','Cyberpunk','Ocean','Ink','Terminal','Machina','Stained glass','Forest','Arcade','Storm','Origami','Wizardry','Silk','Samurai','Egypt','Laboratory','Vinyl','Dragon','Swarm'],sCx:'Task complexity',sIn:'Intensity',sAg:'Active agents',sCu:'Context used',
 autoOn:'Demo cycle: on',autoOff:'Demo cycle: paused',amb:'Ambient mode',
 sim:'Simulated',live:'Live',ctxP:'Context',agent:'Agent',ann:'State: ',
 st:['Idle','Thinking','Using tools','Done','Needs attention','Compacting'],
@@ -285,7 +306,7 @@ howT:'How it works',howP1:'Each state maps to a real event in Claude’s working
 ev:['No events','Prompt submitted','Before a tool call','Turn finished','Error or pending permission','Before compaction'],
 howP2:'What is real and what is not:',
 b1:'The badge always says whether you are seeing a real signal from Claude or a demo simulation.',b2:'With the local bridge running, every Claude Code hook (prompt, tools, subagents, permissions, compaction) moves the scene in real time, and the ring shows context usage read from the transcript. With no signal the page falls back to the demo on its own.',b3:'Everything happens on your machine: the bridge listens on 127.0.0.1 only and sends no data anywhere.',b5:'Each star on the circle is a tool call from this turn, in order and colored by type. It is bigger the longer it took, pulses while running and stays as a cross if it failed. Hover, tap or use ← → to see what it was. The outer ring is context: it turns amber above 75%.',b4:'It honors reduced-motion settings, pauses when the tab is hidden and lowers its load on slow devices.',
-waitCC:'Connected. Waiting for Claude Code…',lost:'Bridge disconnected. Back to the demo.',foot:'Concept: Abe',keys:'Keys: 1–6 state · Space cycle · A ambient · U ultracode · C cinema · S saver · T theme',ultOn:'Ultracode: on',ultOff:'Ultracode: off',saOn:'Saver: on',saOff:'Saver: off',ciOn:'Cinema: on',ciOff:'Cinema: off',cardT:{done:'Done',permission:'Your permission',api:'Turn stopped',compact:'Compacting'},crewN:'% subagents working',crew1:'One subagent working',crewT:{sub:'Subagent',ses:'Another session'},demoC:['Explore the repo','Review the tests','Search the docs'],noted:"Claude's comments",cmOn:'Comments: on',cmOff:'Comments: off',did:{r:['Read %','Read or searched % times'],e:['Edited %','Made % edits'],b:['Ran a command','Ran % commands'],w:['Checked the web','Checked the web % times'],a:['Launched a subagent','Launched % subagents'],o:['Used a tool','Used % tools']},doing:{read:'Reading %',edit:'Editing %',write:'Writing %',search:'Searching for %',web:'Searching the web: %',fetch:'Reading %',agent:'Launching a subagent: %',ask:'I have a question for you',test:'Running the tests',push:'Pushing the changes',commit:'Making a commit',install:'Installing dependencies',build:'Building the project',run:'Running: %',other:'Using %'},next:'Thinking about the next step.',doneS:'Done',fails:'failed',perm:'I need your permission',toolF:'Failed',apiF:'The turn stopped on an error',running:'running',failedS:'failed',nOn:'Alerts: on',nOff:'Alerts: off',nNo:'Alerts: blocked',nT:{permission:'Claude needs your permission',api:'The turn stopped on an error',done:'Claude is done'},nReady:'I will let you know here when you are not looking.',agentsN:'agents',agent1:'agent',kinds:{r:'Read',e:'Edit',b:'Shell',w:'Web',a:'Agents',o:'Other'},failed:'Failed',call1:'tool call',callN:'tool calls',noCalls:'Each tool call in the turn will appear as a star.'}};
+waitCC:'Connected. Waiting for Claude Code…',lost:'Bridge disconnected. Back to the demo.',foot:'Concept: Abe',keys:'Keys: 1–6 state · Space cycle · A ambient · C cinema · S saver · T theme',saOn:'Saver: on',saOff:'Saver: off',ciOn:'Cinema: on',ciOff:'Cinema: off',cardT:{done:'Done',permission:'Your permission',api:'Turn stopped',compact:'Compacting'},crewN:'% subagents working',crew1:'One subagent working',crewT:{sub:'Subagent',ses:'Another session'},demoC:['Explore the repo','Review the tests','Search the docs'],noted:"Claude's comments",cmOn:'Comments: on',cmOff:'Comments: off',did:{r:['Read %','Read or searched % times'],e:['Edited %','Made % edits'],b:['Ran a command','Ran % commands'],w:['Checked the web','Checked the web % times'],a:['Launched a subagent','Launched % subagents'],o:['Used a tool','Used % tools']},doing:{read:'Reading %',edit:'Editing %',write:'Writing %',search:'Searching for %',web:'Searching the web: %',fetch:'Reading %',agent:'Launching a subagent: %',ask:'I have a question for you',test:'Running the tests',push:'Pushing the changes',commit:'Making a commit',install:'Installing dependencies',build:'Building the project',run:'Running: %',other:'Using %'},next:'Thinking about the next step.',doneS:'Done',fails:'failed',perm:'I need your permission',toolF:'Failed',apiF:'The turn stopped on an error',running:'running',failedS:'failed',nOn:'Alerts: on',nOff:'Alerts: off',nNo:'Alerts: blocked',nT:{permission:'Claude needs your permission',api:'The turn stopped on an error',done:'Claude is done'},nReady:'I will let you know here when you are not looking.',agentsN:'agents',agent1:'agent',kinds:{r:'Read',e:'Edit',b:'Shell',w:'Web',a:'Agents',o:'Other'},failed:'Failed',call1:'tool call',callN:'tool calls',noCalls:'Each tool call in the turn will appear as a star.'}};
 var HOOK=['SessionStart','UserPromptSubmit','PreToolUse','Stop','Notification','PreCompact'];
 var L='es';try{L=localStorage.getItem('ca-lang')||((navigator.language||'').slice(0,2)==='es'?'es':'en');}catch(e){L=(navigator.language||'').slice(0,2)==='es'?'es':'en';}
 function t(k){return T[L][k];}
@@ -2012,7 +2033,7 @@ st=k;tAuto=0;main.set(k);hist.push({st:k,t0:performance.now()/1000});
 swapHud(k);glow();
 if(k===3){look(null,1.0,3);}
 if(k===5){look(null,1.3,5);}
-if(!live)card(k===3?'done':k===5?'compact':'');
+if(!live){card(k===3?'done':k===5?'compact':'');sumDemo(k);}
 bEls.forEach(function(b,j){b.setAttribute('aria-pressed',j===k?'true':'false');});
 }
 var ab=$('auto');
@@ -2038,16 +2059,14 @@ var cxr=$('cx');cxr.addEventListener('input',function(){CF=cxr.value/100;M=0.6+0
 var itr=$('it');itr.addEventListener('input',function(){IN=itr.value/100;$('ito').textContent=itr.value;});
 $('agn').addEventListener('input',function(){na=+this.value;$('ago').textContent=na;demoCrew();});
 
-var ub=$('ult');
 function glow(){stage.style.setProperty('--sc',(ultra?(st===4?[255,70,30]:FIRE):S[st].rgb).join(','));stage.classList.toggle('ultra',ultra);}
-function setUltra(v){if(ultra===v)return;ultra=v;ub.setAttribute('aria-pressed',v?'true':'false');ub.textContent=t(v?'ultOn':'ultOff');glow();if(v){main.pulse=performance.now()/1000;main.pa=0.6;}}
-ub.addEventListener('click',function(){setUltra(!ultra);});
+function setUltra(v){if(ultra===v)return;ultra=v;glow();if(v){main.pulse=performance.now()/1000;main.pa=0.6;}}
 function isAmb(){return document.body.classList.contains('amb');}
 function setAmb(v){
 document.body.classList.toggle('amb',v);
 var de=document.documentElement,p;
 try{if(v){p=de.requestFullscreen&&de.requestFullscreen();}else if(document.fullscreenElement){p=document.exitFullscreen();}if(p&&p.catch)p.catch(function(){});}catch(e){}
-setTimeout(fitAll,80);
+setTimeout(fitAll,80);sumDraw();
 }
 $('amb').addEventListener('click',function(){setAmb(true);});
 stage.addEventListener('click',function(e){var s=hitStar(e);if(s){hov=s;return;}if(isAmb())setAmb(false);});
@@ -2066,7 +2085,6 @@ else if(e.key==='a'||e.key==='A'){setAmb(!isAmb());}
 else if((e.key==='t'||e.key==='T')&&!e.ctrlKey&&!e.metaKey){setSkin(SKIN+1);if(isAmb())strip();}
 else if(e.key==='c'||e.key==='C'){if(!e.ctrlKey&&!e.metaKey)setCine(!CINE);}
 else if((e.key==='s'||e.key==='S')&&!e.ctrlKey&&!e.metaKey)setSave(!SAVE);
-else if(e.key==='u'||e.key==='U'){setUltra(!ultra);}
 });
 
 var badge=$('badge');
@@ -2078,16 +2096,15 @@ document.documentElement.lang=L;
 document.querySelectorAll('[data-t]').forEach(function(el){el.textContent=t(el.getAttribute('data-t'));});
 $('l-es').setAttribute('aria-pressed',L==='es'?'true':'false');$('l-en').setAttribute('aria-pressed',L==='en'?'true':'false');
 var mp=$('map');mp.innerHTML='';for(var k=0;k<6;k++){var a=document.createElement('span');a.textContent=HOOK[k];var b=document.createElement('span');b.textContent=S[k].g+' '+S[k].n+' · '+t('ev')[k];mp.appendChild(a);mp.appendChild(b);}
-labelStates();lSkin();setAuto(auto);labelBadge();ub.textContent=t(ultra?'ultOn':'ultOff');showCU(Math.round(CU*100));
+labelStates();lSkin();setAuto(auto);labelBadge();showCU(Math.round(CU*100));
 demoCrew();
-if(typeof labelN==='function'&&nb_){labelN();labelCm();labelCine();labelSave();feedDraw();}
+if(typeof labelN==='function'&&nb_){labelN();labelCm();labelCine();labelSave();feedDraw();sumDraw();}
 $('hs').textContent=stLabel(st);$('real').textContent=t('real')[st];
 }
 function setLang(l){L=l;try{localStorage.setItem('ca-lang',l);}catch(e){}applyLang();}
 $('l-es').addEventListener('click',function(){setLang('es');});
 $('l-en').addEventListener('click',function(){setLang('en');});
 applyLang();setState(0);
-if(/ultracode/.test(location.hash))setUltra(true);
 
 var words=['Clauding…','Pondering…','Cogitating…','Noodling…','Simmering…','Percolating…','Spelunking…','Musing…','Conjuring…','Tinkering…'],bt=0,nb=0;
 var tools=['Read','Edit','Bash','Grep','Write','WebSearch'];
@@ -2156,6 +2173,24 @@ if(ntf&&Notification.permission==='granted'){ntf=false;save();return;}
 Promise.resolve(Notification.requestPermission()).then(function(p){ntf=p==='granted';save();if(ntf)push('Deus Ex Machina',t('nReady'));});
 function save(){try{localStorage.setItem('ca-ntf',ntf?'1':'0');}catch(e){}labelN();}
 });
+// What the turn changed. It stays until the next one starts, so it is there when you come back.
+var sumKey='',sumD=null;
+function sumDraw(){
+var d=sumD,el=$('sum'),show=!!d&&(isAmb()?st===0||st===3:live),info=show?d.raw?doneInfo(d.raw).slice(3):d.info:'',key=show?L+info+JSON.stringify(d.s)+d.by:'';
+document.body.classList.toggle('summed',show);
+if(key===sumKey)return;sumKey=key;el.textContent='';el.hidden=!show;if(!show)return;
+function add(p,tag,x,c){var e=document.createElement(tag);if(x)e.textContent=x;if(c)e.className=c;p.appendChild(e);return e;}
+function row(g,c,x,note){var p=add(el,'p','',c);p.dataset.g=g;var s=add(p,'span',x);if(note)add(s,'em',' · '+note);}
+function pm(a,r){return [a?'+'+a:'',r?'−'+r:''].filter(Boolean).join(' ');}
+var s=d.s,h=add(el,'h2',t('sumT')[d.by]||t('sumT').done);add(h,'small',info);
+if(s.tests)row(s.tests.st==='ok'?'✓':s.tests.st==='fail'?'×':'?',s.tests.st==='ok'&&!s.tests.stale?'ok':s.tests.st==='fail'?'bad':'',t('sumTs')[s.tests.st],s.tests.stale?t('sumOld'):'');
+if(s.nFiles){row('±','',s.nFiles+' '+t('sumF')[s.nFiles===1?0:1],pm(s.add,s.del));
+var u=add(el,'ul','','fl');s.files.forEach(function(f){var li=add(u,'li');add(li,'span',f[0]);add(li,'span',(f[3]?t('sumNew')+' ':'')+pm(f[1],f[2]));});
+if(s.nFiles>s.files.length)add(add(u,'li'),'span',t('sumMore').replace('%',s.nFiles-s.files.length));}
+if(s.nFails){row('×','bad',s.nFails+' '+t('sumE')[s.nFails===1?0:1]);var v=add(el,'ul');s.fails.forEach(function(x){add(add(v,'li'),'span',x);});}
+}
+function sumLive(d){sumD=d.sum?{s:d.sum,by:d.endBy,raw:d}:null;sumDraw();}
+function sumDemo(k){if(k===3)sumD={by:'done',info:'0:42',s:{files:[['session.js',12,4,0],['session.test.js',18,0,1]],nFiles:2,add:30,del:4,tests:{st:'ok',stale:false},fails:[],nFails:0}};else if(k)sumD=null;sumDraw();}
 function notify(d){
 var kind=d.st===4&&d.alert&&d.alert.kind!=='tool'?d.alert.kind:d.st===3&&d.turnMs>=LONG?'done':'',key=(d.sid||'')+':'+(d.turn||0)+':'+kind+(kind&&kind!=='done'?d.alert.at:''),first=nKey===null;
 if(key===nKey)return;nKey=key;
@@ -2222,11 +2257,11 @@ var ch=typeof d.st==='number'&&d.st>=0&&d.st<6&&d.st!==st;if(ch)setState(d.st);
 if(typeof d.tool==='string'&&d.tool&&!/^(Agent|Task)\b/.test(d.tool))bubble(1,d.tool.slice(0,40));
 if(typeof d.note==='string'&&d.note)bubble(2,d.note.slice(0,32));
 say(typeof d.say==='string'&&d.say?d.say.slice(0,90):liveSay(d).slice(0,110));
-urgent=d.st===4&&!!d.alert&&d.alert.kind!=='tool';tab();notify(d);feedTurn(d);
+sumLive(d);urgent=d.st===4&&!!d.alert&&d.alert.kind!=='tool';tab();notify(d);feedTurn(d);
 if(ch||urgent!==wasU){card(st===3?'done':st===5?'compact':urgent?d.alert.kind:'',st===3?doneInfo(d).slice(3):urgent?d.alert.what:'',urgent);if(st===4&&!wasU)cam.k=1;wasU=urgent;}
 if(d.note&&d.alert&&d.alert.kind==='tool')cam.k=1;
 }
-function dropLive(){if(!live)return;setLive(false);setAuto(true);urgent=wasU=false;card();cu.disabled=false;clearStars();turnMs=0;turnOn=false;CU=0.35;proj='';feed=[];capTurn=null;feedDraw();crew=[];subT={};na=3;$('agn').value=3;$('ago').textContent=3;demoCrew();showCU(Math.round(CU*100));}
+function dropLive(){if(!live)return;setUltra(false);setLive(false);sumD=null;sumDraw();setAuto(true);urgent=wasU=false;card();cu.disabled=false;clearStars();turnMs=0;turnOn=false;CU=0.35;proj='';feed=[];capTurn=null;feedDraw();crew=[];subT={};na=3;$('agn').value=3;$('ago').textContent=3;demoCrew();showCU(Math.round(CU*100));}
 setInterval(function(){if(live&&Date.now()-lastTs>(src==='sse'?60000:600000))dropLive();},5000);
 if(window.DEUS_BRIDGE&&window.EventSource){src='sse';var es=new EventSource('events');es.onmessage=function(m){try{applyLive(JSON.parse(m.data));}catch(e){}};es.addEventListener('feed',function(m){try{feed=JSON.parse(m.data)||[];feedDraw();}catch(e){}});es.onerror=function(){if(live&&es.readyState!==1){say(t('lost'));lastTs=0;dropLive();}};}
 if(window.claude&&window.claude.use){window.claude.use('db').then(function(db){if(!db)return;db.doc('live/status').onSnapshot(function(sn){if(sn.exists)applyLive(sn.data());},function(){});}).catch(function(){});}

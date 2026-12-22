@@ -210,7 +210,6 @@ Salida típica:
 | `1`–`6` | Forzar un estado (útil para enseñar cada uno) |
 | `Espacio` | Activar/pausar el ciclo de demo |
 | `A` | Modo ambiente (pantalla completa) |
-| `U` | Activar/desactivar la variante Ultracode |
 | `C` | Activar/desactivar el modo cine |
 | `S` | Activar/desactivar el ahorro (30 fps) |
 | `T` | Cambiar de tema (hay 19; en modo ambiente aparecen las miniaturas) |
@@ -243,14 +242,7 @@ Cuando la sesión tiene **Ultracode** activo, todos los estados pasan a su versi
 | Completo | Explosión de chispas desde el centro |
 | Compactando | Las brasas caen hacia el núcleo |
 
-Cómo se detecta, por orden:
-
-1. Un campo de esfuerzo en el payload del hook (`ultracode`, `effort`), si tu versión de Claude Code lo envía.
-2. `/effort ultracode on` / `off` en el prompt o en el transcript. Dura toda la sesión.
-3. `DEUS_ULTRA=1` antes de lanzar `claude`: úsalo si arrancas con `claude --effort ultracode`, porque ese flag no llega a los hooks.
-4. Las palabras `ultracode` o `ultrathink` en un prompt: solo ese turno.
-
-En la página: botón **Ultracode** o tecla `U`. Añade `#ultracode` al final de la URL (`http://127.0.0.1:7777/#ultracode`) para abrirla ya encendida, útil en demos.
+Se enciende y se apaga sola: el puente lee en el transcript de la sesión la marca que deja Claude Code cuando Ultracode está activo, da igual si lo activaste con `/effort ultracode` o arrancando con `claude --effort ultracode`. No hay que activar nada en la página.
 
 **Comprobar que se detecta:**
 
@@ -299,8 +291,8 @@ Las etiquetas se cortan a 40 caracteres.
 | Frase inferior | abajo | Qué está haciendo Claude: `Editando auth.ts`, `Ejecutando los tests`… |
 | Modo ambiente | botón grande bajo la escena, o `A` | Pantalla completa |
 | Barra de historial | bajo la escena | Los últimos 45 s de estados, con sus colores |
-| Botones de estado | debajo | Forzar un estado a mano |
-| Deslizadores | debajo | Complejidad, intensidad, agentes y contexto (en modo demo; en vivo los controla Claude) |
+| Resumen del turno | bajo la escena; a la derecha en modo ambiente | Al terminar: si pasaron los últimos tests (y si cambió algo después), los archivos cambiados con sus líneas y lo que falló sin resolverse. Se queda hasta el siguiente turno. No cuenta los archivos cambiados con comandos de terminal |
+| Demo y ajustes | sección plegada, abajo | Forzar un estado a mano, ciclo de demo, complejidad e intensidad de la escena, y agentes y contexto de la demo (en vivo los controla Claude) |
 | Comentarios | botón | Lo que Claude va escribiendo mientras trabaja: el último sobre la escena y todo el turno debajo. Apágalos si compartes pantalla |
 | Avisos | botón | Notificación del sistema si Claude pide permiso, el turno se detiene por un error de la API o termina uno de 30 s o más. Solo cuando no estás mirando la página. Apagados por defecto |
 | Tema | miniaturas, `T`, o el nombre en la URL (`#cyberpunk`, `#ocean`, `#ink`, `#terminal`, `#machina`, `#glass`, `#forest`, `#arcade`, `#storm`, `#origami`, `#magic`, `#silk`, `#samurai`, `#egypt`, `#lab`, `#vinyl`, `#dragon`, `#swarm`) | Cambia el mundo entero, no solo los colores. **Cosmos**: el de siempre. **Cyberpunk**: núcleo hexagonal sobre una ciudad de neón. **Océano**: una medusa entre corrientes. **Tinta**: pinceladas que se secan. **Terminal**: todo con caracteres. **Machina**: autómata barroco con engranajes. **Vitral**: un rosetón que se ilumina pieza a pieza con cada herramienta. **Bosque**: un árbol que crece durante el turno, con una hoja por herramienta. **Arcade**: una nave de 8 bits. **Tormenta**: un huracán con un rayo por herramienta. **Origami**: una grulla que se pliega y se despliega. **Hechicería**: un libro de conjuros entre velas flotantes. **Seda**: una polilla tejedora en una caverna de campanas. **Samurái**: un ronin ante la luna, con un tajo por herramienta. **Egipto**: un ojo de oro en una tumba. **Laboratorio**: algo vivo en un matraz. **Vinilo**: un disco con una pista de color por herramienta. **Dragón**: dormido sobre su tesoro, con una llamarada por herramienta. **Enjambre**: una cara gigante hecha de miles de máquinas. La página recuerda tu elección |
@@ -321,7 +313,6 @@ Variables de entorno. Defínelas **antes** de lanzar `claude` (el hook las hered
 | `DEUS_PORT` | `7777` | Puerto del puente. Debe ser el mismo para el hook y el servidor. |
 | `DEUS_CONTEXT_WINDOW` | automático | Fuerza los tokens que equivalen al 100 % del anillo (`400k`, `1M`…). Normalmente no hace falta: se deduce del modelo y de tus ajustes. |
 | `DEUS_HOST` | `127.0.0.1` | Interfaz donde escucha el puente. No la cambies salvo que sepas lo que haces. |
-| `DEUS_ULTRA` | — | `1` fuerza la variante Ultracode (para sesiones lanzadas con `claude --effort ultracode`). |
 | `DEUS_NO_AUTOSTART` | — | Si existe, el hook no arranca el puente; tendrás que hacerlo tú. |
 | `DEUS_QUIET` | — | Si existe, el puente no imprime el registro de eventos. |
 
@@ -440,16 +431,7 @@ Claude Code no avisa cuando apruebas. El puente lo nota gracias a la status line
 
 ### Ultracode no se activa
 
-Si después de `/effort ultracode on` y un prompt, `http://127.0.0.1:7777/state` sigue mostrando `"ultra":false`:
-
-1. Tu versión de Claude Code informa del ajuste de una forma que el puente aún no reconoce (no envía el esfuerzo en los hooks ni deja `/effort ultracode` en el transcript).
-2. Mientras tanto, fuérzalo al lanzar Claude:
-   ```powershell
-   $env:DEUS_ULTRA = "1"   # macOS/Linux: export DEUS_ULTRA=1
-   claude
-   ```
-   Si el puente ya estaba corriendo, detenlo antes para que arranque con la variable.
-3. Abre un issue en el repo con lo que muestra `/state` y tu versión de Claude Code (`claude --version`) para ajustar la detección.
+Si con Ultracode activo y después de un prompt `http://127.0.0.1:7777/state` sigue mostrando `"ultra":false`, tu versión de Claude Code lo registra de una forma que el puente aún no reconoce. Abre un issue con lo que muestra `/state` y tu versión (`claude --version`).
 
 ### La escena va lenta
 
@@ -596,7 +578,6 @@ Todo está en `web/index.html`:
 - **Sin `/deus-context`, la ventana de contexto se deduce:** los tokens son los reales, pero la ventana sale del modelo, tus ajustes y el entorno. No ve `--autocompact`, los ajustes administrados por tu organización ni las ampliaciones puntuales que hace Claude Code.
 - **Solo se ve una sesión principal;** las demás aparecen como planetas con anillo, hasta 8 planetas en total.
 - **Eventos recientes:** algunos hooks (ver [sección 11](#algunos-estados-no-aparecen-nunca)) dependen de la versión de Claude Code.
-- **Detección de Ultracode sin verificar en una sesión real:** el puente busca `/effort ultracode` en el prompt, el transcript y el payload de los hooks, pero el formato exacto depende de la versión de Claude Code. `DEUS_ULTRA=1` siempre funciona.
 - **El tiempo de "pensar" no se mide directamente:** Claude Code no emite un evento al empezar a escribir la respuesta, así que *Pensando* cubre todo el tiempo entre herramientas.
 
 ---
@@ -634,9 +615,6 @@ No. Claude Code ejecuta todos los hooks registrados para un evento; este solo ob
 
 **¿Cómo lo actualizo?**
 `/plugin marketplace update deus-ex-machina` dentro de Claude Code (ver [Actualizar el plugin](#actualizar-el-plugin)).
-
-**¿Se puede ver el fuego de Ultracode sin activarlo en Claude?**
-Sí: tecla `U` o botón **Ultracode** en la página, o abre la URL con `#ultracode` al final.
 
 **¿Cómo lo desinstalo?**
 `/plugin uninstall deus-ex-machina@deus-ex-machina` dentro de Claude Code (o quita las entradas de `settings.json` si lo instalaste a mano), detén el puente y borra la carpeta.

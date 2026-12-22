@@ -18,29 +18,6 @@ const QUIET = !!process.env.DEUS_QUIET;
 // Visual states, matching the page: 0 idle, 1 thinking, 2 tools, 3 done, 4 attention, 5 compacting
 const ST = { IDLE: 0, THINK: 1, TOOL: 2, DONE: 3, ALERT: 4, COMPACT: 5 };
 const AGENT_TOOLS = new Set(['Task', 'Agent']);
-// Ultracode: a session-scoped Claude Code setting (`/effort ultracode on|off`,
-// `claude --effort ultracode`). Detected from the `/effort` command in the prompt
-// or the transcript, the `ultracode` key in settings.json, and DEUS_ULTRA=1 for
-// sessions started with the CLI flag. The hook's own `effort.level` never says
-// "ultracode" (it reports xhigh, high…), so it can turn it on but never off. A per-turn "ultrathink"
-// or "ultracode" keyword lights it for that turn only. Prompts are only tested
-// against these patterns; they are never stored, logged or sent to the page.
-const EFFORT_RE = /\/effort\b[^\n"]{0,60}?\bultra[\s-]?code\b(?:[^\n"a-z]{0,10}(on|off))?/gi;
-const EFFORT_OTHER_RE = /\/effort\b[^\n"]{0,30}?\b(low|medium|high|xhigh|max)\b/i;
-const TURN_RE = /\bultra[\s-]?(think|code)\b/i;
-const ULTRA_ALWAYS = /^(1|true|on|yes)$/i.test(process.env.DEUS_ULTRA || '');
-function effortSetting(text) {
-  let m, last = null;
-  EFFORT_RE.lastIndex = 0;
-  while ((m = EFFORT_RE.exec(text))) last = !(m[1] && m[1].toLowerCase() === 'off');
-  return last;
-}
-function payloadUltra(p) {
-  if (typeof p.ultracode === 'boolean') return p.ultracode;
-  const e = p.effort ?? p.effort_level ?? (p.settings && p.settings.effort);
-  if (e === undefined || e === null) return null;
-  return /ultra[\s-]?code/i.test(typeof e === 'string' ? e : JSON.stringify(e)) ? true : null;
-}
 
 const sessions = new Map(); // id -> { st, tokens, model, size, ts, proj, subs: [{id, st, t}], timer }
 const clients = new Set();
@@ -157,14 +134,82 @@ function callEnd(s, p, st) {
   const c = s.calls.find((x) => x.id === p.tool_use_id && x.st === '~');
   if (c) { c.st = st; c.ms = Date.now() - c.t0; }
 }
-function turnStart(s) { s.turn++; s.calls = []; s.callsTotal = 0; s.subTally = {}; s.turnAt = Date.now(); s.turnEnd = null; }
-function turnEnd(s) { if (s.turnAt && !s.turnEnd) s.turnEnd = Date.now(); s.calls.forEach((c) => { if (c.st === '~') { c.st = ''; c.ms = Date.now() - c.t0; } }); }
+// ---------- what the turn did ----------
+// Files changed with the edit tools, the last test run and what failed for good.
+// Edits made through shell commands are not visible to the hooks, so they are not counted.
+const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
+const TEST_BAD = /(^|\D)(?!0+\D)\d+ (failed|failing|failures?|errors?)\b|(\bfail(ed|ures)?:? +|Failures: +|Errors: +)[1-9]|^FAIL\b|\bFAILED\b/m;
+const TEST_OK = /# pass [1-9]|\bpass [1-9]|[1-9]\d* (passed|passing)\b|^ok\s|test result: ok|BUILD SUCCESS|^OK\b/m;
+const newSum = () => ({ files: new Map(), tests: null, fails: [] });
+function responseText(r) {
+  if (typeof r === 'string') return r;
+  return r && typeof r === 'object' ? [r.stdout, r.stderr].filter((x) => typeof x === 'string').join('\n') : '';
+}
+// 'ok', 'fail', or 'ran' when the outcome can't be told (`npm test | tail` exits 0 either way)
+function testOutcome(cmd, out, failed) {
+  if (TEST_BAD.test(out)) return 'fail';
+  if (failed) return TEST_OK.test(out) ? 'ran' : 'fail';
+  if (TEST_OK.test(out)) return 'ok';
+  return /[|;\n]/.test(cmd.trim()) ? 'ran' : 'ok';
+}
+function sumCall(s, p, failed) {
+  const i = p.tool_input || {}, r = p.tool_response, label = toolLabel(p.tool_name, i);
+  if (failed && p.is_interrupt) return;
+  if (EDIT_TOOLS.has(p.tool_name) && !failed) {
+    const file = i.file_path || i.notebook_path;
+    if (file) {
+      const f = s.sum.files.get(file) || { name: base(file), add: 0, del: 0, isNew: !!r && r.type === 'create' };
+      const hunks = r && Array.isArray(r.structuredPatch) ? r.structuredPatch : [];
+      hunks.forEach((h) => (h.lines || []).forEach((l) => { if (l[0] === '+') f.add++; else if (l[0] === '-') f.del++; }));
+      if (!hunks.length && r && r.type === 'create' && typeof i.content === 'string') f.add += i.content.replace(/\n$/, '').split('\n').length;
+      s.sum.files.set(file, f);
+      if (s.sum.tests) s.sum.tests.stale = true;
+    }
+  }
+  if (KIND[p.tool_name] === 'b' && activity(p.tool_name, i).v === 'test' && !(r && r.backgroundTaskId)) {
+    s.sum.tests = { st: testOutcome(String(i.command || ''), failed ? String(p.error || '') : responseText(r), failed), stale: false };
+    return;
+  }
+  s.sum.fails = s.sum.fails.filter((x) => x !== label); // the same call worked later: solved
+  if (failed) s.sum.fails.push(label);
+}
+function summary(s) {
+  const f = [...s.sum.files.values()];
+  if (!f.length && !s.sum.tests && !s.sum.fails.length) return null;
+  return { files: f.slice(0, 6).map((x) => [x.name, x.add, x.del, x.isNew ? 1 : 0]), nFiles: f.length,
+    add: f.reduce((n, x) => n + x.add, 0), del: f.reduce((n, x) => n + x.del, 0),
+    tests: s.sum.tests, fails: s.sum.fails.slice(-3), nFails: s.sum.fails.length };
+}
+// Claude Code runs subagents in the background: it stops while they work and goes on by
+// itself when each one reports back, as a prompt that starts with this tag. It is all one turn.
+const NOTE_RE = /^\s*<task-notification>/;
+function resume(s) {
+  if (s.turnEnd) { s.turnAt += Date.now() - s.turnEnd; s.turnEnd = null; s.endBy = null; } // the pause is not work
+  s.waiting = false;
+}
+function finishTurn(s) {
+  s.waiting = false; s.reports.clear();
+  setSt(s, ST.DONE);
+  turnEnd(s, 'done');
+  endSubs(s);
+  later(s, 12000, () => { if (s.st === ST.DONE) { s.st = ST.IDLE; broadcast(); } });
+}
+// Stopped, with subagents still working or about to report. A report can also arrive in the
+// middle of the turn, where no hook tells, so with nobody left working it only waits a moment.
+function waitSubs(s) {
+  s.waiting = true; s.act = null;
+  const busy = s.subs.some((x) => x.bg && x.st !== ST.DONE);
+  setSt(s, busy ? ST.TOOL : ST.THINK);
+  if (!busy) later(s, 3000, () => { finishTurn(s); broadcast(); });
+}
+function turnStart(s) { s.waiting = false; s.reports.clear(); s.turn++; s.sum = newSum(); s.endBy = null; s.calls = []; s.callsTotal = 0; s.subTally = {}; s.turnAt = Date.now(); s.turnEnd = null; }
+function turnEnd(s, by) { s.endBy = by; if (s.turnAt && !s.turnEnd) s.turnEnd = Date.now(); s.calls.forEach((c) => { if (c.st === '~') { c.st = ''; c.ms = Date.now() - c.t0; } }); }
 
 // ---------- state machine ----------
 function sess(p) {
   const id = String(p.session_id || 'default');
   let s = sessions.get(id);
-  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, act: null, alert: null, feed: null, subTally: {}, timer: null }; sessions.set(id, s); }
+  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, act: null, alert: null, feed: null, subTally: {}, sum: newSum(), endBy: null, waiting: false, reports: new Set(), timer: null }; sessions.set(id, s); }
   if (p.cwd) s.proj = base(p.cwd);
   return s;
 }
@@ -255,8 +300,6 @@ function handle(p, env) {
     if (size > 0) s.size = size;
     if (s.tokens === null && p.context_tokens > 0) s.tokens = +p.context_tokens; // resumed session
   }
-  const pu = payloadUltra(p);
-  if (pu !== null) s.ultraSession = pu;
   const fromSub = p.agent_id && /ToolUse/.test(ev);
 
   switch (ev) {
@@ -264,11 +307,12 @@ function handle(p, env) {
       setSt(s, p.source === 'compact' && s.compactBy !== 'manual' ? ST.THINK : ST.IDLE);
       break;
     case 'UserPromptSubmit':
-      {
-        const pr = String(p.prompt || '');
-        const set = effortSetting(pr);
-        if (set !== null) s.ultraSession = set;
-        s.ultraTurn = set === null && TURN_RE.test(pr) && !EFFORT_OTHER_RE.test(pr);
+      if (NOTE_RE.test(p.prompt) && s.turn) {
+        const id = /<tool-use-id>([^<]+)</.exec(p.prompt);
+        if (id) s.reports.delete(id[1]);
+        resume(s);
+        setSt(s, ST.THINK);
+        break;
       }
       setSt(s, ST.THINK);
       turnStart(s);
@@ -276,6 +320,7 @@ function handle(p, env) {
       break;
     case 'PreToolUse':
       if (fromSub) { subCall(s, p); break; }
+      resume(s); // Claude can go on by itself
       callStart(s, p);
       s.act = activity(p.tool_name, p.tool_input);
       out.tool = toolLabel(p.tool_name, p.tool_input);
@@ -286,17 +331,19 @@ function handle(p, env) {
       }
       break;
     case 'PostToolUse':
+      sumCall(s, p, false);
       if (fromSub) { subCallEnd(s, p, ''); break; }
       callEnd(s, p, '');
       if (AGENT_TOOLS.has(p.tool_name)) {
         const sub = s.subs.find((x) => x.tid && x.tid === p.tool_use_id);
         // a background launch returns at once: its subagent goes on after the turn
-        if (sub && p.tool_response && p.tool_response.status === 'async_launched') sub.bg = true;
+        if (sub && p.tool_response && p.tool_response.status === 'async_launched') { sub.bg = true; s.reports.add(sub.tid); }
         if (sub && !sub.bg) finishSub(s, sub);
       }
       later(s, 1500, () => { if (s.st === ST.TOOL) { s.st = ST.THINK; broadcast(); } });
       break;
     case 'PostToolUseFailure': {
+      sumCall(s, p, true);
       if (fromSub) { subCallEnd(s, p, '!'); break; }
       callEnd(s, p, '!');
       if (AGENT_TOOLS.has(p.tool_name)) finishSub(s, s.subs.find((x) => x.tid && x.tid === p.tool_use_id));
@@ -314,7 +361,7 @@ function handle(p, env) {
     case 'Notification': {
       const msg = String(p.message || '');
       const type = p.notification_type || '';
-      if (type === 'idle_prompt') { if (s.st !== ST.DONE) { setSt(s, ST.IDLE); s.ultraTurn = false; } }
+      if (type === 'idle_prompt') { if (s.st !== ST.DONE && !s.waiting) { setSt(s, ST.IDLE); } }
       else if (type === 'permission_prompt' || type === 'elicitation_dialog' || /permission|approve|input/i.test(msg)) {
         // PermissionRequest already said it, about six seconds earlier
         if (!(s.st === ST.ALERT && s.alert && s.alert.kind === 'permission')) setAlert(s, 'permission', msg);
@@ -326,12 +373,10 @@ function handle(p, env) {
       break;
     case 'SubagentStop':
       finishSub(s, subFor(s, p, false));
+      if (s.waiting) waitSubs(s);
       break;
     case 'Stop':
-      setSt(s, ST.DONE);
-      turnEnd(s);
-      endSubs(s);
-      later(s, 12000, () => { if (s.st === ST.DONE) { s.st = ST.IDLE; s.ultraTurn = false; broadcast(); } });
+      if (s.reports.size) { endSubs(s); waitSubs(s); } else finishTurn(s);
       break;
     case 'PreCompact':
       setSt(s, ST.COMPACT);
@@ -344,15 +389,15 @@ function handle(p, env) {
       break;
     case 'Interrupt': // Esc: no Stop follows
       setSt(s, ST.IDLE);
-      turnEnd(s);
-      s.ultraTurn = false;
+      s.waiting = false; s.reports.clear();
+      turnEnd(s, 'stopped');
       endSubs(s);
       break;
     case 'StopFailure': // the turn died on an API error: no Stop follows
-      turnEnd(s);
+      turnEnd(s, 'api');
       out.note = String(p.error || 'API error').replace(/_/g, ' ').slice(0, 32);
       setAlert(s, 'api', out.note);
-      later(s, 12000, () => { if (s.st === ST.ALERT) { s.st = ST.IDLE; s.ultraTurn = false; broadcast(); } });
+      later(s, 12000, () => { if (s.st === ST.ALERT) { s.st = ST.IDLE; broadcast(); } });
       break;
     case 'SessionEnd':
       clearTimeout(s.timer);
@@ -378,8 +423,8 @@ function snapshot(extra) {
   // what the page draws as planets: this session's subagents, then other open sessions
   const crew = prim.subs.map((x) => ({ id: x.id, tid: x.tid, st: x.st, name: x.name, type: x.type, act: x.st === ST.TOOL ? x.act : null, calls: x.calls.map((c) => c.k + c.st), n: x.n, ms: x.ms ?? now - x.t0 }));
   for (const s of sessions.values()) if (s !== prim) crew.push({ id: s.id, st: s.st, name: s.proj, ses: true, act: s.st === ST.TOOL ? s.act : null, calls: [], n: s.callsTotal, ms: 0 });
-  const o = { ts: now, st: prim.st, crew: crew.slice(0, 8), subTally: prim.subTally, ultra: ULTRA_ALWAYS || !!(prim.ultraSession ?? C.firstSet(prim.settings, 'ultracode')) || !!prim.ultraTurn, agents: agents.slice(0, 3), agentsTotal: agents.length, proj: prim.proj, sessions: sessions.size };
-  if (prim.turnAt) Object.assign(o, { turn: prim.turn, turnMs: (prim.turnEnd || now) - prim.turnAt, turnOn: !prim.turnEnd });
+  const o = { ts: now, st: prim.st, crew: crew.slice(0, 8), subTally: prim.subTally, ultra: !!(prim.ultraSession ?? C.firstSet(prim.settings, 'ultracode')), agents: agents.slice(0, 3), agentsTotal: agents.length, proj: prim.proj, sessions: sessions.size };
+  if (prim.turnAt) Object.assign(o, { turn: prim.turn, turnMs: (prim.turnEnd || now) - prim.turnAt, turnOn: !prim.turnEnd, sum: prim.turnEnd ? summary(prim) : null, endBy: prim.endBy });
   Object.assign(o, { calls: prim.calls.map((c) => [c.k + c.st, c.label, c.ms ?? now - c.t0]), callsTotal: prim.callsTotal, sid: prim.id.slice(0, 8), act: prim.act, alert: prim.alert });
   return Object.assign(o, context(prim), extra);
 }
@@ -459,4 +504,4 @@ server.on('error', (e) => {
 });
 server.listen(PORT, HOST, () => log('Deus Ex Machina → http://' + HOST + ':' + PORT));
 
-module.exports = { handle, snapshot, toolLabel, effortSetting, server };
+module.exports = { testOutcome, handle, snapshot, toolLabel, server };
