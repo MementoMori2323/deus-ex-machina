@@ -4,6 +4,8 @@ Each version published from `main` becomes a [release](https://github.com/Mement
 
 ## 1.20.0
 
+- **Atlas, a new theme**, and the first one on light paper: an old sea chart where every call draws a stretch of an island. Subagents are ships, a sea serpent asks for permission, the map folds to compact, and the end of the turn traces the whole route. It is among the six shown first, and Ink moves to seventh place.
+- Themes can now be light: `light` in [the theme guide](docs/THEMES.md).
 - **A failed call is no longer an alert.** It gives the scene a red jolt of about a second and leaves its cross. The full alert is now only for what needs you: a permission, or a turn stopped by an API error. Press `8` to see one in the demo.
 - A pending permission stays on screen when another call fails at the same time. Before, the failure replaced the alert and then cleared it.
 - Without `/deus-context`, the permission alert clears when the approved tool ends, as the guide said.

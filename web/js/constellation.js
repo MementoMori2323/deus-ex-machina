@@ -184,7 +184,9 @@ function skySet(c, L, W, H, cx, cy, mn, tt, out) {
   c.save();
   c.lineCap = 'round';
   c.lineWidth = 1.2 * k;
-  c.strokeStyle = 'rgba(' + mixTo(ints(main.col), [215, 222, 240], 0.55) + ',' + 0.32 * fade + ')';
+  c.strokeStyle = paper()
+    ? pale(0.4 * fade)
+    : 'rgba(' + mixTo(ints(main.col), [215, 222, 240], 0.55) + ',' + 0.32 * fade + ')';
   c.beginPath();
   L.forEach(function (s) {
     var i = (s.n - 1) % 7,
@@ -198,7 +200,7 @@ function skySet(c, L, W, H, cx, cy, mn, tt, out) {
       });
   });
   c.stroke();
-  c.globalCompositeOperation = 'lighter';
+  c.globalCompositeOperation = glowOp();
   L.forEach(function (s) {
     var u = (tt - s.t0) / FLY,
       p = at[s.n],
@@ -228,7 +230,7 @@ function skySet(c, L, W, H, cx, cy, mn, tt, out) {
     c.globalAlpha = a * 0.5;
     c.drawImage(puff(col), x - e, y - e, 2 * e, 2 * e);
     c.globalAlpha = a;
-    c.fillStyle = 'rgb(' + mixTo(ints(col.split(',')), [255, 255, 255], 0.4) + ')';
+    c.fillStyle = 'rgb(' + mixTo(ints(col.split(',')), paper() ? [40, 24, 10] : [255, 255, 255], 0.4) + ')';
     if (px) {
       e = Math.max(2, Math.round(r));
       c.fillRect(Math.round(x) - e / 2, Math.round(y) - e / 2, e, e);

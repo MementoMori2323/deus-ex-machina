@@ -120,7 +120,7 @@ function Scene(cv, n, sm) {
         p.px = p.x;
         p.py = p.y;
       });
-    o.ctx.fillStyle = '#07080d';
+    o.ctx.fillStyle = paper() || '#07080d';
     o.ctx.fillRect(0, 0, o.W, o.H);
     if (kept) o.ctx.drawImage(kept, 0, 0, o.W, o.H);
     return true;

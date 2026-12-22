@@ -277,3 +277,108 @@
     animation: none !important;
   }
 }
+/* light themes: ink on paper instead of light on black. The black bands of the cinema mode stay, with white words */
+.stage.light {
+  background: #e8dbbb;
+}
+.stage.light::after {
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(92, 58, 18, 0.28) 100%);
+}
+.stage.light.cine .cam::after {
+  background: radial-gradient(
+    ellipse 75% 80% at 50% 48%,
+    transparent 45%,
+    rgba(92, 58, 18, 0.15) 75%,
+    rgba(92, 58, 18, 0.3) 100%
+  );
+}
+.stage.light .hud,
+.stage.light .pl,
+.stage.light .bub,
+.stage.light .cm,
+.stage.light .hint,
+.stage.light .card13 {
+  color: #33210f;
+}
+.stage.light .hud,
+.stage.light .pl,
+.stage.light .cm {
+  text-shadow:
+    0 0 3px #f3e9cf,
+    0 0 7px #f3e9cf,
+    0 0 14px #f3e9cf;
+}
+.stage.light .hud .ss {
+  opacity: 0.9;
+}
+.stage.light .hud .cx {
+  opacity: 0.8;
+}
+.stage.light .cm code {
+  background: rgba(70, 44, 14, 0.14);
+}
+.stage.light .badge {
+  color: #33210f;
+  background: rgba(246, 237, 214, 0.82);
+  border-color: rgba(70, 44, 14, 0.4);
+}
+.stage.light .badge i {
+  background: #8b7a5e;
+}
+.stage.light .badge.on i {
+  background: #1f8a5c;
+  box-shadow: none;
+}
+.stage.light .bub.a {
+  border-color: rgba(166, 92, 0, 0.8) !important;
+  background: rgba(255, 190, 60, 0.4) !important;
+}
+.stage.light .bub.f {
+  border-color: rgba(178, 32, 16, 0.8) !important;
+  background: rgba(255, 92, 70, 0.28) !important;
+}
+.stage.light .card13 b {
+  text-shadow:
+    0 0 10px #f3e9cf,
+    0 0 22px #f3e9cf,
+    0 0 40px #f3e9cf;
+}
+.stage.light .card13 small {
+  opacity: 1;
+  text-shadow:
+    0 0 4px #f3e9cf,
+    0 0 10px #f3e9cf;
+}
+.stage.light > .sum:not([hidden]) {
+  color: #33210f;
+  background: rgba(246, 237, 214, 0.93);
+  border-color: rgba(70, 44, 14, 0.35);
+  --mut: #6a563a;
+  --live: #1a7a50;
+  --acc: #b02d12;
+}
+.stage.light .sum code {
+  background: rgba(70, 44, 14, 0.12);
+}
+body.amb .stage.light.cine .cm,
+body.amb .stage.light.cine .hint {
+  color: #fff;
+  text-shadow: none;
+}
+body.amb .stage.light.cine .cm code {
+  background: rgba(255, 255, 255, 0.16);
+}
+/* atlas */
+.stage.atlas .hud .nm,
+.stage.atlas .pl b,
+.stage.atlas .card13 b,
+.stage.atlas .cm {
+  font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', 'Noto Serif', Georgia, serif;
+}
+.stage.atlas .card13 b {
+  font-variant: small-caps;
+  text-transform: none;
+  letter-spacing: 0.12em;
+  margin-right: -0.12em;
+  font-weight: 600;
+}

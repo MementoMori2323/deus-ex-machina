@@ -317,7 +317,7 @@ function starsDraw(c, cx, cy, mn, tt) {
     var g = k * (1 + Math.min(1.3, Math.log10(1 + starMs(s) / 1000) * 0.9));
     if (s === hov) {
       c.lineWidth = 1.5;
-      c.strokeStyle = 'rgba(255,255,255,.85)';
+      c.strokeStyle = pale(0.85);
       c.beginPath();
       c.arc(x, y, 11 * g, 0, 6.283);
       c.stroke();

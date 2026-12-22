@@ -95,7 +95,7 @@ function crewDraw(c, cx, cy, mn, tt, dt) {
     return [cx + X * ct - Y * sn, cy - (isAmb() ? mn * 0.045 : 0) + X * sn + Y * ct];
   }
   c.lineWidth = 1;
-  c.strokeStyle = 'rgba(255,255,255,.10)';
+  c.strokeStyle = pale(paper() ? 0.2 : 0.1);
   for (j = 0; j < (two ? 2 : 1); j++) {
     c.beginPath();
     c.ellipse(cx, cy - (isAmb() ? mn * 0.045 : 0), rad[j], rad[j] * sq, tl, 0, 6.283);
@@ -201,7 +201,7 @@ function crewDraw(c, cx, cy, mn, tt, dt) {
     }
     if (hov === p) {
       c.lineWidth = 1.5;
-      c.strokeStyle = 'rgba(255,255,255,.85)';
+      c.strokeStyle = pale(0.85);
       c.beginPath();
       c.arc(x, y, R + 10 * k, 0, 6.283);
       c.stroke();

@@ -39,7 +39,7 @@ Everything the scene shows and every setting. For a quick start, see the [README
 
 ![Three subagents orbit Claude, finish, and the scene turns amber to ask for permission](img/subagents.webp)
 
-## The nineteen themes
+## The twenty themes
 
 Pick one from the pictures under **Theme** (**Show all** brings up the rest), press `T`, or add its name to the URL. **Choose which to show** hides the ones you don't want: they leave the list and `T` skips them.
 
@@ -50,6 +50,7 @@ Pick one from the pictures under **Theme** (**Show all** brings up the rest), pr
 | **Cosmos** (default) | a star with rings | a star | planets | amber rings |
 | **Cyberpunk** `#cyberpunk` | a hexagonal core over a neon city | a pulse in a circuit | drones | a glitch |
 | **Ocean** `#ocean` | a jellyfish | currents and shoals | lantern fish | sonar |
+| **Atlas** `#atlas`, on light paper | the compass rose of an old sea chart | a stretch of an island's coast, with a drawing of its kind | ships under sail | a sea serpent comes up |
 | **Ink** `#ink` | a drop on dark paper | a brush stroke | drops | a red seal |
 | **Terminal** `#terminal` | a spinning ASCII torus | lines of code | little windows | a frame of `!!` |
 | **Machina** `#machina` | an eye in a gear train that really meshes | a medal | winged automata | the rings become an eye |

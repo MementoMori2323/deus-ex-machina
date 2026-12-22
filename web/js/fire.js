@@ -73,7 +73,7 @@ function floor(c, W, H, tt) {
     hg,
     cl;
   if (F < 0.02) return;
-  c.globalCompositeOperation = 'lighter';
+  c.globalCompositeOperation = glowOp();
   g = c.createLinearGradient(0, H * 0.55, 0, H);
   g.addColorStop(0, 'rgba(255,80,20,0)');
   g.addColorStop(1, 'rgba(255,80,20,' + 0.28 * F + ')');
@@ -155,7 +155,7 @@ function fire(o, tt, dt, mv, al) {
     p.x += p.vx * dt * mv;
     p.y += p.vy * dt * mv;
     h = 1 - p.life / p.max;
-    col = heat(h);
+    col = heat(paper() ? h * 0.6 : h); // white-hot does not show on paper
     c.strokeStyle = 'rgba(' + col + ',' + Math.min(1, h * 1.4) * 0.95 * al * UL + ')';
     c.lineWidth = (0.6 + 1.8 * h) * p.s * u;
     c.lineCap = 'round';

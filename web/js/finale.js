@@ -71,7 +71,7 @@ function puffAt(c, x, y, r, col, a, ry) {
 function gather(c, cx, cy, mn, age) {
   if (age > FIN + 0.2) return;
   var k = Math.max(1, mn / 480);
-  c.globalCompositeOperation = 'lighter';
+  c.globalCompositeOperation = glowOp();
   c.lineCap = 'round';
   stars.forEach(function (s, i) {
     var f = (age - (i / stars.length) * 0.22) / (FIN - 0.22),

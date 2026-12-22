@@ -39,10 +39,10 @@ When it finishes, press `R` to play the turn again, or save it as a video.
 - **A constellation of the session**: every finished turn leaves a star, and seven make a figure. `/clear` takes them away.
 - **Several sessions at once**: the scene follows the latest, or stays on the one you choose.
 - **Desktop alerts** when Claude needs you and you are looking elsewhere (off by default).
-- **Nineteen themes**, each with its own drawing and movement. Hide the ones you don't like, or [make your own](docs/THEMES.md).
+- **Twenty themes**, each with its own drawing and movement. Hide the ones you don't like, or [make your own](docs/THEMES.md).
 - **Replay and video** of the last turn, recorded in your browser.
 
-![The nineteen themes](docs/img/themes.jpg)
+![The twenty themes](docs/img/themes.jpg)
 
 The [reference](docs/REFERENCE.md) covers each part of the scene, the themes, the settings and the keyboard.
 

@@ -31,6 +31,7 @@ To see it with a real session, run `npm start` in this folder instead and open h
 | `body(c, x, y, R, k, col, d, tt, ph, a)` | draws a subagent. When `d.ses` is true it is another session: give it a ring |
 | `fin(c, cx, cy, mn, age, tt)` | draws the finale, for up to 8 seconds |
 | `ring` | the context ring: `[dash, gap, width, rounded]`, `null` for a brushed one, or a function |
+| `light` | only for a theme on light paper: the color of that paper, as `'#rrggbb'`. The words and the edges of the scene turn to dark ink. Use dark, strong colors in `states` and `calls` |
 | `halo`, `hot` | how much subagents glow, and how much Ultracode warms the colors |
 | `pic` | leave it out: the picture is added when the theme is accepted |
 

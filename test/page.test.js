@@ -37,11 +37,19 @@ function checkTheme(id, src) {
   assert.ok(o.es && o.en, id);
   assert.strictEqual(o.states.length, 6, id);
   assert.strictEqual(Object.keys(o.calls).sort().join(''), 'abeorw', id);
+  if (o.light !== undefined) assert.match(o.light, /^#[0-9a-f]{6}$/, id + ' light');
   for (const k of ['main', 'chip', 'body'].concat(o.fin && o.fin !== 'true' ? 'fin' : [])) assert.match(src, new RegExp('^function ' + o[k] + '\\(', 'm'), id + ' ' + k);
 }
 test('every theme has colours, a drawing and a name in both languages', () => {
   assert.ok(themes().length >= 18);
   for (const id of themes()) checkTheme(id, fs.readFileSync(path.join(JS, 'themes', id + '.js'), 'utf8'));
+});
+
+test('every theme has its own picture in the strip', () => {
+  const pics = themes().map((id) => +(fs.readFileSync(path.join(JS, 'themes', id + '.js'), 'utf8').match(/^ {2}pic: (\d+),/m) || [])[1]);
+  assert.deepStrictEqual([...pics].sort((a, b) => a - b), pics.map((_, i) => i + 1)); // Cosmos is the first, 0
+  assert.ok(page().includes('0 0/' + (pics.length + 1) * 100 + '% 100%'), 'the size of the strip');
+  assert.ok(page().includes('(100 * pic) / ' + pics.length + ' +'), 'the place of each picture');
 });
 
 test('the theme template is a theme, and clashes with none', () => {
