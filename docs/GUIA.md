@@ -208,6 +208,8 @@ Salida típica:
 | Tecla | Acción |
 |---|---|
 | `1`–`6` | Forzar un estado (útil para enseñar cada uno) |
+| `7` | Ver un `/clear` en la demo |
+| `8` | Ver una herramienta que falla en la demo |
 | `Espacio` | Activar/pausar el ciclo de demo |
 | `A` | Modo ambiente (pantalla completa) |
 | `C` | Activar/desactivar el modo cine |
@@ -227,8 +229,10 @@ Salida típica:
 | 2 | ◎ **Deep focus** — Pensando | violeta | `UserPromptSubmit`, 1,5 s después de `PostToolUse`, `SessionStart` tras compactar | Claude razona. Anillos que respiran y partículas en órbita. |
 | 3 | ≋ **Flow** — Usando herramientas | naranja | `PreToolUse` | Claude lee, busca, edita o ejecuta. Líneas de energía y una burbuja con la llamada real. |
 | 4 | ✓ **Clarity** — Completo | verde agua | `Stop` | El turno terminó. Todo se asienta y un pulso marca el cierre. |
-| 5 | ! **Alert** — Necesita atención | ámbar | `Notification` de permiso, `PermissionRequest`, `PostToolUseFailure` | Claude espera tu permiso o una herramienta falló. Todo vibra en ámbar. |
+| 5 | ! **Alert** — Te necesita | ámbar | `Notification` de permiso, `PermissionRequest`, `StopFailure` | Claude espera tu permiso, o el turno se detuvo por un error de la API. Todo vibra en ámbar hasta que respondes. |
 | 6 | ◉ **Compacting** — Compactando | cian | `PreCompact` | Claude resume su contexto. Todo colapsa hacia un núcleo. |
+
+Una **herramienta que falla** (`PostToolUseFailure`) no es un estado: la escena da una sacudida roja de un segundo, la estrella de esa llamada se rompe y queda como una cruz, y la frase de abajo dice cuál fue. Claude sigue solo, así que no tienes que hacer nada.
 
 ### Variante Ultracode (fuego)
 
@@ -240,7 +244,7 @@ Cuando la sesión tiene **Ultracode** activo, todos los estados pasan a su versi
 | Pensando | Anillos calientes que sueltan chispas en espiral |
 | Herramientas | Chispas disparadas en la dirección del flujo |
 | Subagentes | Planetas y contador de agentes en la cabecera (`· 5 agents`) |
-| Necesita atención | Brasas que suben rápido y llamas que parpadean |
+| Te necesita | Brasas que suben rápido y llamas que parpadean |
 | Completo | Explosión de chispas desde el centro |
 | Compactando | Las brasas caen hacia el núcleo |
 
@@ -550,7 +554,7 @@ Todas las rutas en `http://127.0.0.1:7777`.
 | `open` | objeto[] | con sesión | Sesiones abiertas: `id`, `name`, `st`, `on` si es la de la escena y `ask` si espera tu permiso |
 | `pin` | sí/no | con sesión | Si la escena está fija en esa sesión |
 | `tool` | texto | solo en ese evento | Burbuja de herramienta |
-| `note` | texto | solo en ese evento | Burbuja de aviso (ámbar) |
+| `note` | texto | solo en ese evento | Burbuja de aviso (ámbar; roja si una herramienta falló) |
 | `say` | texto | solo en ese evento | Frase inferior |
 | `wait` | `true` | sin sesiones | Conectado, pero esperando a Claude Code |
 

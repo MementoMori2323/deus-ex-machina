@@ -16,7 +16,7 @@ function labelRep() {
   R.classList.toggle('two', canRec());
 }
 function urgentD(d) {
-  return d.st === 4 && !!d.alert && d.alert.kind !== 'tool';
+  return d.st === 4 && !!d.alert;
 }
 function fromClaude(d) {
   if (!RP) {
@@ -240,12 +240,8 @@ function demoTape() {
     f(2, 350);
     calls[calls.length - 1] = [k + (bad ? '!' : ''), label, ms];
     ctx += 0.02;
-    if (bad) {
-      alert = { kind: 'tool', what: label, at: at };
-      f(4, ms);
-      alert = null;
-      f(1, 1800);
-    } else f(2, ms);
+    f(2, ms);
+    if (bad) f(1, 1800);
   }
   function sub(i, k, v, o, ms) {
     var c = crew[i];

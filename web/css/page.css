@@ -248,6 +248,10 @@ canvas {
   border-color: rgba(255, 190, 60, 0.7) !important;
   background: rgba(255, 190, 60, 0.16) !important;
 }
+.bub.f {
+  border-color: rgba(255, 92, 70, 0.8) !important;
+  background: rgba(255, 62, 48, 0.2) !important;
+}
 @keyframes rise {
   0% {
     transform: translateY(0) scale(0.8);

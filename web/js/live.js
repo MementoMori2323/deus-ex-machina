@@ -1,6 +1,7 @@
 labelCm();
 labelCine();
 labelSave();
+var lastD = null; // what is showing, live or in a replay
 function applyLive(d) {
   if (!d) return;
   var ts = Number(d.ts) || 0;
@@ -14,6 +15,7 @@ function applyLive(d) {
     return;
   }
   lastTs = ts;
+  lastD = d;
   if (!live) {
     setLive(true);
     setAuto(false);
@@ -48,17 +50,19 @@ function applyLive(d) {
   proj = typeof d.proj === 'string' ? d.proj : '';
   if (typeof d.ultra === 'boolean') setUltra(d.ultra);
   if (d.clear) wipe();
+  var bad = broke;
   starsLive(d);
+  bad = broke !== bad && broke; // a call failed just now
   skyLive(d);
   NAG = d.agentsTotal || 0;
   showCU(Math.round(CU * 100));
   var ch = typeof d.st === 'number' && d.st >= 0 && d.st < 6 && d.st !== st;
   if (ch) setState(d.st);
   if (typeof d.tool === 'string' && d.tool && !/^(Agent|Task)\b/.test(d.tool)) bubble(1, d.tool.slice(0, 40));
-  if (typeof d.note === 'string' && d.note) bubble(2, d.note.slice(0, 32));
+  if (typeof d.note === 'string' && d.note) bubble(bad ? 4 : 2, d.note.slice(0, 32));
   say(typeof d.say === 'string' && d.say ? d.say.slice(0, 90) : liveSay(d).slice(0, 110));
   sumLive(d);
-  urgent = d.st === 4 && !!d.alert && d.alert.kind !== 'tool';
+  urgent = urgentD(d);
   tab();
   if (!RP) {
     notify(d);
@@ -75,5 +79,4 @@ function applyLive(d) {
     wasU = urgent;
   }
   if (d.clear) card('clear');
-  if (d.note && d.alert && d.alert.kind === 'tool') cam.k = 1;
 }

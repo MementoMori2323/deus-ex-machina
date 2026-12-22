@@ -9,7 +9,8 @@ Everything the scene shows and every setting. For a quick start, see the [README
 | `SessionStart` | ○ Quiet — idle (◎ after a compaction, Claude keeps working) |
 | `UserPromptSubmit` | ◎ Deep focus — thinking |
 | `PreToolUse` / `PostToolUse` | ≋ Flow — a bubble shows the real call (`Edit · auth.ts`, `Bash · npm test`…) |
-| `PostToolUseFailure`, `PermissionRequest`, `Notification` | ! Alert — amber, with the message |
+| `PostToolUseFailure` | a red jolt of about a second, over whatever state it is in: the call cracks and stays as a red cross, and the line below says which one failed. Claude goes on by itself |
+| `PermissionRequest`, `Notification` | ! Alert — Claude needs you. The scene stays tense, in amber or in the theme's own colour, until you answer |
 | `SubagentStart` / `SubagentStop`, `Task`/`Agent` tool | a planet orbiting Claude per subagent: its task name, what it is doing now and its own tool calls as moons. When it ends, it falls back into the core |
 | `Stop` | ✓ Clarity — the turn is done, settles to idle after 12 s |
 | `PreCompact` / `PostCompact` | ◉ Compacting — everything collapses into a core, then back to work |
@@ -26,9 +27,10 @@ Everything the scene shows and every setting. For a quick start, see the [README
 - **`/clear`**: everything the conversation left flies off the scene and the context ring empties. Press `7` to see it in the demo.
 - **Background subagents**: Claude Code stops while they work and goes on by itself when they report back. The scene treats it all as one turn, so it only says *Done* when everything is.
 - **Live comments** (your choice: the page asks the first time, and the *Comments* button changes it): what Claude writes while it works, as in the chat. The latest one shows over the scene (in ambient mode, in the black band below it, like a subtitle), and the whole turn, with the tools in between, below it. Read from the session's local transcript; private reasoning is never shown. The bridge doesn't read any of it until you turn it on.
+- **Failed calls**: a jolt, not an alert, because there is nothing for you to do. The full alert is only for a permission or a turn stopped by an API error. Press `8` to see one in the demo.
 - **Star details**: hover or tap a star, or use `←` `→`, to see the call, how long it took and whether it failed. Slower calls are bigger.
 - **Desktop alerts** (off by default, *Alerts* button): when Claude needs your permission, the turn stops on an API error, or a turn of 30 s or more finishes. Only when the page isn't in front of you. The tab title and icon always show the state.
-- **Permission alerts** show at once and clear when you answer. Clearing right away needs `/deus-context`; without it, amber lasts until the tool ends.
+- **Permission alerts** show at once and clear when you answer. Clearing right away needs `/deus-context`; without it, amber lasts until the tool ends. Another call that ends or fails meanwhile doesn't take the alert away.
 - **Light on your machine**: as sharp and as fast as your screen allows (60 fps at rest). If a theme can't hold 30 fps on your machine, it loses sharpness step by step until it can or reaches the minimum. The **Saver** button (`S`) caps it at 30 fps, for laptops on battery. Only the theme on screen does any work. Three of the hooks run in the background so Claude doesn't wait for them.
 - **Cinema mode**: a camera that drifts, leans in on new subagents and closes in on whatever needs your permission, with depth, letterbox, subtitles and title cards in ambient mode. Turn it off with `C` or the **Cinema** button; it holds still if your system asks for reduced motion.
 - **Ultracode variant**: it follows Claude Code by itself. While Ultracode is on in the session, however you turned it on, every state catches fire: a living flame floor, sparks, faster motion, an ULTRACODE badge, a spark burst when the turn finishes and a running count of parallel subagents.
@@ -111,4 +113,4 @@ The page lives in `web/`: `js/` holds the scene in parts, `css/` the styles, and
 
 **Themes** are one file each in `web/js/themes`. [THEMES.md](THEMES.md) explains how to make one, with a template. A new one shows up last. Delete a file and that theme is gone, though updating the plugin brings it back.
 
-Keyboard on the page: `1`–`6` force a state · `Space` demo cycle · `A` ambient (full screen) · `C` cinema · `S` saver · `T` theme · `R` replay · `P` pin the session · `←` `→` browse the turn's stars.
+Keyboard on the page: `1`–`6` force a state · `7` `/clear` · `8` a failed call · `Space` demo cycle · `A` ambient (full screen) · `C` cinema · `S` saver · `T` theme · `R` replay · `P` pin the session · `←` `→` browse the turn's stars.

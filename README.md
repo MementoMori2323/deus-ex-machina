@@ -25,7 +25,7 @@ Open the live view with `/deus`, then ask Claude Code:
 
 1. *"Explain how this project is organized."* The scene thinks, then every file Claude reads becomes a star.
 2. *"Use three subagents to review the tests, the docs and the dependencies."* Each one orbits Claude with its task and its own tools.
-3. *"Run the tests and fix what fails."* Failed calls are marked, the scene turns amber if Claude needs your permission, and the summary at the end says whether the tests passed and which files changed.
+3. *"Run the tests and fix what fails."* A failed call gives the scene a red jolt and Claude goes on, the scene turns amber and waits if it needs your permission, and the summary at the end says whether the tests passed and which files changed.
 
 When it finishes, press `R` to play the turn again, or save it as a video.
 

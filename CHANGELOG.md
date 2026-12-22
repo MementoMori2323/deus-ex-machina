@@ -2,6 +2,13 @@
 
 Each version published from `main` becomes a [release](https://github.com/MementoMori2323/deus-ex-machina/releases) with the notes below.
 
+## 1.20.0
+
+- **A failed call is no longer an alert.** It gives the scene a red jolt of about a second and leaves its cross. The full alert is now only for what needs you: a permission, or a turn stopped by an API error. Press `8` to see one in the demo.
+- A pending permission stays on screen when another call fails at the same time. Before, the failure replaced the alert and then cleared it.
+- Without `/deus-context`, the permission alert clears when the approved tool ends, as the guide said.
+- Following another session on the same turn number no longer mixes up the stars.
+
 ## 1.19.0
 
 - **Stay on one session.** With several open, choose which one the scene follows: with the buttons under it, a click on a ringed planet, or `P`. Another session that needs your permission still alerts you.

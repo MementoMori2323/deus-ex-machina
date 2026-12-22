@@ -39,7 +39,11 @@ function loop() {
   }
   if (st === 5 && !live) CU += (0.2 - CU) * Math.min(1, dt * 0.9);
   syncU();
-  if (!live) say(st === 2 ? actText({ v: 'edit', o: 'session.js' }) : '');
+  if (broke && tt - brokeT > BROKE) {
+    broke = null;
+    if (live) say(liveSay(lastD).slice(0, 110));
+  }
+  if (!live) say(broke ? failSay() : st === 2 ? actText({ v: 'edit', o: 'session.js' }) : '');
   if (sayN < sayT.length) sayN = Math.min(sayT.length, sayN + dt * 40);
   var sv = sayT.slice(0, sayN | 0);
   if (sv !== sayKey) {
@@ -48,7 +52,8 @@ function loop() {
   }
   bt -= dt;
   if (bt < 0 && (st === 1 || st === 5 || (!live && (st === 2 || st === 4)))) {
-    bubble(st === 1 ? 0 : st === 2 ? 1 : st === 5 ? 3 : 2);
+    if (st === 2 && auto && Math.random() < 0.16) stumble();
+    else bubble(st === 1 ? 0 : st === 2 ? 1 : st === 5 ? 3 : 2);
     bt = (st === 1 ? 0.9 : 0.7) + Math.random() * 0.9;
   }
   UL += ((ultra ? 1 : 0) - UL) * (1 - Math.exp(-dt * 2.2));
