@@ -2,7 +2,7 @@
 
 **See what Claude Code is doing without reading the terminal.** A live scene in your browser that thinks, works, asks for permission and celebrates along with Claude, driven by what is really happening in your session.
 
-![Four of the themes following the same Claude Code turn](docs/img/hero.gif)
+![Four of the themes following the same Claude Code turn](docs/img/hero.webp)
 
 [Español](#español) · [Reference](docs/REFERENCE.md) · [Privacy](PRIVACY.md) · [Guía completa](docs/GUIA.md)
 
@@ -37,7 +37,7 @@ When it finishes, press `R` to play the turn again, or save it as a video.
 - **Every tool call and every subagent**, by name, with how long it took and whether it failed.
 - **A summary of the turn**: tests, files changed and anything left failing.
 - **Desktop alerts** when Claude needs you and you are looking elsewhere (off by default).
-- **Twenty themes**, each with its own drawing and movement.
+- **Twenty themes**, each with its own drawing and movement. Hide the ones you don't like, or add your own.
 - **Replay and video** of the last turn, recorded in your browser.
 
 ![The twenty themes](docs/img/themes.jpg)
