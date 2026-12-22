@@ -143,7 +143,7 @@ function lab(o, tt, dt) {
     cy = o.cy,
     mn = o.mn,
     rg = o.rg,
-    mv = sc * (1 + 0.35 * UL),
+    mv = sc,
     j,
     q,
     a,
@@ -238,7 +238,7 @@ function lab(o, tt, dt) {
     c.lineTo(
       x,
       lv +
-        Math.sin(j * 0.7 + tt * (3 + 4 * w[2] + 6 * w[4]) * sc) * amp +
+        Math.sin(j * 0.7 + run('boil', (3 + 4 * w[2] + 6 * w[4]) * sc)) * amp +
         Math.sin(j * 0.33 - tt * 2.2 * sc) * amp +
         (w[5] > 0.02 ? w[5] * s * 0.42 * Math.exp(-Math.pow((x - X) / s / 0.28, 2)) : 0),
     );
@@ -391,7 +391,7 @@ function lab(o, tt, dt) {
   // steam, or foam when it boils over
   f = 0.25 * w[1] + 0.3 * w[2] + w[4] + 0.25 * w[3];
   for (j = 0; j < 9; j++) {
-    a = (tt * 0.32 * mv * (1 + w[4]) + j / 9) % 1;
+    a = (run('fume', 0.32 * mv * (1 + w[4])) + j / 9) % 1;
     x = X + Math.sin(a * 5 + j * 2) * s * 0.22 * (0.4 + a);
     y = Y - s * 1.3 - a * s * 0.95;
     c.beginPath();

@@ -18,6 +18,7 @@ function setRes() {
 function pace(raw) {
   if (raw > 0.5) return;
   if (REC) return;
+  if (performance.now() / 1000 - finT < 8) return; // a few heavy seconds are no reason to look worse for good
   lvT += raw;
   lvN++;
   if (lvT < 1) return;
@@ -49,8 +50,9 @@ function Scene(cv, n, sm) {
     cv: cv,
     ctx: cv.getContext('2d'),
     st: 0,
-    w: [1, 0, 0, 0, 0, 0],
+    w: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], // how much of each state is showing, then how fast that changes
     col: S[0].rgb.slice(),
+    cg: S[0].rgb.concat(0, 0, 0), // the colour and how fast it changes
     tr: S[0].trail,
     P: [],
     W: 0,
@@ -59,6 +61,7 @@ function Scene(cv, n, sm) {
     cy: 0,
     mn: 0,
     pulse: -9,
+    wv: [], // the last waves, so a new one never cuts the one before
     wipe: -99,
     fin: -99,
     pa: 0.22,
@@ -106,10 +109,15 @@ function Scene(cv, n, sm) {
     o.ctx.fillStyle = '#07080d';
     o.ctx.fillRect(0, 0, o.W, o.H);
   };
+  o.hit = function (at, a) {
+    o.pulse = at;
+    o.pa = a;
+    if (o.wv.length > 3) o.wv.shift();
+    o.wv.push([at, a]);
+  };
   o.set = function (k) {
     o.st = k;
-    o.pulse = performance.now() / 1000;
-    o.pa = k === 3 || k === 4 ? 0.7 : 0.22;
+    o.hit(performance.now() / 1000, k === 3 || k === 4 ? 0.7 : 0.22);
     if (!sm && ultra && k === 3) burst(o);
   };
   o.frame = function (tt, dt) {
@@ -123,7 +131,6 @@ function Scene(cv, n, sm) {
       mn = o.mn,
       u = o.u,
       s = o.s,
-      k = 1 - Math.exp(-dt * 1.8),
       tg = S[o.st],
       tc = tint(o.st),
       j,
@@ -131,11 +138,16 @@ function Scene(cv, n, sm) {
       r,
       x,
       y,
-      mv = sc * (sm ? 1 : 1 + 0.35 * UL),
+      mv = sc,
       al = 0.55 + 0.45 * IN;
-    for (i = 0; i < 6; i++) w[i] += ((i === o.st ? 1 : 0) - w[i]) * k;
-    for (i = 0; i < 3; i++) o.col[i] += (tc[i] - o.col[i]) * k;
-    o.tr += (tg.trail - o.tr) * k;
+    FRM++;
+    FDT = dt;
+    for (i = 0; i < 6; i++) glide(w, i, 6, i === o.st ? 1 : 0, 3.6, dt);
+    for (i = 0; i < 3; i++) {
+      glide(o.cg, i, 3, tc[i], 3.6, dt);
+      o.col[i] = o.cg[i];
+    }
+    o.tr += (tg.trail - o.tr) * (1 - Math.exp(-dt * 1.8));
     if (SKIN) {
       WORLD[SKIN].main(o, tt, dt);
       return;
@@ -166,7 +178,7 @@ function Scene(cv, n, sm) {
       }
     ctx.globalCompositeOperation = 'lighter';
     if (!sm) {
-      r = mn * (0.05 + 0.006 * Math.sin(tt * (0.9 + 2.2 * w[1] + 3 * w[2] + 5 * w[4]) * mv));
+      r = mn * (0.05 + 0.006 * Math.sin(run('core', (0.9 + 2.2 * w[1] + 3 * w[2] + 5 * w[4]) * mv)));
       g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
       a = o.tr * al * (0.5 + 0.5 * (1 - w[0]));
       g.addColorStop(0, 'rgba(255,255,255,' + 0.9 * a + ')');
@@ -238,20 +250,18 @@ function Scene(cv, n, sm) {
       }
       ctx.setLineDash([]);
     }
-    var age = tt - o.pulse;
-    if (age < 2.6) {
-      for (j = 0; j < 2; j++) {
-        var q = age - j * 0.3;
-        if (q < 0) continue;
-        a = Math.max(0, 1 - q / 2.2) * o.pa * al;
+    o.wv.forEach(function (v) {
+      for (var j = 0; j < 2; j++) {
+        var q = tt - v[0] - j * 0.3;
+        if (q < 0 || q > 2.2) continue;
         ctx.lineWidth = 2.5 * u;
-        ctx.strokeStyle = o.rg(a);
+        ctx.strokeStyle = o.rg((1 - q / 2.2) * v[1] * al);
         ctx.beginPath();
         ctx.arc(cx, cy, q * mn * 0.5 + 2, 0, 6.283);
         ctx.stroke();
       }
-      ctx.lineWidth = 1.5 * u;
-    }
+    });
+    ctx.lineWidth = 1.5 * u;
     var wp = rm ? 0 : Math.max(0, 1 - (tt - o.wipe) / 0.9); // /clear blows them outwards
     var fa = tt - o.fin; // a finale draws them in and lets them go
     if (!rm && fa < 1.6) wp = fa < 0.75 ? -0.5 * (fa / 0.75) : 0.75 * (1 - (fa - 0.75) / 0.85);

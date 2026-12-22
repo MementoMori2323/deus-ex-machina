@@ -28,6 +28,31 @@ var NAG = 0,
   i,
   live = false,
   lastTs = 0;
+// An angle or a phase whose speed changes with the state. It adds up frame by frame:
+// time multiplied by a changing speed would jump, and by more the longer the page has been open.
+var RUN = {},
+  FRM = 0,
+  FDT = 0;
+function run(id, speed) {
+  var r = RUN[id] || (RUN[id] = [0, -1]);
+  if (r[1] !== FRM) {
+    r[0] += speed * FDT;
+    r[1] = FRM;
+  }
+  return r[0];
+}
+function ramp(x, a, b) {
+  x = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return x * x * (3 - 2 * x);
+}
+// Moves v[i] towards its target from rest to rest, with no overshoot; v[i + n] keeps the speed
+function glide(v, i, n, to, w, dt) {
+  var x = v[i] - to,
+    e = Math.exp(-w * dt),
+    q = (v[i + n] + w * x) * dt;
+  v[i] = to + (x + q) * e;
+  v[i + n] = (v[i + n] - w * q) * e;
+}
 function mix(b, c, f) {
   return c ? [b[0] * (1 - f) + c[0] * f, b[1] * (1 - f) + c[1] * f, b[2] * (1 - f) + c[2] * f] : b;
 }

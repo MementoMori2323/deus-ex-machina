@@ -177,7 +177,7 @@ function samurai(o, tt, dt) {
     cy = o.cy,
     mn = o.mn,
     rg = o.rg,
-    mv = sc * (1 + 0.35 * UL),
+    mv = sc,
     j,
     q,
     a,
@@ -224,7 +224,7 @@ function samurai(o, tt, dt) {
     c.fill();
   });
   if (w[1] + w[5] > 0.03) {
-    a = w[5] > w[1] ? 0.62 : Math.sin(tt * 0.4 * mv);
+    a = (0.62 * w[5] + Math.sin(tt * 0.4 * mv) * w[1]) / (w[5] + w[1]);
     c.beginPath();
     c.arc(mx + r * (a > 0 ? 2.05 - 1.75 * Math.abs(a) : -2.05 + 1.75 * Math.abs(a)), my, r * 1.02, 0, 6.283);
     c.fillStyle = 'rgba(8,7,20,' + 0.72 * Math.max(w[1], w[5]) + ')';
@@ -331,7 +331,7 @@ function samurai(o, tt, dt) {
         -u * (1.7 - 0.12 * q) -
           u * f * (0.25 + 0.35 * w[2] - 0.8 * w[0] * 0.4) +
           br +
-          Math.sin(f * 6 - tt * (4 + 4 * w[2] + 5 * w[4]) * sc + q) * u * 0.17 * f,
+          Math.sin(f * 6 - run('scarf', (4 + 4 * w[2] + 5 * w[4]) * sc) + q) * u * 0.17 * f,
       );
     }
     c.lineWidth = u * (0.2 - 0.05 * q);

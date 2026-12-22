@@ -56,6 +56,7 @@ function skyDraw(c, W, H, tt, dt) {
   }
 }
 // The camera: it floats, leans in when something matters and shakes when something breaks
+var cv = [0, 0, 1, 0, 0, 0];
 var cam = { x: 0, y: 0, z: 1, k: 0, t: -99, p: null, s: 1 };
 function look(p, z, secs) {
   cam.p = p;
@@ -66,7 +67,6 @@ function camera(tt, dt, W, H) {
   var x = 0,
     y = 0,
     z = 1,
-    k = Math.min(1, dt * 1.1),
     amb = isAmb();
   if (CINE && !rm) {
     z = amb ? 1.05 : 1.025;
@@ -97,9 +97,16 @@ function camera(tt, dt, W, H) {
     x = Math.max(-mx, Math.min(mx, x));
     y = Math.max(-my, Math.min(my, y));
   }
-  cam.x += (x - cam.x) * k;
-  cam.y += (y - cam.y) * k;
-  cam.z += (z - cam.z) * k;
+  if (hov) cv = [0, 0, 0, 0, 0, 0];
+  cv[0] = cam.x;
+  cv[1] = cam.y;
+  cv[2] = cam.z;
+  glide(cv, 0, 3, x, 2.2, dt);
+  glide(cv, 1, 3, y, 2.2, dt);
+  glide(cv, 2, 3, z, 2.2, dt);
+  cam.x = cv[0];
+  cam.y = cv[1];
+  cam.z = cv[2];
   cam.k = Math.max(0, cam.k - dt * 1.6);
   var lim = Math.max(0, cam.z - 1),
     q = cam.k * cam.k * 7,

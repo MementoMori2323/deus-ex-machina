@@ -20,6 +20,8 @@ function cyBuild(W, H, cx, cy, mn) {
     hh = H * 0.34;
   if (CY.key === k) return;
   CY.key = k;
+  CY.b = [];
+  CY.win = [];
   CY.hy = H * 0.64;
   CY.sh = hh;
   n = document.createElement('canvas');
@@ -35,6 +37,13 @@ function cyBuild(W, H, cx, cy, mn) {
       w = (L ? 26 : 18) + rnd(q) * (L ? 46 : 34);
       sd = Math.abs(x + w / 2 - cx) / (W / 2);
       h = hh * (L ? 0.16 + 0.42 * rnd(q + 0.3) : 0.34 + 0.62 * rnd(q + 0.3)) * (0.45 + 0.6 * sd);
+      if (L) {
+        // what stands in front hides the windows behind
+        CY.win = CY.win.filter(function (z) {
+          return z[0] < x || z[0] > x + w || z[1] < hh - h;
+        });
+      }
+      CY.b.push([x, w, h, L, Math.min(1, sd), rnd(q + 0.6)]);
       c.fillStyle = L ? '#080711' : '#14112a';
       c.fillRect(x, hh - h, w + 1, h);
       c.fillStyle = L ? 'rgba(130,120,220,.4)' : 'rgba(130,120,220,.2)';
@@ -52,6 +61,7 @@ function cyBuild(W, H, cx, cy, mn) {
           (0.22 + 0.6 * rnd(j + q * 3)) +
           ')';
         c.fillRect(wx, wy, 2, 2);
+        CY.win.push([wx, wy, Math.min(1, Math.abs(wx - cx) / (W / 2)), rnd(j * 5 + q), L]);
       }
       if (L && rnd(q + 0.9) > 0.78 && h > 30) {
         c.fillStyle = rnd(q + 0.2) > 0.5 ? 'rgba(255,50,180,.55)' : 'rgba(0,225,245,.5)';
@@ -99,6 +109,154 @@ function cyBuild(W, H, cx, cy, mn) {
   CY.rain = [];
   for (j = 0; j < 150; j++) CY.rain.push([Math.random(), Math.random(), j % 3]);
 }
+// The finale: a blackout, then the city lights up window by window, from the core outwards,
+// in the colours of the turn's calls: the first ones at the centre, the last at the edges
+function cyAt(d, z) {
+  return FIN + 0.05 + 1.5 * Math.pow(d, 0.85) + 0.5 * z;
+}
+function cyCol(d, z) {
+  var n = finK.length;
+  return n ? KC[finK[Math.max(0, Math.min(n - 1, Math.floor((d + (z - 0.5) * 0.12) * n)))]] : S[3].rgb.join();
+}
+function cyGlow(c, W, cx, hy, fh, fa) {
+  c.globalCompositeOperation = 'lighter';
+  for (var j = -5; j <= 5; j++) {
+    var d = Math.abs(j) / 5,
+      a = finO * ramp(fa, cyAt(d, 0) - 0.1, cyAt(d, 0) + 0.7) * (1 - ramp(fa, 5, 7.6)),
+      x = cx + (j / 5) * W * 0.5,
+      r = W * 0.13,
+      v;
+    if (a < 0.01) continue;
+    v = puff(cyCol(d, 0.5));
+    c.globalAlpha = a * 0.42;
+    c.drawImage(v, x - r, hy - CY.sh * 1.05, r * 2, CY.sh * 2.1);
+    c.globalAlpha = a * 0.15; // and its reflection on the wet floor
+    c.drawImage(v, 0, 32, 64, 32, x - r * 0.9, hy, r * 1.8, fh * 0.8);
+  }
+  c.globalAlpha = 1;
+  c.globalCompositeOperation = 'source-over';
+}
+function cyLit(c, hy, fa, tt) {
+  var B = {},
+    top = hy - CY.sh,
+    n = 0;
+  function put(col, a, edge) {
+    a = Math.round(Math.min(1, a) * 5);
+    if (!a) return null;
+    var k = edge + col + '|' + a;
+    return B[k] || (B[k] = { c: col, a: a / 5, e: edge, l: [] });
+  }
+  CY.win.forEach(function (z, i) {
+    if (SAVE && i % 2) return;
+    var t0 = cyAt(z[2], z[3]),
+      f = fa - t0,
+      b;
+    if (f <= 0) return;
+    // it flickers on, stays, and goes back to normal at its own time
+    b =
+      ramp(f, 0, 0.22) * (1 - ramp(fa, 4.4 + z[3] * 2, 5.8 + z[3] * 2)) * (0.85 + 0.15 * Math.sin(tt * 2 + z[3] * 50));
+    if ((b = put(cyCol(z[2], z[3]), b * (z[4] ? 1 : 0.7), 0))) b.l.push(z[0], z[1]);
+    if (f < 0.45 && (b = put('255,255,255', 1 - f / 0.45, 0))) b.l.push(z[0], z[1]);
+  });
+  CY.b.forEach(function (z) {
+    if (!z[3] && z[5] < 0.5) return;
+    var f = fa - cyAt(z[4], z[5] * 0.6),
+      b = put(cyCol(z[4], z[5]), ramp(f, 0, 0.4) * (1 - ramp(fa, 4 + z[5], 6 + z[5])) * (z[3] ? 0.9 : 0.45), 1);
+    if (f > 0 && b) b.l.push(z[0], z[1], z[2]);
+  });
+  c.globalCompositeOperation = 'lighter';
+  c.lineWidth = 1.4;
+  Object.keys(B).forEach(function (k) {
+    var b = B[k],
+      l = b.l;
+    c.beginPath();
+    if (b.e) {
+      for (n = 0; n < l.length; n += 3) {
+        c.moveTo(l[n], hy - l[n + 2] * 0.55);
+        c.lineTo(l[n], hy - l[n + 2]);
+        c.lineTo(l[n] + l[n + 1], hy - l[n + 2]);
+        c.lineTo(l[n] + l[n + 1], hy - l[n + 2] * 0.8);
+      }
+      c.strokeStyle = 'rgba(' + b.c + ',' + b.a * 0.7 * finO + ')';
+      c.stroke();
+    } else {
+      for (n = 0; n < l.length; n += 2) c.rect(l[n] - 0.5, top + l[n + 1] - 0.5, 3, 3);
+      c.fillStyle = 'rgba(' + b.c + ',' + b.a * finO + ')';
+      c.fill();
+    }
+  });
+  c.globalCompositeOperation = 'source-over';
+}
+// Every call runs to the core along a circuit; the core then sends a wave over the ground
+function cyFin(c, cx, cy, mn, age) {
+  var k = Math.max(1, mn / 480),
+    f,
+    q;
+  c.globalCompositeOperation = 'lighter';
+  c.lineJoin = 'round';
+  c.lineCap = 'butt';
+  if (age < FIN + 0.1) {
+    stars.forEach(function (s, i) {
+      if (!s.x) return;
+      f = (age - (i / stars.length) * 0.22) / (FIN - 0.2);
+      if (f <= 0 || f >= 1.25) return;
+      var dx = s.x - cx,
+        dy = s.y - cy,
+        m = Math.min(Math.abs(dx), Math.abs(dy)),
+        x = cx + (dx < 0 ? -m : m),
+        y = cy + (dy < 0 ? -m : m),
+        l = Math.hypot(s.x - x, s.y - y) + m * 1.414,
+        z = l * 0.25;
+      f = f * f * (l + z);
+      c.beginPath();
+      c.moveTo(s.x, s.y);
+      c.lineTo(x, y);
+      c.lineTo(cx, cy);
+      c.lineWidth = 1 * k;
+      c.strokeStyle = 'rgba(' + KC[s.k] + ',' + 0.25 * Math.max(0, 1 - f / (l + z)) + ')';
+      c.stroke();
+      c.setLineDash([z, l * 3]);
+      c.lineDashOffset = z - f;
+      [7, 2.4].forEach(function (b, j) {
+        c.lineWidth = b * k;
+        c.strokeStyle = 'rgba(' + KC[s.k] + ',' + (j ? 0.95 : 0.2) + ')';
+        c.stroke();
+      });
+      c.setLineDash([]);
+    });
+    return;
+  }
+  // a column of light, and rings over the floor
+  f = age - FIN;
+  if (f < 1.1) {
+    var a = ramp(f, 0, 0.12) * Math.pow(1 - f / 1.1, 2),
+      r = mn * (0.03 + 0.16 * f),
+      g = c.createLinearGradient(cx - r, 0, cx + r, 0);
+    g.addColorStop(0, main.rg(0));
+    g.addColorStop(0.5, 'rgba(255,255,255,' + 0.55 * a + ')');
+    g.addColorStop(1, main.rg(0));
+    c.fillStyle = g;
+    c.fillRect(cx - r, 0, r * 2, CY.hy + main.H * 0.14);
+  }
+  for (q = 0; q < 3; q++) {
+    var u = (f - q * 0.16) / 1.7;
+    if (u <= 0 || u >= 1) continue;
+    c.save();
+    c.beginPath();
+    c.rect(0, CY.hy, main.W, main.H);
+    c.clip();
+    c.save();
+    c.translate(cx, CY.hy + main.H * 0.14);
+    c.scale(1, 0.24);
+    c.beginPath();
+    c.arc(0, 0, main.W * 0.75 * (1 - Math.pow(1 - u, 2.2)) + 1, 0, 6.283);
+    c.restore();
+    c.lineWidth = (q ? 1.4 : 3) * k;
+    c.strokeStyle = main.rg((q ? 0.4 : 0.8) * (1 - u) * (1 - u));
+    c.stroke();
+    c.restore();
+  }
+}
 var GLY = 'アイウエオカキクケコサシスセソ01<>{}/=+*';
 function cyber(o, tt, dt) {
   var c = o.ctx,
@@ -109,7 +267,7 @@ function cyber(o, tt, dt) {
     cy = o.cy,
     mn = o.mn,
     rg = o.rg,
-    mv = sc * (1 + 0.35 * UL),
+    mv = sc,
     hy,
     g,
     j,
@@ -121,7 +279,10 @@ function cyber(o, tt, dt) {
     f,
     age = tt - o.pulse,
     fh,
-    al = 0.55 + 0.45 * IN;
+    al = 0.55 + 0.45 * IN,
+    fa = tt - finT,
+    // the power goes out before the finale and comes back with it
+    pw = fa < 3 ? 1 - 0.9 * finO * ramp(fa, 0, 0.5) * (1 - ramp(fa, FIN, 2.4)) : 1;
   cyBuild(W, H, cx, cy, mn);
   hy = CY.hy;
   fh = H - hy;
@@ -130,16 +291,21 @@ function cyber(o, tt, dt) {
   c.fillRect(0, 0, W, H);
   g = c.createLinearGradient(0, hy - H * 0.34, 0, hy);
   g.addColorStop(0, rg(0));
-  g.addColorStop(1, rg(0.24 * al));
+  g.addColorStop(1, rg(0.24 * al * pw));
   c.fillStyle = g;
   c.fillRect(0, hy - H * 0.34, W, H * 0.34);
+  var lit = fa > FIN && fa < 8.2 && finO > 0;
+  if (lit) cyGlow(c, W, cx, hy, fh, fa);
+  c.globalAlpha = 0.12 + 0.88 * pw;
   c.drawImage(CY.sky, 0, hy - CY.sh, W, CY.sh);
+  c.globalAlpha = 1;
+  if (lit) cyLit(c, hy, fa, tt);
   // floor
   CY.g += dt * mv * (0.35 + 0.7 * w[1] + 2.6 * w[2] + 0.4 * w[4] - 3.2 * w[5]);
   g = c.createLinearGradient(0, hy, 0, H);
-  g.addColorStop(0, rg(0.08));
-  g.addColorStop(0.25, rg(0.34 * al));
-  g.addColorStop(1, rg(0.62 * al));
+  g.addColorStop(0, rg(0.08 * pw));
+  g.addColorStop(0.25, rg(0.34 * al * pw));
+  g.addColorStop(1, rg(0.62 * al * pw));
   c.strokeStyle = g;
   c.lineWidth = 1;
   c.beginPath();
@@ -154,7 +320,7 @@ function cyber(o, tt, dt) {
     c.lineTo(W, y);
   }
   c.stroke();
-  c.fillStyle = rg(0.55 * al);
+  c.fillStyle = rg(0.55 * al * pw);
   c.fillRect(0, hy, W, 1);
   c.globalCompositeOperation = 'lighter';
   c.save();
@@ -171,7 +337,7 @@ function cyber(o, tt, dt) {
   r = mn * 0.11 * (1 + 0.5 * w[3]);
   g = c.createLinearGradient(cx - r, 0, cx + r, 0);
   g.addColorStop(0, rg(0));
-  g.addColorStop(0.5, rg((0.05 + 0.05 * w[1] + 0.16 * w[3] + 0.08 * w[5]) * al));
+  g.addColorStop(0.5, rg((0.05 + 0.05 * w[1] + 0.16 * w[3] + 0.08 * w[5]) * al * pw));
   g.addColorStop(1, rg(0));
   c.fillStyle = g;
   c.fillRect(cx - r, 0, 2 * r, hy + fh * 0.42);
@@ -259,7 +425,15 @@ function cyber(o, tt, dt) {
     if (a < 0.015) continue;
     f = 1 - w[1] * (rm ? 0 : 1) * (1 - Math.abs(Math.cos(tt * 0.4 * (1 + j * 0.16) * (j % 2 ? -1 : 1) + j * 0.9)));
     c.beginPath();
-    hex(c, cx, cy, r, tt * mv * 0.16 * (j % 2 ? -1 : 1) * (1 - w[3]) + 0.5236, Math.max(0.03, f), j * 1.0472 * w[1]);
+    hex(
+      c,
+      cx,
+      cy,
+      r,
+      run('rings', mv * 0.16 * (1 - w[3])) * (j % 2 ? -1 : 1) + 0.5236,
+      Math.max(0.03, f),
+      j * 1.0472 * w[1],
+    );
     if (j % 2) c.setLineDash([r * 0.42, r * 0.16]);
     c.lineWidth = j % 2 ? 1.4 : 2;
     c.strokeStyle = rg(a);
@@ -302,7 +476,7 @@ function cyber(o, tt, dt) {
     }
   }
   // the core itself
-  r = mn * (0.045 + 0.004 * Math.sin(tt * (1.2 + 3 * w[2] + 5 * w[4]) * mv) + 0.012 * w[3] + 0.018 * w[5]);
+  r = mn * (0.045 + 0.004 * Math.sin(run('core', (1.2 + 3 * w[2] + 5 * w[4]) * mv)) + 0.012 * w[3] + 0.018 * w[5]);
   g = c.createRadialGradient(cx, cy, 0, cx, cy, r * 3);
   g.addColorStop(0, rg(0.5 * al));
   g.addColorStop(1, rg(0));
@@ -337,8 +511,8 @@ function cyber(o, tt, dt) {
   }
   if (UL > 0.01) fire(o, tt, dt, mv, al);
   c.globalCompositeOperation = 'source-over';
-  // glitch: torn slices when something needs you, and for an instant on every change
-  f = rm ? 0 : w[4] > 0.3 && (tt * 0.7) % 1 < 0.2 ? 1 : age < 0.22 ? 0.6 : 0;
+  // glitch: torn slices when something needs you
+  f = rm ? 0 : (tt * 0.7) % 1 < 0.2 ? ramp(w[4], 0.3, 0.9) : 0;
   if (f) {
     a = Math.floor(tt * 18);
     r = o.cv.width / W;
@@ -435,6 +609,7 @@ theme('cyberpunk', {
   // read, edit, shell, web, agent, other
   calls: { r: '60,170,255', e: '255,150,40', b: '60,255,150', w: '185,110,255', a: '255,70,170', o: '190,205,225' },
   main: cyber,
+  fin: cyFin,
   ring: [0.62, 0.38, 5, 0],
   chip: hexChip,
   body: drone,

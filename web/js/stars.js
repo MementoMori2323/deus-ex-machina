@@ -23,8 +23,7 @@ function wipe() {
   stars = [];
   hov = null;
   main.wipe = wipeT;
-  main.pulse = wipeT;
-  main.pa = 0.7;
+  main.hit(wipeT, 0.7);
   if (!rm) warp = 0.9;
 }
 function wipeDraw(c, cx, cy, mn, tt) {
@@ -73,7 +72,36 @@ function wipeDraw(c, cx, cy, mn, tt) {
     }
   });
 }
+// The stars of the turn before sink into the core while the new one begins
+var away = [],
+  awayT = -99;
+function awayDraw(c, cx, cy, mn, tt) {
+  if (!away.length) return;
+  var k = Math.max(1, mn / 480),
+    f = 0;
+  away.forEach(function (s, i) {
+    var q = Math.min(1, Math.max(0, (tt - awayT - i * 0.012) / 0.8)),
+      m = rm ? 1 : 1 - 0.45 * q * q * q,
+      a = 1 - ramp(q, 0.15, 1),
+      x = cx + (s.x - cx) * m,
+      y = cy + (s.y - cy) * m;
+    f = q;
+    if (a <= 0) return;
+    if (SKIN) return WORLD[SKIN].chip(c, x, y, 3.9 * k, KC[s.k], a, s);
+    c.fillStyle = 'rgba(' + KC[s.k] + ',' + a + ')';
+    c.beginPath();
+    c.arc(x, y, 3.4 * k, 0, 6.283);
+    c.fill();
+  });
+  if (f >= 1) away = [];
+}
 function clearStars() {
+  if (stars.length) {
+    away = stars.filter(function (s) {
+      return s.x;
+    });
+    awayT = performance.now() / 1000;
+  }
   stars = [];
   callsN = 0;
   hov = null;
@@ -210,7 +238,7 @@ function starsDraw(c, cx, cy, mn, tt) {
     age,
     z,
     k = Math.max(1, mn / 480),
-    dim = st === 0 ? 0.5 : 1;
+    dim = 1 - 0.5 * main.w[0];
   c.lineCap = 'round';
   for (q = 0; q < stars.length; q++) {
     s = stars[q];
@@ -361,6 +389,7 @@ function fxDraw(tt, W, H) {
   }
   if (tt - wipeT < 2.6) wipeDraw(c, cx, cy, mn, tt);
   finDraw(c, cx, cy, mn, tt);
+  awayDraw(c, cx, cy, mn, tt);
   starsDraw(c, cx, cy, mn, tt);
   c.lineCap = 'round';
   crewDraw(c, cx, cy, mn, tt, fdt);

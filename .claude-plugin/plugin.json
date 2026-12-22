@@ -1,6 +1,6 @@
 {
   "name": "deus-ex-machina",
-  "version": "1.14.0",
+  "version": "1.15.0",
   "description": "A live visual environment that reacts to what Claude Code is actually doing: thinking, using tools, running subagents, asking permission, compacting or finishing.",
   "author": {
     "name": "Abraham Tardencilla"

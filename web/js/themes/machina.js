@@ -229,7 +229,7 @@ function machina(o, tt, dt) {
     cy = o.cy,
     mn = o.mn,
     rg = o.rg,
-    mv = sc * (1 + 0.35 * UL),
+    mv = sc,
     al = 0.6 + 0.4 * IN,
     j,
     q,
@@ -362,7 +362,7 @@ function machina(o, tt, dt) {
       for (j = q; j < 144; j += 2) {
         a = j * 0.043633 + tt * 0.012 * mv;
         r = j % 12 < 6 ? 0.5 + 0.42 * rnd(Math.floor(j / 12)) : 0.36 + 0.1 * rnd(j);
-        r *= 0.72 + 0.28 * w[3] + 0.1 * Math.sin(tt * (1.5 + 5 * w[4]) * sc + Math.floor(j / 12) * 1.7);
+        r *= 0.72 + 0.28 * w[3] + 0.1 * Math.sin(run('rays', (1.5 + 5 * w[4]) * sc) + Math.floor(j / 12) * 1.7);
         x = mn * (0.2 + 0.02 * rnd(j + 9));
         r = Math.max(r * mn, x);
         c.moveTo(cx + Math.cos(a) * x, cy + Math.sin(a) * x);

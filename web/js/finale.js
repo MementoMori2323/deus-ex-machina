@@ -2,6 +2,7 @@
 // How each theme ends a turn: a few seconds, made from what the turn did.
 var FIN = 0.75, // when what gathered bursts
   finT = -99,
+  finO = 0, // fades it out if something else begins
   finK = [],
   GAL = [];
 for (i = 0; i < 900; i++) {
@@ -38,13 +39,22 @@ function finale() {
   finK = stars.map(function (s) {
     return s.k;
   });
+  finO = 1;
   main.fin = SKIN ? -99 : finT;
+  if (!SKIN || WORLD[SKIN].fin) {
+    // the wave leaves when it bursts, not before
+    main.wv.pop();
+    main.hit(finT + FIN, 0.7);
+  }
 }
 function finDraw(c, cx, cy, mn, tt) {
   var age = tt - finT;
-  if (age > 6.6 || st !== 3) return;
+  if (st !== 3) finO = Math.max(0, finO - fdt / 0.6);
+  if (age > 8 || !finO) return;
   c.save();
+  c.globalAlpha = finO;
   if (!SKIN) nova(c, cx, cy, mn, age, tt);
+  else if (WORLD[SKIN].fin) WORLD[SKIN].fin(c, cx, cy, mn, age, tt);
   c.restore();
 }
 // Cosmos: every call sends its light to the core, it bursts and leaves a galaxy in their colours
@@ -96,6 +106,7 @@ function nova(c, cx, cy, mn, age, tt) {
     c.fillRect(x - r, y - r, r * 2, r * 2);
   }
   if (b < 0.7) disc(cx, cy, mn * (0.16 + b * 0.55), 0.6 * Math.pow(1 - b / 0.7, 2));
+  if (b > 5.8) return;
   c.translate(cx, cy);
   c.rotate(-0.32);
   for (q = 0; q < 2; q++) {
@@ -110,7 +121,7 @@ function nova(c, cx, cy, mn, age, tt) {
   }
   // the galaxy opens, turns faster inside than outside, and fades into the calm of the theme
   var open = 1 - Math.pow(1 - Math.min(1, b / 1.5), 3),
-    fade = Math.min(1, b / 0.25) * Math.min(1, Math.max(0, (5.6 - b) / 2.2)),
+    fade = Math.min(1, b / 0.25) * ramp(5.8 - b, 0, 2.6),
     n = SAVE ? 350 : GAL.length,
     ks = finK.length ? finK : [''],
     spin = b * 0.55 + 1.6 * (1 - open),
@@ -123,7 +134,7 @@ function nova(c, cx, cy, mn, age, tt) {
   Object.keys(by).forEach(function (z) {
     var col = z ? KC[z] : S[3].rgb.join();
     if (!SAVE) {
-      c.globalAlpha = fade * 0.11;
+      c.globalAlpha = finO * fade * 0.11;
       by[z].forEach(function (p, i) {
         if (i % 8) return;
         var w = p[1] - spin * (1.5 - p[0]),
@@ -131,7 +142,7 @@ function nova(c, cx, cy, mn, age, tt) {
           s = mn * (0.07 + 0.05 * p[0]) * open;
         c.drawImage(puff(col), Math.cos(w) * r - s, Math.sin(w) * r * 0.42 - s * 0.7, s * 2, s * 1.4);
       });
-      c.globalAlpha = 1;
+      c.globalAlpha = finO;
     }
     // stars, and their white hearts
     [0, 1].forEach(function (lit) {

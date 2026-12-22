@@ -232,7 +232,8 @@ function rose(o, c, tt, lead) {
     if (age < 0.25) return;
     c.save();
     c.rotate(ang);
-    b = w[4] > 0.5 ? 0.35 : s.f === '~' ? 0.55 + 0.35 * Math.sin(tt * 6 * sc) : 0.88;
+    b = s.f === '~' ? 0.55 + 0.35 * Math.sin(tt * 6 * sc) : 0.88;
+    b += (0.35 - b) * w[4];
     pane([GS.p1, GS.p2, GS.p3][ring], s.f === '!' ? '90,16,22' : KC[s.k], b * (0.55 + 0.45 * Math.min(1, age)));
     if (age < 1.2) {
       c.fillStyle = 'rgba(255,255,255,' + (1.2 - age) * 0.7 + ')';
@@ -295,7 +296,8 @@ function glass(o, tt, dt) {
   c.drawImage(GS.o, -mn * 0.38, -mn * 0.38, mn * 0.76, mn * 0.76);
   // Claude: the sun in the middle pane
   r = mn * 0.074;
-  b = 0.55 + 0.1 * Math.sin(tt * (1.3 + 3 * w[4]) * sc) + 0.35 * (w[3] + w[4]) + 0.2 * (w[1] + w[2]) - 0.3 * w[5];
+  b =
+    0.55 + 0.1 * Math.sin(run('lamp', (1.3 + 3 * w[4]) * sc)) + 0.35 * (w[3] + w[4]) + 0.2 * (w[1] + w[2]) - 0.3 * w[5];
   c.fillStyle = '#050507';
   c.beginPath();
   c.arc(0, 0, r * 1.06, 0, 6.283);
@@ -307,7 +309,7 @@ function glass(o, tt, dt) {
   for (q = 0; q < 2; q++) {
     c.beginPath();
     for (j = 0; j <= 32; j++) {
-      a = (j / 32) * 6.28318 + tt * (q ? -0.12 : 0.1) * mv * (1 + 3 * w[2]);
+      a = (j / 32) * 6.28318 + run('rose', mv * (1 + 3 * w[2])) * (q ? -0.12 : 0.1);
       var z = j % 2 ? r * (q ? 0.42 : 0.5) : r * (q ? 0.72 : 0.96);
       c[j ? 'lineTo' : 'moveTo'](Math.cos(a) * z, Math.sin(a) * z);
     }

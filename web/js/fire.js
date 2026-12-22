@@ -63,7 +63,7 @@ function emit(o, k) {
 }
 function floor(c, W, H, tt) {
   var k = main.st,
-    mv = sc * (1 + 0.35 * UL),
+    mv = sc,
     F = FF[k] * UL * (k === 4 ? 0.85 + 0.15 * Math.sin(tt * 13) : 1),
     j,
     x,

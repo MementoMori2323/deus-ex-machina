@@ -212,7 +212,7 @@ function egypt(o, tt, dt) {
     cy = o.cy,
     mn = o.mn,
     rg = o.rg,
-    mv = sc * (1 + 0.35 * UL),
+    mv = sc,
     j,
     q,
     a,
@@ -284,7 +284,7 @@ function egypt(o, tt, dt) {
   // the wheel of signs
   f = 0.35 * w[0] + w[1] + 0.5 * w[2] + 0.5 * w[3] + 0.8 * w[5];
   r = mn * (0.335 - 0.07 * w[5]);
-  a = tt * (0.05 + 0.12 * w[1] - 0.9 * w[5]) * mv;
+  a = run('disc', (0.05 + 0.12 * w[1] - 0.9 * w[5]) * mv);
   c.beginPath();
   c.arc(cx, cy, r + mn * 0.03, 0, 6.283);
   c.moveTo(cx + r - mn * 0.03, cy);

@@ -171,7 +171,7 @@ function vinyl(o, tt, dt) {
     cy = o.cy,
     mn = o.mn,
     rg = o.rg,
-    mv = sc * (1 + 0.35 * UL),
+    mv = sc,
     j,
     q,
     a,
@@ -202,11 +202,10 @@ function vinyl(o, tt, dt) {
     for (j = 0; j < n; j++) {
       a = (j / n) * 6.28318 - 1.5708;
       var m = j < n / 2 ? j : n - j,
-        v =
-          w[2] > 0.3
-            ? Math.abs(Math.sin(tt * 5.3 * mv + m * 0.9) * Math.sin(tt * 3.1 * mv + m * 0.37))
-            : 0.5 + 0.5 * Math.sin(tt * 2.4 * mv - m * 0.42);
-      if (w[4] > 0.5) v = rnd(m + Math.floor(tt * 11 * sc));
+        v = 0.5 + 0.5 * Math.sin(tt * 2.4 * mv - m * 0.42);
+      v +=
+        (Math.abs(Math.sin(tt * 5.3 * mv + m * 0.9) * Math.sin(tt * 3.1 * mv + m * 0.37)) - v) * ramp(w[2], 0.05, 0.6);
+      v += (rnd(m + Math.floor(tt * 11 * sc)) - v) * ramp(w[4], 0.2, 0.8);
       r = R * 1.11;
       x = mn * (0.006 + 0.062 * v * f);
       c.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);

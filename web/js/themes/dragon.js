@@ -307,7 +307,7 @@ function dragon(o, tt, dt) {
     cy = o.cy,
     mn = o.mn,
     rg = o.rg,
-    mv = sc * (1 + 0.35 * UL),
+    mv = sc,
     j,
     q,
     a,
@@ -326,9 +326,9 @@ function dragon(o, tt, dt) {
   c.lineJoin = 'round';
   c.drawImage(DR.bg, 0, 0, W, H);
   glowAt(c, cx, cy, mn * 0.6, hue, 0.17 + 0.1 * w[3] + 0.14 * w[4]);
-  var br = Math.sin(tt * (1.1 + 0.6 * w[2] + 1.3 * w[4]) * sc),
+  var br = Math.sin(run('breath', (1.1 + 0.6 * w[2] + 1.3 * w[4]) * sc)),
     op = 0.12 * w[1] + 0.42 * w[2] + 0.65 * w[3] + w[4] - 0.05 * w[0];
-  (op = Math.max(0, op + 0.06 * Math.sin(tt * 2 * mv) * (w[2] + w[3]))), (cy0 = cy + mn * 0.13);
+  ((op = Math.max(0, op + 0.06 * Math.sin(tt * 2 * mv) * (w[2] + w[3]))), (cy0 = cy + mn * 0.13));
   drWing(c, cx - mn * 0.1, cy0 - mn * 0.03, -1, mn * 0.27, op, col, 1);
   drWing(c, cx + mn * 0.1, cy0 - mn * 0.03, 1, mn * 0.27, op, col, 1);
   // the coils

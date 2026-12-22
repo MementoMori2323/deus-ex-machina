@@ -137,7 +137,7 @@ function wizard(o, tt, dt) {
     cy = o.cy,
     mn = o.mn,
     rg = o.rg,
-    mv = sc * (1 + 0.35 * UL),
+    mv = sc,
     j,
     q,
     a,
@@ -203,7 +203,7 @@ function wizard(o, tt, dt) {
   // the magic circle
   f = 0.16 * w[0] + 0.95 * w[1] + 0.4 * w[2] + 0.55 * w[3] + 0.75 * w[4] + 0.7 * w[5];
   s = (1 - 0.45 * w[5] * (0.5 + 0.5 * Math.sin(tt * 1.7 * mv))) * (1 + 0.05 * w[3]);
-  a = tt * (0.08 + 0.22 * w[1] + 0.3 * w[2] - 1.1 * w[5]) * mv * (1 - 0.8 * w[4]);
+  a = run('circle', (0.08 + 0.22 * w[1] + 0.3 * w[2] - 1.1 * w[5]) * mv * (1 - 0.8 * w[4]));
   WZ.f += 0;
   var R = mn * 0.33 * s,
     K = cy;
@@ -246,8 +246,8 @@ function wizard(o, tt, dt) {
   // letters that lift off the page
   c.beginPath();
   for (j = 0; j < 16; j++) {
-    q = (tt * (0.05 + 0.13 * w[1] + 0.2 * w[2] + 0.12 * w[3]) * mv + j / 16) % 1;
-    if (w[5] > 0.5) q = 1 - ((tt * 0.5 * mv + j / 16) % 1);
+    q = (run('letters', (0.05 + 0.13 * w[1] + 0.2 * w[2] + 0.12 * w[3] - 0.55 * w[5]) * mv) + j / 16) % 1;
+    if (q < 0) q++;
     x = cx + Math.sin(j * 2.4 + q * 4) * mn * (0.03 + 0.13 * q);
     y = by - mn * (0.02 + 0.3 * q);
     if (Math.sin(q * 3.14) > 0.25) glyph(c, j + 30, x, y, mn * 0.0085 * Math.sin(q * 3.14), q * 2 - 1);
@@ -313,7 +313,7 @@ function wizard(o, tt, dt) {
   f = w[1] + w[2] * 1.4;
   if (f > 0.05 && op > 0.9)
     for (j = 0; j < (w[2] > 0.5 ? 3 : 2); j++) {
-      q = (tt * (0.45 * w[1] + 1.1 * w[2]) * mv + j * 0.37) % 1;
+      q = (run('pages', (0.45 * w[1] + 1.1 * w[2]) * mv) + j * 0.37) % 1;
       q = q * q * (3 - 2 * q);
       page(0.2 + q * 2.74, 0, 'rgba(236,222,192,' + Math.min(1, f) * 0.95 + ')', 'rgba(70,45,30,.5)', 0.98);
     }

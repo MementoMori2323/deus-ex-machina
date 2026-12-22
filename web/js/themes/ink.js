@@ -101,7 +101,7 @@ function ink(o, tt, dt) {
     cx = o.cx,
     cy = o.cy,
     mn = o.mn,
-    mv = sc * (1 + 0.35 * UL),
+    mv = sc,
     j,
     q,
     a,
@@ -240,7 +240,7 @@ function ink(o, tt, dt) {
       })(j);
     }
   // the drop
-  r = mn * (0.042 + 0.004 * Math.sin(tt * (1.2 + 2 * w[1] + 4 * w[4]) * sc) + 0.012 * w[3] + 0.02 * w[5]);
+  r = mn * (0.042 + 0.004 * Math.sin(run('drop', (1.2 + 2 * w[1] + 4 * w[4]) * sc)) + 0.012 * w[3] + 0.02 * w[5]);
   c.fillStyle = 'rgb(15,14,12)';
   c.beginPath();
   c.arc(cx, cy, r * 1.35, 0, 6.283);

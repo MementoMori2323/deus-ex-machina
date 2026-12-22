@@ -213,7 +213,7 @@ function forest(o, tt, dt) {
   f = w[2] + w[1] * 0.5 + w[5];
   if (f > 0.05)
     for (d = 0; d < 7; d++) {
-      a = (tt * (1.1 * w[2] + 0.45 * w[1] + 0.01 - 1.2 * w[5]) * mv) / still;
+      a = run('sap', ((1.1 * w[2] + 0.45 * w[1] + 0.01 - 1.2 * w[5]) * mv) / still);
       a = (((a % 1) + 1) % 1) * 9 - 1;
       g = Math.exp(-(d - a) * (d - a) * 0.9) * f;
       if (g < 0.03 || !L[d].length) continue;

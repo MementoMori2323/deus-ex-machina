@@ -242,7 +242,7 @@ function silk(o, tt, dt) {
     cy = o.cy,
     mn = o.mn,
     rg = o.rg,
-    mv = sc * (1 + 0.35 * UL),
+    mv = sc,
     j,
     q,
     a,
@@ -272,7 +272,7 @@ function silk(o, tt, dt) {
   // bells
   SK.b.forEach(function (b) {
     a =
-      Math.sin(tt * (1.1 + 2.2 * w[3] + 1.2 * w[2]) * sc + b[3]) * (0.03 + 0.05 * w[2] + 0.3 * w[3]) +
+      Math.sin(run('bells', (1.1 + 2.2 * w[3] + 1.2 * w[2]) * sc) + b[3]) * (0.03 + 0.05 * w[2] + 0.3 * w[3]) +
       w[4] * Math.sin(tt * 21 * sc + b[3]) * 0.05;
     c.save();
     c.translate(b[0], 0);
@@ -319,7 +319,7 @@ function silk(o, tt, dt) {
   f = 0.12 * w[0] + w[1] + 0.18 * w[2] + 0.5 * w[3] + 0.3 * w[4];
   var n = 12,
     rot = tt * 0.05 * mv,
-    pr = w[1] > 0.5 ? 0.5 - 0.5 * Math.cos(tt * 0.35 * mv + 1.2) : 0.75,
+    pr = 0.75 - (0.25 + 0.5 * Math.cos(tt * 0.35 * mv + 1.2)) * w[1],
     cyW = cy - mn * 0.02;
   c.beginPath();
   for (j = 0; j < n; j++) {

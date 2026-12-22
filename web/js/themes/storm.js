@@ -110,7 +110,7 @@ function storm(o, tt, dt) {
     mn = o.mn,
     rg = o.rg,
     still = 1 - 0.98 * w[4],
-    mv = sc * (1 + 0.35 * UL),
+    mv = sc,
     j,
     a,
     r,

@@ -16,7 +16,7 @@ function terminal(o, tt, dt) {
     cy = o.cy,
     mn = o.mn,
     rg = o.rg,
-    mv = sc * (1 + 0.35 * UL),
+    mv = sc,
     k = W + 'x' + H + o.cv.width,
     fs = Math.max(11, mn * 0.0235),
     al = 0.6 + 0.4 * IN,
@@ -51,7 +51,7 @@ function terminal(o, tt, dt) {
   z.fill(0);
   L.fill(0);
   // donut
-  var A = tt * (0.5 + 0.5 * w[1] + 1.1 * w[2] + 1.8 * w[5]) * mv,
+  var A = run('donut', (0.5 + 0.5 * w[1] + 1.1 * w[2] + 1.8 * w[5]) * mv),
     B = tt * 0.33 * mv,
     cA = Math.cos(A),
     sA = Math.sin(A),
@@ -137,8 +137,8 @@ function terminal(o, tt, dt) {
         var gap = (((q - Math.floor(fr * spd)) % 61) + 61) % 61;
         if (gap < 30) {
           ch = CODE.charAt(at);
-          if (gap > 21) (s1 += ch), (s0 += ' ');
-          else (s0 += ch), (s1 += ' ');
+          if (gap > 21) ((s1 += ch), (s0 += ' '));
+          else ((s0 += ch), (s1 += ' '));
           continue;
         }
       }

@@ -241,7 +241,7 @@ function clawd(o, tt, dt) {
     mn = o.mn,
     z = Math.max(1, Math.round((mn / 215) * res()) / res()),
     k = W + 'x' + H + '@' + z,
-    mv = sc * (1 + 0.35 * UL),
+    mv = sc,
     j,
     q,
     a,
@@ -284,7 +284,7 @@ function clawd(o, tt, dt) {
     x = cx + (j - 13) * u * 0.085;
     y = cy - u * 0.34 + Math.abs(((j + 400) % 9) - 4) * -1.6 + 7;
     F('#2a1c17', x - 3, y - 1, u * 0.085 + 1, 1);
-    f = 0.35 + 0.65 * (Math.floor(tt * (1 + 3 * w[2] + 5 * w[4]) * mv + j) % 3 === 0 ? 1 : 0.15);
+    f = 0.35 + 0.65 * (Math.floor(run('lights', (1 + 3 * w[2] + 5 * w[4]) * mv) + j) % 3 === 0 ? 1 : 0.15);
     F('rgba(' + ac + ',' + f + ')', x, y, 2, 3);
   }
   c.globalCompositeOperation = 'lighter';
@@ -296,7 +296,7 @@ function clawd(o, tt, dt) {
   c.globalCompositeOperation = 'source-over';
   // the monitor on the side table goes on with the work
   for (j = 0; j < 5; j++) {
-    q = 4 + Math.floor(rnd(j + Math.floor(tt * 2.2 * mv * w[2] + j * 0.3)) * 16);
+    q = 4 + Math.floor(rnd(j + Math.floor(run('screen', 2.2 * mv * w[2]) + j * 0.3)) * 16);
     F('rgba(' + (j % 2 ? ac : '150,160,190') + ',' + (0.25 + 0.6 * w[2]) + ')', CW.lx - 11, CW.my + 4 + j * 2, q, 1);
   }
   // who wears what

@@ -34,7 +34,7 @@ function ocean(o, tt, dt) {
     cy = o.cy,
     mn = o.mn,
     rg = o.rg,
-    mv = sc * (1 + 0.35 * UL),
+    mv = sc,
     g,
     j,
     q,
@@ -175,7 +175,7 @@ function ocean(o, tt, dt) {
   f = w[1] * 0.4 + w[4] * 0.95 + w[3] * 0.25;
   if (f > 0.03)
     for (j = 0; j < 4; j++) {
-      a = (tt * (0.16 + 0.3 * w[4]) * mv + j / 4) % 1;
+      a = (run('sonar', (0.16 + 0.3 * w[4]) * mv) + j / 4) % 1;
       c.lineWidth = 1.2 + 2 * w[4];
       c.strokeStyle = rg(f * (1 - a) * Math.min(1, a * 6) * 0.7 * al);
       c.beginPath();
@@ -205,7 +205,7 @@ function ocean(o, tt, dt) {
     c.stroke();
   }
   // the jellyfish
-  var beat = Math.sin(tt * (1 + 0.9 * w[1] + 1.5 * w[2] + 3.4 * w[4]) * sc),
+  var beat = Math.sin(run('beat', (1 + 0.9 * w[1] + 1.5 * w[2] + 3.4 * w[4]) * sc)),
     R = mn * (0.105 + 0.014 * w[3] - 0.02 * w[5]),
     bw = R * (1 + 0.11 * beat),
     bh = R * (1.02 - 0.12 * beat),

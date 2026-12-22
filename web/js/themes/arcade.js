@@ -15,7 +15,7 @@ function arcade(o, tt, dt) {
     rg = o.rg,
     z = Math.max(2, Math.round(mn / 175)),
     k = W + 'x' + H,
-    mv = sc * (1 + 0.35 * UL),
+    mv = sc,
     j,
     q,
     a,

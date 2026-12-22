@@ -128,7 +128,7 @@ function origami(o, tt, dt) {
     cy = o.cy,
     mn = o.mn,
     rg = o.rg,
-    mv = sc * (1 + 0.35 * UL),
+    mv = sc,
     j,
     q,
     a,
@@ -222,8 +222,8 @@ function origami(o, tt, dt) {
   if (f > 0.04) {
     c.setLineDash([9, 7]);
     for (q = 0; q < 5; q++) {
-      a = (tt * (0.11 * w[1] + 0.4 * w[5]) * mv + q / 5) % 1;
-      if (w[5] > w[1]) a = 1 - a;
+      a = (run('folds', (0.11 * w[1] - 0.4 * w[5]) * mv) + q / 5) % 1;
+      if (a < 0) a++;
       r = mn * (0.2 + 0.5 * a);
       s = (q % 2 ? 0.3 : -0.3) * a * (1 + 3 * w[5]);
       c.beginPath();

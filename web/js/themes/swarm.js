@@ -135,7 +135,7 @@ function swarm(o, tt, dt) {
     cy = o.cy,
     mn = o.mn,
     rg = o.rg,
-    mv = sc * (1 + 0.35 * UL),
+    mv = sc,
     j,
     q,
     a,
@@ -195,7 +195,7 @@ function swarm(o, tt, dt) {
     c.beginPath();
     for (j = q; j < GX.h.length; j += 2) {
       var h = GX.h[j];
-      a = h[0] + 0.05 * Math.sin(tt * (0.8 + w[2]) * sc + h[2]);
+      a = h[0] + 0.05 * Math.sin(run('hair', (0.8 + w[2]) * sc) + h[2]);
       r =
         h[1] *
         (0.55 * w[0] + 0.85 * w[1] + w[2] + 1.15 * w[3] + 1.5 * w[4] + 0.25 * w[5]) *
