@@ -288,6 +288,7 @@ theme('terminal', {
   ring: [0.8, 0.2, 8, 0],
   chip: charChip,
   body: win,
+  core: [0, 0, 0.23],
   halo: 0.12,
   hot: 0.85,
 });

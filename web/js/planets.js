@@ -221,18 +221,11 @@ function crewDraw(c, cx, cy, mn, tt, dt) {
       c.arc(mx, my, (on ? 2.6 + 0.8 * Math.sin(tt * 8) : 1.9) * k, 0, 6.283);
       c.fill();
     }
-    var lw = p.el.offsetWidth || 132,
-      ly = y + R + 13 * k,
-      lx = Math.max(4, Math.min(cx * 2 - lw - 4, x - lw / 2));
-    p.el.style.transform =
-      'translate(' +
-      lx.toFixed(1) +
-      'px,' +
-      ly.toFixed(1) +
-      'px)' +
-      (D3 ? ' scale(' + (0.92 + 0.1 * p.dz).toFixed(3) + ')' : '');
-    if (!p.out && D3) p.el.style.opacity = (0.82 + 0.18 * p.dz).toFixed(2);
+    p.R = R;
+    p.ls = D3 ? 0.92 + 0.1 * p.dz : 1;
+    p.lo = D3 ? 0.82 + 0.18 * p.dz : 1;
   }
+  labels(act, cx, cy, mn, k, tt, dt);
 }
 // demo crew
 var ag = [

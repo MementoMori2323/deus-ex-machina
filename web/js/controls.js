@@ -480,10 +480,10 @@ function bubble(kd, txt) {
           : kd === 4
             ? t('failT')
             : pick(words);
-  e.style.left = 8 + Math.random() * 62 + '%';
   e.style.borderColor = main.rg(0.5);
   e.style.background = main.rg(0.12);
   stage.appendChild(e);
+  wayUp(e);
   nb++;
   setTimeout(function () {
     e.remove();

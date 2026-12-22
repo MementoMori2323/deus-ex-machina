@@ -689,6 +689,7 @@ theme('egypt', {
   ring: beadRing,
   chip: cartouche,
   body: scarab,
+  core: [0, 0, 0.24],
   halo: 0.24,
   hot: 0.7,
 });

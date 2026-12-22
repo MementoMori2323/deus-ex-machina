@@ -86,3 +86,19 @@ test('fit for the plugin directory: no large text files', () => {
     assert.ok(size < 256 << 10, path.basename(f) + ' is ' + size + ' bytes');
   }
 });
+
+test('a label goes round its subagent and stays inside the view', () => {
+  const o = vm.runInNewContext(fs.readFileSync(path.join(JS, 'labels.js'), 'utf8') + '\n;({ labelBox, dips, shared })', { Math });
+  const view = [0, 0, 400, 300];
+  const p = { x: 200, y: 150, R: 10, lw: 100, lh: 30, ls: 1 };
+  for (let j = 0; j < 12; j++) {
+    const b = o.labelBox(p, 1.5708 + j * 0.5236, 1, view);
+    assert.strictEqual(o.dips(b, p.x, p.y, p.R), 0, 'clear of its subagent at ' + j);
+  }
+  const under = o.labelBox(p, 1.5708, 1, view);
+  assert.ok(under[1] > p.y + p.R && Math.abs((under[0] + under[2]) / 2 - p.x) < 1, 'the first choice is straight below');
+  const corner = o.labelBox({ ...p, x: 395, y: 295 }, 1.5708, 1, view);
+  assert.ok(corner[0] >= 0 && corner[1] >= 0 && corner[2] <= 400 && corner[3] <= 300, 'inside the view');
+  assert.strictEqual(o.shared([0, 0, 10, 10], [20, 0, 30, 10], 0), 0);
+  assert.strictEqual(o.shared([0, 0, 10, 10], [5, 5, 15, 15], 0), 25);
+});

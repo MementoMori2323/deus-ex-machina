@@ -534,6 +534,7 @@ theme('forest', {
   ring: vine,
   chip: leafChip,
   body: firefly,
+  core: [0, 0, 0.23],
   halo: 0.42,
   hot: 0.7,
 });

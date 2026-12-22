@@ -32,6 +32,7 @@ To see it with a real session, run `npm start` in this folder instead and open h
 | `fin(c, cx, cy, mn, age, tt)` | draws the finale, for up to 8 seconds |
 | `ring` | the context ring: `[dash, gap, width, rounded]`, `null` for a brushed one, or a function |
 | `light` | only for a theme on light paper: the color of that paper, as `'#rrggbb'`. The words and the edges of the scene turn to dark ink. Use dark, strong colors in `states` and `calls` |
+| `core` | how much of the scene your Claude takes, as a circle `[x, y, radius]` measured from the centre in short sides (`mn`), so that the labels keep clear of it. `[0, 0, 0.16]` if you leave it out |
 | `halo`, `hot` | how much subagents glow, and how much Ultracode warms the colors |
 | `pic` | leave it out: the picture is added when the theme is accepted |
 

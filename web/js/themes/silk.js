@@ -693,6 +693,7 @@ theme('silk', {
   ring: stitches,
   chip: bellChip,
   body: bug,
+  core: [0, 0, 0.18],
   halo: 0.2,
   hot: 0.75,
 });
