@@ -125,10 +125,9 @@ function card(k, sub, hold) {
   var el = $('card');
   el.className = 'card13';
   clearTimeout(cardT);
-  stage.classList.remove('titled', 'held');
+  stage.classList.remove('titled');
   if (!k || !CINE || !isAmb()) return;
   stage.classList.add('titled');
-  stage.classList.toggle('held', !!hold); // it stays while Claude waits, so its words stay too
   if (!hold)
     cardT = setTimeout(function () {
       stage.classList.remove('titled');

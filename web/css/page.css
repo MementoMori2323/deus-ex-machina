@@ -1151,9 +1151,9 @@ body.amb .stage.cine.still .hud,
 body.amb .stage.cine.still .badge {
   opacity: 0.28;
 }
-/* they rise from above Claude's comments, and step aside for the title cards */
+/* they step aside for the title cards */
 body.amb .stage.cine .bub {
-  bottom: calc(var(--bar) + 120px);
+  bottom: calc(var(--bar) + 40px);
   font-size: 14px;
 }
 body.amb .stage.cine.titled .bub,
