@@ -1,7 +1,7 @@
 // Stained glass: a rose window in a dark nave. Each tool call lights a pane, so the finished window is the turn
 var GS = { key: '' };
 function gsBuild(W, H, cx, cy, mn) {
-  var k = W + 'x' + H + '@' + res(),
+  var k = W + 'x' + H + ':' + mn + '@' + res(),
     c,
     j,
     g,
@@ -437,6 +437,47 @@ function quarry(c, x, y, h, rgb, dim) {
   c.fillStyle = 'rgba(255,255,255,' + 0.35 * dim + ')';
   c.fill();
 }
+// The finale: the sun comes through the window and throws its colours across the nave
+function gsFin(c, cx, cy, mn, age, tt) {
+  gather(c, cx, cy, mn, age);
+  var b = age - FIN,
+    out = 1 - ramp(b, 4.2, 6.2),
+    R = Math.hypot(main.W, main.H) * 0.52,
+    n = 24,
+    L = finList(12),
+    j;
+  if (b < 0 || !out) return;
+  c.globalCompositeOperation = 'lighter';
+  c.save();
+  c.translate(cx, cy);
+  c.rotate(-0.25 + b * 0.055);
+  // each beam is a long soft spot of light
+  for (j = 0; j < n; j++) {
+    var k = j % 12,
+      up = ramp(b, k * 0.07, 1.1 + k * 0.07) * out,
+      len = R * (0.4 + 0.6 * ramp(b, k * 0.07, 1.6 + k * 0.07)),
+      h = mn * (0.075 + 0.02 * Math.sin(tt * 0.9 + j * 1.7));
+    c.globalAlpha = finO * up * (0.42 + 0.12 * Math.sin(tt * 0.7 + j * 2.3));
+    c.save();
+    c.rotate(j * 0.2618 + 0.03 * Math.sin(tt * 0.5 + j));
+    c.drawImage(puff(L[k]), mn * 0.06, -h, len, h * 2);
+    c.restore();
+  }
+  c.globalAlpha = finO;
+  c.restore();
+  // dust in the light
+  L = finList(60);
+  L.forEach(function (col, i) {
+    var a = rnd(i) * 6.283 + b * 0.055,
+      r = mn * (0.12 + 0.8 * rnd(i + 5)) + b * mn * 0.02,
+      f = ramp(b, 0.3 + rnd(i) * 1.4, 1.2 + rnd(i) * 1.4) * out * (0.5 + 0.5 * Math.sin(tt * 2 + i));
+    if (f < 0.03) return;
+    c.fillStyle = 'rgba(' + mixTo(col, [255, 255, 255], 0.4) + ',' + 0.8 * f + ')';
+    c.beginPath();
+    c.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, mn * (0.0012 + 0.0022 * rnd(i + 2)), 0, 6.283);
+    c.fill();
+  });
+}
 theme('glass', {
   es: 'Vitral',
   en: 'Stained glass',
@@ -453,6 +494,7 @@ theme('glass', {
   // read, edit, shell, web, agent, other
   calls: { r: '70,130,250', e: '250,140,50', b: '60,200,120', w: '165,95,240', a: '240,90,140', o: '240,220,150' },
   main: glass,
+  fin: gsFin,
   ring: [0.84, 0.16, 8, 0],
   chip: quarry,
   body: lancet,

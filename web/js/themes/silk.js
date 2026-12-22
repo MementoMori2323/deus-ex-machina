@@ -1,7 +1,7 @@
 // Silk: a masked weaver on a thread, in a cavern of bells. Every tool call is a throw of the needle
 var SK = { key: '', t0: 0, s: [], d: [], e: 0 };
 function skBuild(W, H, cx, cy, mn) {
-  var k = W + 'x' + H + '@' + res(),
+  var k = W + 'x' + H + ':' + mn + '@' + res(),
     c,
     g,
     j,
@@ -627,6 +627,52 @@ function stitches(c, cx, cy, R) {
   a = -1.5708 + CUd * 6.28318;
   needle(c, cx + Math.cos(a + 0.05) * R, cy + Math.sin(a + 0.05) * R, a + 1.5708, 30, 1);
 }
+// The finale: the threads of the turn weave a rosette, and the pattern keeps changing as it turns
+function skFin(c, cx, cy, mn, age) {
+  gather(c, cx, cy, mn, age);
+  var b = age - FIN,
+    n = SAVE ? 60 : 110,
+    out = 1 - ramp(b, 4.4, 6.2),
+    R = mn * (0.12 + 0.25 * ramp(b, 0, 1.6)),
+    m = 2 + 2.2 * ramp(b, 0.4, 6.4),
+    rot = -1.5708 + b * 0.12,
+    show = n * ramp(b, 0, 2.1),
+    by = {},
+    j,
+    q;
+  if (b < 0 || !out) return;
+  c.globalCompositeOperation = 'lighter';
+  for (j = 0; j < show; j++) {
+    q = finCol(j / n);
+    (by[q] = by[q] || []).push(j);
+  }
+  Object.keys(by).forEach(function (k) {
+    c.beginPath();
+    by[k].forEach(function (j) {
+      var a = rot + (j / n) * 6.28318,
+        z = rot + ((j * m) / n) * 6.28318;
+      c.moveTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R);
+      c.lineTo(cx + Math.cos(z) * R, cy + Math.sin(z) * R);
+    });
+    strokes(c, k, 0.1 * out, 3.4);
+    strokes(c, k, 0.62 * out, 1);
+  });
+  c.beginPath();
+  c.arc(cx, cy, R, rot, rot + 6.283 * Math.min(1, show / n));
+  strokes(c, '255,235,200', 0.7 * out, 1.6);
+  // and the bells answer
+  for (j = 0; j < 7; j++) {
+    q = (b - 0.25 - j * 0.3) / 1.7;
+    if (q <= 0 || q >= 1) continue;
+    var x = cx + (((j * 3) % 7) - 3) * main.W * 0.14,
+      y = cy - mn * (0.3 + 0.08 * rnd(j));
+    for (var i = 0; i < 2; i++) {
+      c.beginPath();
+      c.arc(x, y, mn * 0.17 * Math.max(0, q - i * 0.18), 0, 6.283);
+      strokes(c, finCol(j / 7), 0.6 * (1 - q) * (i ? 0.5 : 1), 1.6);
+    }
+  }
+}
 theme('silk', {
   es: 'Seda',
   en: 'Silk',
@@ -643,6 +689,7 @@ theme('silk', {
   // read, edit, shell, web, agent, other
   calls: { r: '135,185,255', e: '255,165,90', b: '130,220,165', w: '190,150,255', a: '255,135,165', o: '235,215,185' },
   main: silk,
+  fin: skFin,
   ring: stitches,
   chip: bellChip,
   body: bug,

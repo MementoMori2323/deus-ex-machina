@@ -39,7 +39,7 @@ test('every theme has colours, a drawing and a name in both languages', () => {
     assert.ok(o.es && o.en, id);
     assert.strictEqual(o.states.length, 6, id);
     assert.strictEqual(Object.keys(o.calls).sort().join(''), 'abeorw', id);
-    for (const k of ['main', 'chip', 'body'].concat(o.fin ? 'fin' : [])) assert.match(src, new RegExp('^function ' + o[k] + '\\(', 'm'), id + ' ' + k);
+    for (const k of ['main', 'chip', 'body'].concat(o.fin && o.fin !== 'true' ? 'fin' : [])) assert.match(src, new RegExp('^function ' + o[k] + '\\(', 'm'), id + ' ' + k);
   }
 });
 

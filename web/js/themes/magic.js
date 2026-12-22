@@ -16,7 +16,7 @@ function glyph(c, n, x, y, s, a) {
   }
 }
 function wzBuild(W, H, cx, cy, mn) {
-  var k = W + 'x' + H + '@' + res(),
+  var k = W + 'x' + H + ':' + mn + '@' + res(),
     c,
     g,
     j,
@@ -605,6 +605,57 @@ function runeRing(c, cx, cy, R) {
     strokes(c, q ? mixTo(hot, [255, 255, 255], 0.25) : '170,175,225', q ? 1 : 0.25, q ? 1.8 : 1.2);
   }
 }
+// The finale: every call is a spell that leaves the book and bursts into sparks around its rune
+function wzFin(c, cx, cy, mn, age) {
+  gather(c, cx, cy + mn * 0.1, mn, age);
+  var b = age - FIN,
+    L = finList(Math.max(8, Math.min(14, finK.length)));
+  if (b < 0) return;
+  c.globalCompositeOperation = 'lighter';
+  c.lineCap = 'round';
+  L.forEach(function (col, i) {
+    var t = b - (i / L.length) * 2.3,
+      s = i % 2 ? 1 : -1,
+      x = cx + s * mn * (0.16 + 0.56 * rnd(i * 3 + 1)),
+      y = cy - mn * (0.08 + 0.3 * rnd(i * 5 + 4)),
+      f,
+      j,
+      a,
+      r,
+      p;
+    if (t < 0 || t > 2.2) return;
+    function at(q) {
+      q = 1 - (1 - q) * (1 - q);
+      return [cx + (x - cx) * q + s * Math.sin(q * 3.14) * mn * -0.07, cy + mn * 0.1 + (y - cy - mn * 0.1) * q];
+    }
+    if (t < 0.55) {
+      f = t / 0.55;
+      c.beginPath();
+      for (j = 0; j < 7; j++) {
+        p = at(Math.max(0, f - 0.32 + j * 0.0533));
+        c[j ? 'lineTo' : 'moveTo'](p[0], p[1]);
+      }
+      strokes(c, col, 0.3, 6);
+      strokes(c, mixTo(col, [255, 255, 255], 0.5), 0.9, 1.8);
+      puffAt(c, p[0], p[1], mn * 0.025, col, 0.9);
+      return;
+    }
+    f = (t - 0.55) / 1.65;
+    if (f < 0.4) puffAt(c, x, y, mn * 0.14, col, 0.7 * Math.pow(1 - f / 0.4, 2));
+    c.beginPath();
+    for (j = 0; j < 26; j++) {
+      a = j * 0.2417 * 2 + i;
+      r = mn * (0.06 + 0.075 * rnd(i * 9 + j)) * (1 - Math.pow(1 - f, 3));
+      p = mn * 0.02 * (1 - f) * (1 - f) + 0.6;
+      c.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r + f * f * mn * 0.07);
+      c.lineTo(x + Math.cos(a) * (r + p), y + Math.sin(a) * (r + p) + f * f * mn * 0.07);
+    }
+    strokes(c, col, 0.95 * (1 - f * f), 2);
+    c.beginPath();
+    glyph(c, i * 3 + 2, x, y, mn * 0.026 * ramp(f, 0, 0.2), 0);
+    strokes(c, mixTo(col, [255, 255, 255], 0.6), 0.9 * (1 - ramp(f, 0.4, 1)), 1.8);
+  });
+}
 theme('magic', {
   es: 'Hechicería',
   en: 'Wizardry',
@@ -621,6 +672,7 @@ theme('magic', {
   // read, edit, shell, web, agent, other
   calls: { r: '105,170,255', e: '255,160,75', b: '100,225,150', w: '185,125,250', a: '250,115,160', o: '240,215,150' },
   main: wizard,
+  fin: wzFin,
   ring: runeRing,
   chip: vial,
   body: owl,

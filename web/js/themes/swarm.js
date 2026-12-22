@@ -33,7 +33,7 @@ function swR(y) {
   return Math.max(0.05, Math.sqrt(Math.max(0, 1 - (y / 1.32) * (y / 1.32))) * (y > 0 ? 1 - 0.2 * y * y : 1));
 }
 function swBuild(W, H, cx, cy, mn) {
-  var k = W + 'x' + H + '@' + res(),
+  var k = W + 'x' + H + ':' + mn + '@' + res(),
     c,
     g,
     j,
@@ -451,6 +451,51 @@ function plugRing(c, cx, cy, R) {
     strokes(c, q ? mixTo(hot, [255, 255, 255], 0.3) : '150,185,200', q ? 0.95 : 0.3, 1.1);
   }
 }
+// The finale: light runs out of the face along every cable, and the whole machine lights up
+function swFin(c, cx, cy, mn, age, tt) {
+  gather(c, cx, cy, mn, age);
+  var b = age - FIN,
+    n = SAVE ? 22 : 40,
+    out = 1 - ramp(b, 4.2, 6.2),
+    R = Math.max(main.W, main.H) * 0.62,
+    f,
+    j,
+    q;
+  if (b < 0 || !out) return;
+  c.globalCompositeOperation = 'lighter';
+  c.lineCap = 'butt';
+  c.lineJoin = 'round';
+  if (b < 1.6) {
+    f = ramp(b, 0, 0.15) * Math.pow(1 - b / 1.6, 2);
+    puffAt(c, cx, cy, mn * 1.1, '255,214,150', 0.6 * f, mn * 0.035);
+    puffAt(c, cx, cy, mn * 0.035, '255,214,150', 0.6 * f, mn * 0.7);
+    puffAt(c, cx, cy, mn * 0.4, '255,226,180', 0.4 * f);
+  }
+  for (j = 0; j < n; j++) {
+    var u = (j * 7) % n,
+      a = (j / n) * 6.28318 + 0.07,
+      col = finCol(u / n),
+      t = ramp(b, 0.1 + 0.03 * u, 1.5 + 0.03 * u),
+      len = R - mn * 0.24;
+    if (!t) continue;
+    c.beginPath();
+    for (q = 0; q <= 9; q++) {
+      var r = mn * 0.24 + (len * q) / 9,
+        z = a + Math.sin(q * 0.8 + j * 2.1 + tt * 0.5) * 0.05 * (q / 9) + 0.16 * Math.sin(j * 3.7) * (q / 9) * (q / 9);
+      c[q ? 'lineTo' : 'moveTo'](cx + Math.cos(z) * r, cy + Math.sin(z) * r);
+    }
+    // the cable fills, then pulses keep travelling along it
+    c.setLineDash([len * t * 1.05, len * 3]);
+    strokes(c, col, 0.09 * out, mn * 0.012);
+    strokes(c, col, 0.5 * out, 1.5);
+    c.setLineDash([len * 0.07, len * 0.43]);
+    c.lineDashOffset = -(b * 0.5 + rnd(j)) * len;
+    if (t > 0.98)
+      strokes(c, mixTo(col, [255, 245, 220], 0.5), 0.9 * out * ramp(b, 1.6 + 0.03 * u, 2.4 + 0.03 * u), 2.4);
+    c.setLineDash([]);
+    c.lineDashOffset = 0;
+  }
+}
 theme('swarm', {
   es: 'Enjambre',
   en: 'Swarm',
@@ -467,6 +512,7 @@ theme('swarm', {
   // read, edit, shell, web, agent, other
   calls: { r: '110,180,255', e: '255,165,80', b: '120,230,165', w: '190,145,255', a: '255,130,165', o: '215,230,240' },
   main: swarm,
+  fin: swFin,
   ring: plugRing,
   chip: lensChip,
   body: sentry,

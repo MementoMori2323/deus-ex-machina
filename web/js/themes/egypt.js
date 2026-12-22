@@ -74,7 +74,7 @@ function hiero(c, n, x, y, s) {
   }
 }
 function egBuild(W, H, cx, cy, mn) {
-  var k = W + 'x' + H + '@' + res(),
+  var k = W + 'x' + H + ':' + mn + '@' + res(),
     c,
     g,
     j,
@@ -621,6 +621,54 @@ function beadRing(c, cx, cy, R) {
     c.fill();
   }
 }
+// The finale: the Aten. A sun rises with a ray for each call, and every ray ends in an ankh
+function egFin(c, cx, cy, mn, age, tt) {
+  gather(c, cx, cy, mn, age);
+  var b = age - FIN,
+    L = finList(Math.max(14, Math.min(24, finK.length))),
+    n = L.length,
+    out = 1 - ramp(b, 4.4, 6.2);
+  if (b < 0 || !out) return;
+  c.globalCompositeOperation = 'lighter';
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  puffAt(c, cx, cy, mn * 0.55, '255,205,110', 0.4 * ramp(b, 0, 0.3) * (1 - ramp(b, 0.8, 4.5)));
+  L.forEach(function (col, i) {
+    // the first call at the top, then to both sides
+    var a = -1.5708 + ((i % 2 ? 1 : -1) * Math.ceil(i / 2) * 6.28318) / n + Math.sin(b * 0.5) * 0.09,
+      f = ramp(b, (i / n) * 0.9, 1 + (i / n) * 0.9),
+      r0 = mn * 0.2,
+      r1 = r0 + mn * (0.29 + 0.05 * (i % 2)) * f,
+      s = mn * 0.02 * ramp(f, 0.6, 1),
+      x = cx + Math.cos(a) * r1,
+      y = cy + Math.sin(a) * r1,
+      g;
+    if (!f) return;
+    g = c.createLinearGradient(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, x, y);
+    g.addColorStop(0, 'rgba(' + col + ',0)');
+    g.addColorStop(1, 'rgba(' + col + ',' + 0.62 * out + ')');
+    c.beginPath();
+    c.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+    c.lineTo(x + Math.sin(a) * mn * 0.008, y - Math.cos(a) * mn * 0.008);
+    c.lineTo(x - Math.sin(a) * mn * 0.008, y + Math.cos(a) * mn * 0.008);
+    c.fillStyle = g;
+    c.fill();
+    if (s < 0.5) return;
+    puffAt(c, x, y, s * 3.2, col, 0.4 * out * (0.8 + 0.2 * Math.sin(tt * 3 + i)));
+    c.save();
+    c.translate(x, y);
+    c.rotate(a - 1.5708);
+    c.beginPath();
+    c.moveTo(0, -s * 0.1);
+    c.lineTo(0, s * 1.15);
+    c.moveTo(-s * 0.6, s * 0.12);
+    c.lineTo(s * 0.6, s * 0.12);
+    c.moveTo(0, 0);
+    c.bezierCurveTo(-s * 0.95, -s * 1.3, s * 0.95, -s * 1.3, 0, 0);
+    strokes(c, mixTo(col, [255, 236, 190], 0.45), 0.95 * out, Math.max(1.4, mn * 0.0032));
+    c.restore();
+  });
+}
 theme('egypt', {
   es: 'Egipto',
   en: 'Egypt',
@@ -637,6 +685,7 @@ theme('egypt', {
   // read, edit, shell, web, agent, other
   calls: { r: '95,165,255', e: '255,160,70', b: '90,220,150', w: '185,130,245', a: '250,120,150', o: '240,215,150' },
   main: egypt,
+  fin: egFin,
   ring: beadRing,
   chip: cartouche,
   body: scarab,

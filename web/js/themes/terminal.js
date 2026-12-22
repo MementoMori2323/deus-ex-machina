@@ -5,7 +5,7 @@ var TM = { acc: 1, key: '' },
     'const user=await db.find({id}) if(!ok)return null; for(const t of tests)run(t); git diff --stat export default {} ';
 function terminal(o, tt, dt) {
   TM.acc += dt;
-  if (TM.acc < 0.048 && !o.fresh && o.W + 'x' + o.H + o.cv.width === TM.key) return;
+  if (TM.acc < 0.048 && !o.fresh && o.W + 'x' + o.H + ':' + o.mn + '@' + o.cv.width === TM.key) return;
   TM.acc = 0;
   o.fresh = false;
   var c = o.ctx,
@@ -17,7 +17,7 @@ function terminal(o, tt, dt) {
     mn = o.mn,
     rg = o.rg,
     mv = sc,
-    k = W + 'x' + H + o.cv.width,
+    k = W + 'x' + H + ':' + mn + '@' + o.cv.width,
     fs = Math.max(11, mn * 0.0235),
     al = 0.6 + 0.4 * IN,
     j,
@@ -232,6 +232,42 @@ function charChip(c, x, y, h, rgb, dim, s) {
   c.fillStyle = '#030503';
   c.fillText({ r: 'r', e: 'e', b: '$', w: '@', a: '&', o: '*' }[s.k], x, y + h * 0.1);
 }
+// The finale: a rain of code in the colours of the turn, from the centre outwards
+function tmFin(c, cx, cy, mn, age, tt) {
+  gather(c, cx, cy, mn, age);
+  var b = age - FIN,
+    s = Math.max(11, mn * 0.026),
+    n = Math.ceil(main.W / 2 / (s * 1.25)),
+    out = 1 - ramp(b, 4, 5.8),
+    H = main.H,
+    j,
+    q;
+  if (b < 0 || !out) return;
+  if (SAVE) s *= 1.5;
+  c.font = '600 ' + s.toFixed(0) + 'px ui-monospace,Menlo,Consolas,monospace';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  for (j = -n; j <= n; j++) {
+    var d = Math.abs(j) / n,
+      v = 0.6 + 0.5 * rnd(j + 60),
+      t = b - d * 1.1 - 0.35 * rnd(j + 7),
+      y = t * v,
+      col = finCol(d);
+    if (t < 0) continue;
+    y = ((y % 1.7) * H) / s;
+    for (q = 0; q < 13; q++) {
+      var r = Math.floor(y) - q,
+        a = q ? 0.9 * (1 - q / 13) : 1;
+      if (r < 0 || r * s > H) continue;
+      c.fillStyle = 'rgba(' + (q ? col : '240,255,240') + ',' + a * out + ')';
+      c.fillText(
+        '01<>{}[]/=+*#$;:ABCDEF'.charAt((rnd(j * 31 + r * 7 + Math.floor(tt * 3 + r)) * 22) | 0),
+        cx + j * s * 1.25,
+        r * s,
+      );
+    }
+  }
+}
 theme('terminal', {
   es: 'Terminal',
   en: 'Terminal',
@@ -248,6 +284,7 @@ theme('terminal', {
   // read, edit, shell, web, agent, other
   calls: { r: '100,190,255', e: '255,175,85', b: '90,245,130', w: '205,150,255', a: '255,135,190', o: '205,215,205' },
   main: terminal,
+  fin: tmFin,
   ring: [0.8, 0.2, 8, 0],
   chip: charChip,
   body: win,

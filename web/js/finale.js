@@ -44,8 +44,60 @@ function finale() {
   if (!SKIN || WORLD[SKIN].fin) {
     // the wave leaves when it bursts, not before
     main.wv.pop();
-    main.hit(finT + FIN, 0.7);
+    main.pulse = -9;
+    main.due = finT + FIN;
   }
+}
+// Tools for the finales of the themes: the colour of the turn at a point between the first call and the last,
+// n of them in order, a spot of light, and every call flying in
+function finOn(tt) {
+  return tt - finT < 8 && finO > 0;
+}
+function finCol(u) {
+  var n = finK.length;
+  return n ? KC[finK[Math.max(0, Math.min(n - 1, Math.floor(u * n)))]] : ints(S[3].rgb);
+}
+function finList(n) {
+  var L = [];
+  for (var j = 0; j < n; j++) L.push(finCol((j + 0.5) / n));
+  return L;
+}
+function puffAt(c, x, y, r, col, a, ry) {
+  c.globalAlpha = Math.max(0, Math.min(1, a)) * finO;
+  c.drawImage(puff(col), x - r, y - (ry || r), r * 2, (ry || r) * 2);
+  c.globalAlpha = finO;
+}
+function gather(c, cx, cy, mn, age) {
+  if (age > FIN + 0.2) return;
+  var k = Math.max(1, mn / 480);
+  c.globalCompositeOperation = 'lighter';
+  c.lineCap = 'round';
+  stars.forEach(function (s, i) {
+    var f = (age - (i / stars.length) * 0.22) / (FIN - 0.22),
+      g,
+      q,
+      z,
+      w,
+      dx = s.x - cx,
+      dy = s.y - cy,
+      a;
+    if (!s.x || f <= 0 || f >= 1.25) return;
+    a = 1 - ramp(f, 0.95, 1.25);
+    f = Math.min(1, f * f);
+    g = Math.max(0, f - 0.26);
+    c.beginPath();
+    for (q = 0; q < 6; q++) {
+      z = g + ((f - g) * q) / 5;
+      w = z * 1.1;
+      c[q ? 'lineTo' : 'moveTo'](
+        cx + (dx * Math.cos(w) - dy * Math.sin(w)) * (1 - z),
+        cy + (dx * Math.sin(w) + dy * Math.cos(w)) * (1 - z),
+      );
+    }
+    strokes(c, KC[s.k], 0.22 * a, 7 * k);
+    strokes(c, KC[s.k], 0.9 * a, 2.2 * k);
+  });
+  puffAt(c, cx, cy, mn * 0.13, ints(main.col), 0.6 * ramp(age, 0.2, FIN) * (1 - ramp(age, FIN, FIN + 0.2)));
 }
 function finDraw(c, cx, cy, mn, tt) {
   var age = tt - finT;
@@ -54,7 +106,7 @@ function finDraw(c, cx, cy, mn, tt) {
   c.save();
   c.globalAlpha = finO;
   if (!SKIN) nova(c, cx, cy, mn, age, tt);
-  else if (WORLD[SKIN].fin) WORLD[SKIN].fin(c, cx, cy, mn, age, tt);
+  else if (typeof WORLD[SKIN].fin === 'function') WORLD[SKIN].fin(c, cx, cy, mn, age, tt);
   c.restore();
 }
 // Cosmos: every call sends its light to the core, it bursts and leaves a galaxy in their colours

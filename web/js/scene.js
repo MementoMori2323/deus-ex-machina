@@ -97,8 +97,10 @@ function Scene(cv, n, sm) {
     o.W = r.width;
     o.H = r.height;
     o.cx = o.W / 2;
-    o.cy = o.H / 2;
-    o.mn = Math.min(o.W, o.H);
+    // with no black bands the words are over the picture: it stands back and leaves them the foot
+    var far = !(CINE && isAmb());
+    o.mn = Math.min(o.W, o.H) * (far ? 0.86 : 1);
+    o.cy = o.H / 2 - (far ? Math.max(0, Math.min(o.H * 0.045, (o.H - o.mn * 0.9) / 2)) : 0);
     if (first)
       o.P.forEach(function (p) {
         p.x = Math.random() * o.W;
@@ -117,6 +119,7 @@ function Scene(cv, n, sm) {
   };
   o.set = function (k) {
     o.st = k;
+    o.due = 0;
     o.hit(performance.now() / 1000, k === 3 || k === 4 ? 0.7 : 0.22);
     if (!sm && ultra && k === 3) burst(o);
   };
@@ -141,6 +144,10 @@ function Scene(cv, n, sm) {
       mv = sc,
       al = 0.55 + 0.45 * IN;
     FRM++;
+    if (o.due && tt >= o.due) {
+      o.hit(o.due, 0.7);
+      o.due = 0;
+    }
     FDT = dt;
     for (i = 0; i < 6; i++) glide(w, i, 6, i === o.st ? 1 : 0, 3.6, dt);
     for (i = 0; i < 3; i++) {

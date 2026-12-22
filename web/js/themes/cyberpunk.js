@@ -1,7 +1,7 @@
 // Cyberpunk: neon grid, skyline and rain; Claude is a hexagonal core wired to the edges of the city
 var CY = { g: 0, key: '' };
 function cyBuild(W, H, cx, cy, mn) {
-  var k = W + 'x' + H + '@' + res(),
+  var k = W + 'x' + H + ':' + mn + '@' + res(),
     d = res(),
     n,
     c,

@@ -26,6 +26,7 @@ function setCine(v) {
     localStorage.setItem('ca-cine', v ? '1' : '0');
   } catch (e) {}
   stage.classList.toggle('cine', v);
+  fitAll();
   if (!v) card();
   labelCine();
   labelSave();

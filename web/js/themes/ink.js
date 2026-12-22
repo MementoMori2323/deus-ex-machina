@@ -318,6 +318,122 @@ function inkChip(c, x, y, h, rgb, dim, s) {
   blot(c, x, y, h * 1.15, s.n + 4);
   c.fill();
 }
+// The finale: a plum branch is painted across the circle, with a blossom for each call
+var IKB = [
+  [
+    [-0.78, 0.2],
+    [-0.5, 0.02],
+    [-0.24, -0.02],
+    [0, -0.17],
+    [0.27, -0.2],
+    [0.44, -0.33],
+    [0.68, -0.36],
+  ],
+  [
+    [-0.38, 0],
+    [-0.32, -0.12],
+    [-0.35, -0.24],
+    [-0.27, -0.34],
+  ],
+  [
+    [0.06, -0.18],
+    [0.1, -0.28],
+    [0.07, -0.38],
+  ],
+  [
+    [0.3, -0.21],
+    [0.4, -0.14],
+    [0.55, -0.13],
+    [0.62, -0.06],
+  ],
+];
+function ikAt(P, f) {
+  var n = P.length - 1,
+    i = Math.min(n - 1, Math.floor(f * n)),
+    t = f * n - i,
+    p = [P[Math.max(0, i - 1)], P[i], P[i + 1], P[Math.min(n, i + 2)]];
+  return [0, 1].map(function (k) {
+    return (
+      0.5 *
+      (2 * p[1][k] +
+        (p[2][k] - p[0][k]) * t +
+        (2 * p[0][k] - 5 * p[1][k] + 4 * p[2][k] - p[3][k]) * t * t +
+        (3 * p[1][k] - p[0][k] - 3 * p[2][k] + p[3][k]) * t * t * t)
+    );
+  });
+}
+function ikFin(c, cx, cy, mn, age, tt) {
+  gather(c, cx, cy, mn, age);
+  var b = age - FIN,
+    out = 1 - ramp(b, 4.4, 6),
+    j,
+    q;
+  if (b < 0 || !out) return;
+  c.globalCompositeOperation = 'source-over';
+  c.lineCap = 'round';
+  IKB.forEach(function (P, z) {
+    var f = ramp(b, z ? 0.45 + z * 0.22 : 0, z ? 1.3 + z * 0.22 : 1.5),
+      n = z ? 14 : 44,
+      o = [cx + P[0][0] * mn, cy + P[0][1] * mn];
+    for (j = 1; j <= n * f; j++) {
+      q = ikAt(P, j / n);
+      q = [cx + q[0] * mn, cy + q[1] * mn];
+      c.beginPath();
+      c.moveTo(o[0], o[1]);
+      c.lineTo(q[0], q[1]);
+      strokes(
+        c,
+        '214,208,190',
+        0.92 * out,
+        mn * (z ? 0.0085 : 0.017) * (1 - (0.72 * j) / n) * (0.75 + 0.5 * rnd(j + z * 50)),
+      );
+      o = q;
+    }
+  });
+  var L = finList(Math.max(9, Math.min(22, finK.length)));
+  L.forEach(function (col, i) {
+    var u = (i + 0.5) / L.length,
+      z = i % 5 === 1 ? 1 : i % 5 === 3 ? 2 : i % 5 === 4 ? 3 : 0,
+      p = ikAt(IKB[z], z ? 0.35 + 0.65 * rnd(i + 2) : 0.12 + 0.88 * u),
+      f = ramp(b, 0.7 + u * 1.5, 1.35 + u * 1.5),
+      r = mn * (0.021 + 0.009 * rnd(i)) * f,
+      x = cx + p[0] * mn + (rnd(i + 5) - 0.5) * mn * 0.025,
+      y = cy + p[1] * mn + (rnd(i + 7) - 0.5) * mn * 0.025,
+      a;
+    if (!f) return;
+    puffAt(c, x, y, r * 3.4, col, 0.22 * out);
+    c.fillStyle = 'rgba(' + mixTo(col, [255, 250, 240], 0.25) + ',' + 0.86 * out + ')';
+    c.beginPath();
+    for (q = 0; q < 5; q++) {
+      a = q * 1.2566 + i + (1 - f) * 1.2;
+      c.moveTo(x, y);
+      c.arc(x + Math.cos(a) * r * 0.62, y + Math.sin(a) * r * 0.62, r * 0.5, 0, 6.283);
+    }
+    c.fill();
+    c.beginPath();
+    for (q = 0; q < 7; q++) {
+      a = q * 0.8976 + i;
+      c.moveTo(x, y);
+      c.lineTo(x + Math.cos(a) * r * 0.5, y + Math.sin(a) * r * 0.5);
+    }
+    strokes(c, '60,30,24', 0.6 * out, 1);
+    // one petal falls from each
+    f = (b - 2.6 - rnd(i + 3) * 1.6) / 2.4;
+    if (f <= 0 || f >= 1) return;
+    c.beginPath();
+    c.ellipse(
+      x + Math.sin(f * 5 + i) * mn * 0.03 + f * mn * 0.05,
+      y + f * mn * 0.32,
+      mn * 0.009,
+      mn * 0.005,
+      f * 5 + i,
+      0,
+      6.283,
+    );
+    c.fillStyle = 'rgba(' + col + ',' + 0.8 * (1 - f) * out + ')';
+    c.fill();
+  });
+}
 theme('ink', {
   es: 'Tinta',
   en: 'Ink',
@@ -334,6 +450,7 @@ theme('ink', {
   // read, edit, shell, web, agent, other
   calls: { r: '128,168,214', e: '226,128,72', b: '134,184,138', w: '170,146,210', a: '222,130,150', o: '200,190,172' },
   main: ink,
+  fin: ikFin,
   ring: null,
   chip: inkChip,
   body: drop,

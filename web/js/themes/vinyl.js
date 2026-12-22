@@ -26,7 +26,7 @@ function note(c, x, y, s, n, a) {
   c.restore();
 }
 function vnBuild(W, H, cx, cy, mn) {
-  var k = W + 'x' + H + '@' + res(),
+  var k = W + 'x' + H + ':' + mn + '@' + res(),
     c,
     g,
     j,
@@ -471,6 +471,47 @@ function vuRing(c, cx, cy, R) {
     strokes(c, q ? mixTo(hot, [255, 255, 255], 0.15) : '235,220,225', q ? 0.95 : 0.25, q ? 2.4 : 1.4);
   }
 }
+// The finale: the needle plays the turn. Each groove lights up in its colour, and the mirror ball starts to turn
+function vnFin(c, cx, cy, mn, age, tt) {
+  gather(c, cx, cy, mn, age);
+  var b = age - FIN,
+    L = finList(Math.max(9, Math.min(14, finK.length))),
+    n = L.length,
+    out = 1 - ramp(b, 4.4, 6.2),
+    W = main.W,
+    H = main.H,
+    j;
+  if (b < 0 || !out) return;
+  c.globalCompositeOperation = 'lighter';
+  c.lineCap = 'round';
+  L.forEach(function (col, i) {
+    var f = ramp(b, (i / n) * 1.5, 0.9 + (i / n) * 1.5),
+      r = mn * (0.108 + (0.155 * i) / n),
+      a = 0.6 + b * 0.9,
+      p = 0.7 + 0.3 * Math.sin(tt * 6 - i * 0.7);
+    if (!f) return;
+    c.beginPath();
+    c.arc(cx, cy, r, a - 6.283 * f, a);
+    strokes(c, col, 0.16 * out * p, mn * 0.011);
+    strokes(c, col, 0.9 * out * p, mn * 0.0028);
+  });
+  // the ball's spots, wrapped round the room
+  var m = SAVE ? 40 : 84;
+  for (j = 0; j < m; j++) {
+    var row = j % 7,
+      lon = ((Math.floor(j / 7) + (row % 2) * 0.5) / (m / 7)) * 6.283 + b * 0.38,
+      z = Math.cos(lon),
+      f = ramp(b, 0.5 + rnd(j) * 0.9, 1.4 + rnd(j) * 0.9) * out * ramp(z, 0, 0.35),
+      x = cx + Math.sin(lon) * W * 0.6,
+      y = cy + ((row - 3) / 3) * H * 0.44 * (1 - 0.18 * Math.abs(Math.sin(lon)));
+    if (f < 0.02) continue;
+    puffAt(c, x, y, mn * 0.034, finCol(rnd(j + 7)), 0.85 * f, mn * 0.025);
+    c.fillStyle = 'rgba(255,250,235,' + 0.5 * f + ')';
+    c.beginPath();
+    c.ellipse(x, y, mn * 0.01 * (0.4 + z * 0.6), mn * 0.008, Math.sin(lon) * 0.5, 0, 6.283);
+    c.fill();
+  }
+}
 theme('vinyl', {
   es: 'Vinilo',
   en: 'Vinyl',
@@ -487,6 +528,7 @@ theme('vinyl', {
   // read, edit, shell, web, agent, other
   calls: { r: '110,175,255', e: '255,165,85', b: '120,222,160', w: '190,140,255', a: '255,130,170', o: '235,220,210' },
   main: vinyl,
+  fin: vnFin,
   ring: vuRing,
   chip: noteChip,
   body: single,

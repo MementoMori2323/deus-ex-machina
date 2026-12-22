@@ -14,7 +14,7 @@ function arcade(o, tt, dt) {
     mn = o.mn,
     rg = o.rg,
     z = Math.max(2, Math.round(mn / 175)),
-    k = W + 'x' + H,
+    k = W + 'x' + H + ':' + mn,
     mv = sc,
     j,
     q,
@@ -340,6 +340,58 @@ function pixRing(c, cx, cy, R) {
     c.fill();
   }
 }
+// The finale: a last wave surrounds the ship and goes down one by one, 100 points each
+function arFin(c, cx, cy, mn, age, tt) {
+  gather(c, cx, cy, mn, age);
+  var b = age - FIN,
+    z = Math.max(2, Math.round(mn / 175)),
+    L = finList(16),
+    j;
+  if (b < 0 || b > 5) return;
+  function px(v) {
+    return Math.round(v / z) * z;
+  }
+  L.forEach(function (col, i) {
+    // from both sides down, leaving the lettering free
+    var s = i % 2 ? 1 : -1,
+      h = Math.floor(i / 2),
+      a = 1.5708 + s * (0.2 + h * 0.29) + Math.round(Math.sin(tt * 2) * 2) * 0.02,
+      r = mn * (0.3 + (h % 2) * 0.055) + mn * 0.5 * (1 - ramp(b, h * 0.05, 0.6 + h * 0.05)),
+      x = px(cx + Math.cos(a) * r * 1.15),
+      y = px(cy + Math.sin(a) * r),
+      hit = 1 + i * 0.13,
+      f = (b - hit) / 0.8,
+      k = z * 0.8;
+    if (f <= 0) {
+      c.beginPath();
+      bits(c, h % 2 ? BITS.inv : BITS.inv2, x - 5.5 * k, y - 4 * k, k, '#');
+      c.fillStyle = 'rgba(' + col + ',' + ramp(b, 0, 0.3) + ')';
+      c.fill();
+      f = (hit - b) / 0.13;
+      if (f < 1) {
+        c.beginPath();
+        c.moveTo(cx + (x - cx) * (1 - f), cy + (y - cy) * (1 - f));
+        c.lineTo(cx + (x - cx) * Math.max(0.1, 0.8 - f), cy + (y - cy) * Math.max(0.1, 0.8 - f));
+        c.lineCap = 'butt';
+        strokes(c, '255,255,255', 0.95, z);
+      }
+      return;
+    }
+    if (f >= 1) return;
+    c.beginPath();
+    for (j = 0; j < 14; j++) {
+      a = j * 0.4488;
+      r = mn * (0.02 + 0.055 * (1 - Math.pow(1 - f, 3))) * (j % 2 ? 1 : 0.6);
+      c.rect(px(x + Math.cos(a) * r), px(y + Math.sin(a) * r), z, z);
+    }
+    c.fillStyle = 'rgba(' + col + ',' + (1 - f) + ')';
+    c.fill();
+    c.beginPath();
+    pixText(c, '100', px(x) - 5 * z * 0.7, px(y - f * mn * 0.05), z * 0.7);
+    c.fillStyle = 'rgba(255,255,255,' + (1 - f * f) + ')';
+    c.fill();
+  });
+}
 theme('arcade', {
   es: 'Arcade',
   en: 'Arcade',
@@ -356,6 +408,7 @@ theme('arcade', {
   // read, edit, shell, web, agent, other
   calls: { r: '80,170,255', e: '255,150,50', b: '90,235,110', w: '195,110,255', a: '255,105,170', o: '235,235,245' },
   main: arcade,
+  fin: arFin,
   ring: pixRing,
   chip: pixChip,
   body: ally,

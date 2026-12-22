@@ -81,3 +81,8 @@ body.amb.summed .stage .cm {
     -webkit-line-clamp: 1;
   }
 }
+/* with no bands, Claude's words have the foot of the picture to themselves */
+body.amb .stage:not(.cine) .hint {
+  top: 18px;
+  bottom: auto;
+}

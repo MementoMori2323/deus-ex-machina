@@ -11,7 +11,7 @@ function flask(c, x, y, s) {
   c.lineTo(x + s * 0.27, y - s * 1.25);
 }
 function lbBuild(W, H, cx, cy, mn) {
-  var k = W + 'x' + H + '@' + res(),
+  var k = W + 'x' + H + ':' + mn + '@' + res(),
     c,
     g,
     j,
@@ -551,6 +551,41 @@ function tubeRing(c, cx, cy, R) {
   }
   strokes(c, '215,240,246', 0.35, 1);
 }
+// The finale: Eureka. The flask boils over in a fountain of every colour of the turn
+function lbFin(c, cx, cy, mn, age, tt) {
+  var y0 = cy - mn * 0.18;
+  gather(c, cx, cy + mn * 0.1, mn, age);
+  var b = age - FIN,
+    n = SAVE ? 80 : 170,
+    j;
+  if (b < 0 || b > 6) return;
+  c.globalCompositeOperation = 'lighter';
+  puffAt(c, cx, y0, mn * 0.2, finCol(Math.min(1, b / 2.4)), 0.6 * ramp(b, 0, 0.15) * (1 - ramp(b, 1.8, 3)));
+  c.globalCompositeOperation = 'source-over';
+  for (j = 0; j < n; j++) {
+    var u = j / n,
+      t = b - u * 2.4,
+      vx = (rnd(j) - 0.5) * mn * 0.62,
+      vy = -mn * (0.3 + 0.26 * rnd(j + 5)) * (1 - 0.35 * ramp(u, 0.7, 1)),
+      r = mn * (0.004 + 0.011 * rnd(j + 9)),
+      x = cx + (rnd(j + 3) - 0.5) * mn * 0.03 + vx * t,
+      y = y0 + vy * t + mn * 0.42 * t * t,
+      a = ramp(t, 0, 0.06) * (1 - ramp(t, 1.5, 2.3)),
+      col = finCol(u);
+    if (t <= 0 || !a) continue;
+    c.beginPath();
+    c.arc(x, y, r, 0, 6.283);
+    c.fillStyle = 'rgba(' + col + ',' + (j % 3 ? 0.88 : 0.22) * a + ')';
+    c.fill();
+    if (!(j % 3)) strokes(c, col, 0.95 * a, 1.3);
+    if (r > mn * 0.008) {
+      c.beginPath();
+      c.arc(x - r * 0.35, y - r * 0.35, r * 0.24, 0, 6.283);
+      c.fillStyle = 'rgba(255,255,255,' + 0.75 * a + ')';
+      c.fill();
+    }
+  }
+}
 theme('lab', {
   es: 'Laboratorio',
   en: 'Laboratory',
@@ -567,6 +602,7 @@ theme('lab', {
   // read, edit, shell, web, agent, other
   calls: { r: '100,175,255', e: '255,165,80', b: '110,230,150', w: '190,140,255', a: '255,125,170', o: '220,235,240' },
   main: lab,
+  fin: lbFin,
   ring: tubeRing,
   chip: moleculeChip,
   body: microbe,

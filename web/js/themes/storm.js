@@ -125,7 +125,7 @@ function storm(o, tt, dt) {
         return v | 0;
       })
       .join(','),
-    k = W + 'x' + H + '@' + res(),
+    k = W + 'x' + H + ':' + mn + '@' + res(),
     lw = 288,
     lh = Math.round((288 * H) / W);
   if (!SM.a) {
@@ -410,6 +410,39 @@ function arcRing(c, cx, cy, R) {
   strokes(c, h, 0.95, 2.2);
   strokes(c, '255,255,255', 0.6, 0.8);
 }
+// The finale: the sky clears, and the northern lights cross it in the colours of the turn
+function smFin(c, cx, cy, mn, age, tt) {
+  gather(c, cx, cy, mn, age);
+  var b = age - FIN,
+    out = 1 - ramp(b, 4.2, 6.4),
+    W = main.W,
+    n = SAVE ? 20 : 38,
+    j,
+    q;
+  if (b < 0 || !out) return;
+  c.globalCompositeOperation = 'lighter';
+  if (b < 0.9) puffAt(c, cx, cy, mn * (0.4 + b), '255,244,225', 0.5 * ramp(b, 0, 0.08) * Math.pow(1 - b / 0.9, 2));
+  for (q = 0; q < 2; q++)
+    for (j = 0; j <= n; j++) {
+      var u = j / n,
+        d = Math.abs(u - 0.5) * 2,
+        f = ramp(b, 0.15 + d * 1.1 + q * 0.3, 1.5 + d * 1.1 + q * 0.3) * out,
+        x = u * W + Math.sin(tt * 0.35 + u * 7 + q * 2) * W * 0.035,
+        y =
+          cy -
+          mn * (0.26 - q * 0.1) +
+          Math.sin(u * 6.5 + tt * 0.45 + q * 2.2) * mn * 0.085 +
+          Math.sin(u * 15 - tt * 0.6) * mn * 0.02,
+        a = (0.5 + 0.5 * Math.sin(u * 26 + tt * 0.9 + q * 3)) * 0.6 + 0.4,
+        h = mn * (0.2 + 0.08 * Math.sin(u * 11 + tt * 0.5)) * (0.5 + 0.5 * f);
+      if (f < 0.01) continue;
+      c.globalAlpha = finO * f * a * (q ? 0.34 : 0.62);
+      // bright foot, long veil upwards
+      c.drawImage(puff(finCol(d)), 0, 0, 64, 32, x - W * 0.026, y - h * 1.5, W * 0.052, h * 1.5);
+      c.drawImage(puff(finCol(d)), 0, 32, 64, 32, x - W * 0.026, y, W * 0.052, h * 0.22);
+    }
+  c.globalAlpha = finO;
+}
 theme('storm', {
   es: 'Tormenta',
   en: 'Storm',
@@ -426,6 +459,7 @@ theme('storm', {
   // read, edit, shell, web, agent, other
   calls: { r: '110,180,255', e: '255,170,90', b: '120,240,170', w: '195,150,255', a: '255,140,190', o: '225,235,255' },
   main: storm,
+  fin: smFin,
   ring: arcRing,
   chip: spark,
   body: balloon,

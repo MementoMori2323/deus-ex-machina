@@ -1,7 +1,7 @@
 // Samurai: a ronin before the moon. The scarf carries the state, and every tool call is a cut
 var SA = { key: '', t0: 0, s: [], p: [] };
 function saBuild(W, H, cx, cy, mn) {
-  var k = W + 'x' + H + '@' + res(),
+  var k = W + 'x' + H + ':' + mn + '@' + res(),
     c,
     g,
     j,
@@ -520,6 +520,76 @@ function bladeRing(c, cx, cy, R) {
   c.lineTo(cx + Math.cos(e) * (R + 10), cy + Math.sin(e) * (R + 10));
   strokes(c, '224,176,84', 1, 4);
 }
+// The finale: one cut. The picture slides along it, closes again, and petals pour out of the wound
+function saFin(c, cx, cy, mn, age, tt) {
+  gather(c, cx, cy, mn, age);
+  var b = age - FIN,
+    W = main.W,
+    H = main.H,
+    R = W + H,
+    an = -0.34,
+    d = mn * 0.075 * ramp(b, 0.1, 0.32) * (1 - ramp(b, 0.55, 1.5)),
+    cut = ramp(b, 0, 0.13),
+    s,
+    j,
+    ux = Math.cos(an),
+    uy = Math.sin(an);
+  if (b < 0) return;
+  if (d > 0.2 && finO > 0.98)
+    for (s = -1; s < 2; s += 2) {
+      c.save();
+      c.beginPath();
+      c.translate(cx, cy);
+      c.rotate(an);
+      c.rect(-R, s < 0 ? -R : 0, 2 * R, R);
+      c.rotate(-an);
+      c.translate(-cx, -cy);
+      c.clip();
+      c.drawImage(main.cv, s * d * ux, s * d * uy, W, H);
+      c.restore();
+    }
+  c.globalCompositeOperation = 'lighter';
+  if (b < 1.6) {
+    var a = 1 - ramp(b, 0.3, 1.6),
+      L = W * 0.75;
+    c.save();
+    c.translate(cx, cy);
+    c.rotate(an);
+    [
+      ['255,255,255', 1, 0.0045],
+      [ints(main.col), 0.32, 0.022],
+    ].forEach(function (v) {
+      var h = mn * v[2] * (0.25 + 0.75 * a);
+      c.beginPath();
+      c.moveTo(-L, 0);
+      c.quadraticCurveTo(-L + L * cut, -h, -L + 2 * L * cut, 0);
+      c.quadraticCurveTo(-L + L * cut, h, -L, 0);
+      c.fillStyle = 'rgba(' + v[0] + ',' + v[1] * a + ')';
+      c.fill();
+    });
+    c.restore();
+  }
+  c.globalCompositeOperation = 'source-over';
+  finList(SAVE ? 60 : 130).forEach(function (col, i, P) {
+    var u = (((i * 37) % P.length) / P.length - 0.5) * W * 1.05,
+      f = (b - 0.2 - rnd(i) * 1.3) / (3 + 1.6 * rnd(i + 2)),
+      e = 1 - Math.pow(1 - Math.max(0, f), 2),
+      q = (i % 2 ? 1 : -1) * mn * (0.05 + 0.34 * rnd(i + 6)) * e,
+      x = cx + u * ux - q * uy + f * mn * 0.2,
+      y = cy + u * uy + q * ux + f * f * mn * 0.16 + Math.sin(tt * 2 + i) * mn * 0.008,
+      r = mn * (0.006 + 0.006 * rnd(i + 4));
+    if (f <= 0 || f >= 1) return;
+    c.beginPath();
+    c.ellipse(x, y, r, r * (0.25 + 0.4 * Math.abs(Math.sin(tt * 2.4 + i))), i + tt * 1.2, 0, 6.283);
+    c.fillStyle =
+      'rgba(' +
+      mixTo(finCol(Math.abs(u) / (W * 0.53)), [255, 235, 235], 0.2) +
+      ',' +
+      0.95 * ramp(f, 0, 0.05) * (1 - ramp(f, 0.6, 1)) +
+      ')';
+    c.fill();
+  });
+}
 theme('samurai', {
   es: 'Samurái',
   en: 'Samurai',
@@ -536,6 +606,7 @@ theme('samurai', {
   // read, edit, shell, web, agent, other
   calls: { r: '125,180,255', e: '255,160,90', b: '130,215,160', w: '190,150,250', a: '255,140,170', o: '230,215,205' },
   main: samurai,
+  fin: saFin,
   ring: bladeRing,
   chip: shuriken,
   body: lantern,
