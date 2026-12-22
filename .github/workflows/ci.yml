@@ -1,0 +1,82 @@
+# Tests every change on the three systems. On main, once they pass, it also publishes
+# the demo (GitHub Pages) and, when the version is new, a release.
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  test:
+    # a branch of this repository already runs on push
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: [18, 24]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+
+  demo:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Is GitHub Pages on?
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/pages" --silent; then echo "on=true" >> "$GITHUB_OUTPUT"
+          else echo "::warning::The demo was not published. Turn it on in Settings > Pages > Source: GitHub Actions, and run this again."; fi
+      - if: steps.pages.outputs.on
+        run: |
+          node web/build.js site/index.html
+          cp docs/img/themes.jpg site/
+      - if: steps.pages.outputs.on
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - if: steps.pages.outputs.on
+        id: deploy
+        uses: actions/deploy-pages@v4
+
+  release:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - name: Publish the version, if it is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(node -p "require('./package.json').version")
+          if gh release view "v$v" > /dev/null 2>&1; then echo "v$v is already published"; exit 0; fi
+          awk -v h="## $v" '$0 == h {on = 1; next} /^## / {on = 0} on' CHANGELOG.md > notes.md
+          node web/build.js
+          gh release create "v$v" dist/deus-ex-machina.html --target "$GITHUB_SHA" --title "v$v" --notes-file notes.md
