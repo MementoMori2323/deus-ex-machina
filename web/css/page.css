@@ -614,7 +614,7 @@ body.amb .say {
   z-index: 4;
   right: 24px;
   top: calc(var(--bar) + 54px); /* under the badge, clear of the scene */
-  width: min(360px, calc(100% - 32px));
+  width: clamp(280px, 23vw, 360px); /* as wide as the space beside the ring */
   box-sizing: border-box;
   pointer-events: none;
   color: #ecebe6;
