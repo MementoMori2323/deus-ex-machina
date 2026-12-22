@@ -64,7 +64,7 @@ function didLine(it) {
     .join(', ');
 }
 function feedDraw() {
-  $('cmq').hidden = cmSet || !live;
+  $('cmq').hidden = cmSet || !live || !window.DEUS_BRIDGE;
   var el = $('feed'),
     cap = $('cm'),
     on = cmOn && feed.length > 0,

@@ -179,9 +179,11 @@ function sumLive(d) {
   sumDraw();
 }
 function demoTeam(n) {
-  return t('demoC').slice(0, n).map(function (x, i) {
-    return { name: x, n: [3, 2, 2][i], bad: 0, ms: [9000, 14000, 11000][i], say: t('demoT')[i] };
-  });
+  return t('demoC')
+    .slice(0, n)
+    .map(function (x, i) {
+      return { name: x, n: [3, 2, 2][i], bad: 0, ms: [9000, 14000, 11000][i], say: t('demoT')[i] };
+    });
 }
 function sumDemo(k) {
   if (k === 3) {

@@ -77,6 +77,7 @@ function setState(k) {
   swapHud(k);
   glow();
   if (k === 3) {
+    finale();
     look(null, 1.0, 3);
   }
   if (k === 5) {

@@ -360,6 +360,7 @@ function fxDraw(tt, W, H) {
     }
   }
   if (tt - wipeT < 2.6) wipeDraw(c, cx, cy, mn, tt);
+  finDraw(c, cx, cy, mn, tt);
   starsDraw(c, cx, cy, mn, tt);
   c.lineCap = 'round';
   crewDraw(c, cx, cy, mn, tt, fdt);
