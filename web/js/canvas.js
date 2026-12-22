@@ -13,6 +13,7 @@ function sized() {
   fitAll();
 }
 function fitAll() {
+  stage.style.setProperty('--sumh', $('sum').offsetHeight + 'px');
   setRes();
   main.fresh = true;
   main.fit();

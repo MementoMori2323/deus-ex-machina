@@ -1140,6 +1140,7 @@ body.amb .stage.cine .bub {
   bottom: calc(var(--bar) + 120px);
   font-size: 14px;
 }
-body.amb .stage.cine.titled .bub {
-  display: none;
+body.amb .stage.cine.titled .bub,
+body.amb.summed .stage .bub {
+  visibility: hidden;
 }
