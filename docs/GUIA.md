@@ -212,6 +212,7 @@ Salida típica:
 | `A` | Modo ambiente (pantalla completa) |
 | `U` | Activar/desactivar la variante Ultracode |
 | `C` | Activar/desactivar el modo cine |
+| `S` | Activar/desactivar el ahorro (30 fps) |
 | `T` | Cambiar de tema (hay 13; en modo ambiente aparecen las miniaturas) |
 | `Esc` o clic | Salir del modo ambiente |
 
@@ -303,10 +304,11 @@ Las etiquetas se cortan a 40 caracteres.
 | Comentarios | botón | Lo que Claude va escribiendo mientras trabaja: el último sobre la escena y todo el turno debajo. Apágalos si compartes pantalla |
 | Avisos | botón | Notificación del sistema si Claude pide permiso, el turno se detiene por un error de la API o termina uno de 30 s o más. Solo cuando no estás mirando la página. Apagados por defecto |
 | Tema | miniaturas, `T`, o el nombre en la URL (`#cyberpunk`, `#ocean`, `#ink`, `#terminal`, `#machina`, `#glass`, `#forest`, `#arcade`, `#storm`, `#origami`, `#magic`, `#silk`) | Cambia el mundo entero, no solo los colores. **Cosmos**: el de siempre. **Cyberpunk**: núcleo hexagonal sobre una ciudad de neón. **Océano**: una medusa entre corrientes. **Tinta**: pinceladas que se secan. **Terminal**: todo con caracteres. **Machina**: autómata barroco con engranajes. **Vitral**: un rosetón que se ilumina pieza a pieza con cada herramienta. **Bosque**: un árbol que crece durante el turno, con una hoja por herramienta. **Arcade**: una nave de 8 bits. **Tormenta**: un huracán con un rayo por herramienta. **Origami**: una grulla que se pliega y se despliega. **Hechicería**: un libro de conjuros entre velas flotantes. **Seda**: una polilla tejedora en una caverna de campanas. La página recuerda tu elección |
+| Ahorro | botón o `S` | Limita la escena a 30 fps, para gastar menos batería o dejar libre la tarjeta gráfica. Apagado por defecto |
 | Cine | botón o `C` | Cámara que se mueve y se acerca a los subagentes y a los permisos, profundidad y, en modo ambiente, bandas negras, subtítulos y títulos. La cámara se queda quieta si tu sistema pide menos movimiento |
 | ES / EN | arriba a la derecha | Idioma de la interfaz |
 
-La página respeta `prefers-reduced-motion`, se pausa cuando la pestaña no está visible y dibuja a 30 fps para gastar poco.
+La página respeta `prefers-reduced-motion`, se pausa cuando la pestaña no está visible y va tan nítida y fluida como permita tu pantalla. Si un tema no llega a 30 fps en tu equipo, baja su nitidez poco a poco.
 
 ---
 

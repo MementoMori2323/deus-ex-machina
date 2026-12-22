@@ -237,7 +237,7 @@ body.amb .hint{display:block;animation:fade 3.5s forwards}
 <button id="ult" aria-pressed="false"></button>
 <button id="ntf" aria-pressed="false"></button>
 <button id="cmb" aria-pressed="true"></button>
-<button id="cib" aria-pressed="true"></button>
+<button id="cib" aria-pressed="true"></button><button id="sab" aria-pressed="false"></button>
 </div>
 
 <details id="how">
@@ -266,7 +266,7 @@ howT:'Cómo funciona',howP1:'Cada estado corresponde a un evento real del ciclo 
 ev:['Sin eventos','Prompt enviado','Antes de una herramienta','Fin del turno','Error o permiso pendiente','Antes de compactar'],
 howP2:'Lo que es real y lo que no:',
 b1:'La insignia dice siempre si lo que ves es una señal real de Claude o una simulación de demostración.',b2:'Con el puente local activo, cada hook de Claude Code (prompt, herramientas, subagentes, permisos, compactación) mueve la escena en tiempo real, y el anillo muestra el uso de contexto leído del transcript. Sin señal, la página vuelve sola a la demo.',b3:'Todo ocurre en tu máquina: el puente escucha solo en 127.0.0.1 y no envía datos a ningún lado.',b5:'Cada estrella del círculo es una herramienta usada en este turno, en orden y con el color de su tipo. Es más grande cuanto más tardó, parpadea mientras se ejecuta y queda como una cruz si falla. Pasa el cursor por encima, tócala o usa ← → para ver qué fue. El anillo exterior es el contexto: se vuelve ámbar por encima del 75 %.',b4:'Respeta la preferencia de movimiento reducido, se pausa cuando la pestaña no está visible y baja la carga si el dispositivo va lento.',
-waitCC:'Conectado. Esperando a Claude Code…',lost:'Puente desconectado. Volviendo a la demo.',foot:'Concepto: Abe',keys:'Teclas: 1–6 estado · Espacio ciclo · A ambiente · U ultracode · C cine · T tema',ultOn:'Ultracode: activo',ultOff:'Ultracode: apagado',ciOn:'Cine: sí',ciOff:'Cine: no',cardT:{done:'Listo',permission:'Necesito tu permiso',api:'Turno detenido',compact:'Compactando'},crewN:'% subagentes trabajando',crew1:'Un subagente trabajando',crewT:{sub:'Subagente',ses:'Otra sesión'},demoC:['Explorar el repo','Revisar los tests','Buscar en la documentación'],noted:'Comentarios de Claude',cmOn:'Comentarios: sí',cmOff:'Comentarios: no',did:{r:['Leyó %','Hizo % lecturas'],e:['Editó %','Hizo % ediciones'],b:['Ejecutó un comando','Ejecutó % comandos'],w:['Consultó la web','Consultó la web % veces'],a:['Lanzó un subagente','Lanzó % subagentes'],o:['Usó una herramienta','Usó % herramientas']},doing:{read:'Leyendo %',edit:'Editando %',write:'Escribiendo %',search:'Buscando %',web:'Buscando en la web: %',fetch:'Leyendo %',agent:'Lanzando un subagente: %',ask:'Tengo una pregunta para ti',test:'Ejecutando los tests',push:'Subiendo los cambios',commit:'Haciendo un commit',install:'Instalando dependencias',build:'Compilando el proyecto',run:'Ejecutando: %',other:'Usando %'},next:'Pensando el siguiente paso.',doneS:'Listo',fails:'con error',perm:'Necesito tu permiso',toolF:'Falló',apiF:'El turno se detuvo por un error',running:'en curso',failedS:'falló',nOn:'Avisos: activos',nOff:'Avisos: apagados',nNo:'Avisos: bloqueados',nT:{permission:'Claude necesita tu permiso',api:'El turno se detuvo por un error',done:'Claude terminó'},nReady:'Te avisaré aquí cuando no estés mirando.',agentsN:'agentes',agent1:'agente',kinds:{r:'Leer',e:'Editar',b:'Terminal',w:'Web',a:'Agentes',o:'Otras'},failed:'Con error',call1:'herramienta',callN:'herramientas',noCalls:'Cada herramienta del turno aparecerá como una estrella.'},
+waitCC:'Conectado. Esperando a Claude Code…',lost:'Puente desconectado. Volviendo a la demo.',foot:'Concepto: Abe',keys:'Teclas: 1–6 estado · Espacio ciclo · A ambiente · U ultracode · C cine · S ahorro · T tema',ultOn:'Ultracode: activo',ultOff:'Ultracode: apagado',saOn:'Ahorro: sí',saOff:'Ahorro: no',ciOn:'Cine: sí',ciOff:'Cine: no',cardT:{done:'Listo',permission:'Necesito tu permiso',api:'Turno detenido',compact:'Compactando'},crewN:'% subagentes trabajando',crew1:'Un subagente trabajando',crewT:{sub:'Subagente',ses:'Otra sesión'},demoC:['Explorar el repo','Revisar los tests','Buscar en la documentación'],noted:'Comentarios de Claude',cmOn:'Comentarios: sí',cmOff:'Comentarios: no',did:{r:['Leyó %','Hizo % lecturas'],e:['Editó %','Hizo % ediciones'],b:['Ejecutó un comando','Ejecutó % comandos'],w:['Consultó la web','Consultó la web % veces'],a:['Lanzó un subagente','Lanzó % subagentes'],o:['Usó una herramienta','Usó % herramientas']},doing:{read:'Leyendo %',edit:'Editando %',write:'Escribiendo %',search:'Buscando %',web:'Buscando en la web: %',fetch:'Leyendo %',agent:'Lanzando un subagente: %',ask:'Tengo una pregunta para ti',test:'Ejecutando los tests',push:'Subiendo los cambios',commit:'Haciendo un commit',install:'Instalando dependencias',build:'Compilando el proyecto',run:'Ejecutando: %',other:'Usando %'},next:'Pensando el siguiente paso.',doneS:'Listo',fails:'con error',perm:'Necesito tu permiso',toolF:'Falló',apiF:'El turno se detuvo por un error',running:'en curso',failedS:'falló',nOn:'Avisos: activos',nOff:'Avisos: apagados',nNo:'Avisos: bloqueados',nT:{permission:'Claude necesita tu permiso',api:'El turno se detuvo por un error',done:'Claude terminó'},nReady:'Te avisaré aquí cuando no estés mirando.',agentsN:'agentes',agent1:'agente',kinds:{r:'Leer',e:'Editar',b:'Terminal',w:'Web',a:'Agentes',o:'Otras'},failed:'Con error',call1:'herramienta',callN:'herramientas',noCalls:'Cada herramienta del turno aparecerá como una estrella.'},
 en:{sub:'A visual environment that changes with what Claude is actually doing: thinking, using tools, compacting or finishing.',hint:'Tap or press Esc to exit',lState:'State',lSkin:'Theme',skins:['Cosmos','Cyberpunk','Ocean','Ink','Terminal','Machina','Stained glass','Forest','Arcade','Storm','Origami','Wizardry','Silk'],lTheme:'Tint',sCx:'Task complexity',sIn:'Intensity',sAg:'Active agents',sCu:'Context used',
 autoOn:'Demo cycle: on',autoOff:'Demo cycle: paused',amb:'Ambient mode',
 sim:'Simulated',live:'Live',ctxP:'Context',agent:'Agent',ann:'State: ',
@@ -279,7 +279,7 @@ howT:'How it works',howP1:'Each state maps to a real event in Claude’s working
 ev:['No events','Prompt submitted','Before a tool call','Turn finished','Error or pending permission','Before compaction'],
 howP2:'What is real and what is not:',
 b1:'The badge always says whether you are seeing a real signal from Claude or a demo simulation.',b2:'With the local bridge running, every Claude Code hook (prompt, tools, subagents, permissions, compaction) moves the scene in real time, and the ring shows context usage read from the transcript. With no signal the page falls back to the demo on its own.',b3:'Everything happens on your machine: the bridge listens on 127.0.0.1 only and sends no data anywhere.',b5:'Each star on the circle is a tool call from this turn, in order and colored by type. It is bigger the longer it took, pulses while running and stays as a cross if it failed. Hover, tap or use ← → to see what it was. The outer ring is context: it turns amber above 75%.',b4:'It honors reduced-motion settings, pauses when the tab is hidden and lowers its load on slow devices.',
-waitCC:'Connected. Waiting for Claude Code…',lost:'Bridge disconnected. Back to the demo.',foot:'Concept: Abe',keys:'Keys: 1–6 state · Space cycle · A ambient · U ultracode · C cinema · T theme',ultOn:'Ultracode: on',ultOff:'Ultracode: off',ciOn:'Cinema: on',ciOff:'Cinema: off',cardT:{done:'Done',permission:'Your permission',api:'Turn stopped',compact:'Compacting'},crewN:'% subagents working',crew1:'One subagent working',crewT:{sub:'Subagent',ses:'Another session'},demoC:['Explore the repo','Review the tests','Search the docs'],noted:"Claude's comments",cmOn:'Comments: on',cmOff:'Comments: off',did:{r:['Read %','Read or searched % times'],e:['Edited %','Made % edits'],b:['Ran a command','Ran % commands'],w:['Checked the web','Checked the web % times'],a:['Launched a subagent','Launched % subagents'],o:['Used a tool','Used % tools']},doing:{read:'Reading %',edit:'Editing %',write:'Writing %',search:'Searching for %',web:'Searching the web: %',fetch:'Reading %',agent:'Launching a subagent: %',ask:'I have a question for you',test:'Running the tests',push:'Pushing the changes',commit:'Making a commit',install:'Installing dependencies',build:'Building the project',run:'Running: %',other:'Using %'},next:'Thinking about the next step.',doneS:'Done',fails:'failed',perm:'I need your permission',toolF:'Failed',apiF:'The turn stopped on an error',running:'running',failedS:'failed',nOn:'Alerts: on',nOff:'Alerts: off',nNo:'Alerts: blocked',nT:{permission:'Claude needs your permission',api:'The turn stopped on an error',done:'Claude is done'},nReady:'I will let you know here when you are not looking.',agentsN:'agents',agent1:'agent',kinds:{r:'Read',e:'Edit',b:'Shell',w:'Web',a:'Agents',o:'Other'},failed:'Failed',call1:'tool call',callN:'tool calls',noCalls:'Each tool call in the turn will appear as a star.'}};
+waitCC:'Connected. Waiting for Claude Code…',lost:'Bridge disconnected. Back to the demo.',foot:'Concept: Abe',keys:'Keys: 1–6 state · Space cycle · A ambient · U ultracode · C cinema · S saver · T theme',ultOn:'Ultracode: on',ultOff:'Ultracode: off',saOn:'Saver: on',saOff:'Saver: off',ciOn:'Cinema: on',ciOff:'Cinema: off',cardT:{done:'Done',permission:'Your permission',api:'Turn stopped',compact:'Compacting'},crewN:'% subagents working',crew1:'One subagent working',crewT:{sub:'Subagent',ses:'Another session'},demoC:['Explore the repo','Review the tests','Search the docs'],noted:"Claude's comments",cmOn:'Comments: on',cmOff:'Comments: off',did:{r:['Read %','Read or searched % times'],e:['Edited %','Made % edits'],b:['Ran a command','Ran % commands'],w:['Checked the web','Checked the web % times'],a:['Launched a subagent','Launched % subagents'],o:['Used a tool','Used % tools']},doing:{read:'Reading %',edit:'Editing %',write:'Writing %',search:'Searching for %',web:'Searching the web: %',fetch:'Reading %',agent:'Launching a subagent: %',ask:'I have a question for you',test:'Running the tests',push:'Pushing the changes',commit:'Making a commit',install:'Installing dependencies',build:'Building the project',run:'Running: %',other:'Using %'},next:'Thinking about the next step.',doneS:'Done',fails:'failed',perm:'I need your permission',toolF:'Failed',apiF:'The turn stopped on an error',running:'running',failedS:'failed',nOn:'Alerts: on',nOff:'Alerts: off',nNo:'Alerts: blocked',nT:{permission:'Claude needs your permission',api:'The turn stopped on an error',done:'Claude is done'},nReady:'I will let you know here when you are not looking.',agentsN:'agents',agent1:'agent',kinds:{r:'Read',e:'Edit',b:'Shell',w:'Web',a:'Agents',o:'Other'},failed:'Failed',call1:'tool call',callN:'tool calls',noCalls:'Each tool call in the turn will appear as a star.'}};
 var HOOK=['SessionStart','UserPromptSubmit','PreToolUse','Stop','Notification','PreCompact'];
 var L='es';try{L=localStorage.getItem('ca-lang')||((navigator.language||'').slice(0,2)==='es'?'es':'en');}catch(e){L=(navigator.language||'').slice(0,2)==='es'?'es':'en';}
 function t(k){return T[L][k];}
@@ -351,7 +351,7 @@ function setRes(){var a=Math.max(1,stage.clientWidth*stage.clientHeight),b=Math.
 function pace(raw){
 if(raw>0.5)return;lvT+=raw;lvN++;if(lvT<1)return;
 var avg=lvT/lvN;lvT=lvN=0;if(lvSkip>0){lvSkip--;return;}
-if(avg>0.036&&RS>0.76){LV[SKIN]=(LV[SKIN]||0)+(avg>0.055?2:1);fitAll();return;}
+if(avg>(SAVE?0.045:0.036)&&RS>0.76){LV[SKIN]=(LV[SKIN]||0)+(avg>0.055?2:1);fitAll();return;}
 if(smo<1&&avg>0.0185){smo=1;SMO[SKIN]=true;}else if(avg<0.0175&&!LV[SKIN]&&!SMO[SKIN])smo=0.3;
 }
 function res(){return RS;}
@@ -631,7 +631,7 @@ var c=o.ctx,w=o.w,W=o.W,H=o.H,cx=o.cx,cy=o.cy,mn=o.mn,rg=o.rg,mv=sc*(0.45+0.55*I
 ocBuild(W,H,cx,cy,mn);
 // water, light shafts and the halo are all blur: painted tiny, a few times a second, and scaled up
 if(!OC.bg){OC.bg=document.createElement('canvas');OC.bg.width=192;OC.bg.height=120;OC.at=-1;}
-if(tt-OC.at>0.07||tt<OC.at){OC.at=tt;var b2=OC.bg.getContext('2d'),X=192/W,Y=120/H;b2.setTransform(1,0,0,1,0,0);b2.globalCompositeOperation='source-over';
+if(tt-OC.at>0.07*smo||tt<OC.at){OC.at=tt;var b2=OC.bg.getContext('2d'),X=192/W,Y=120/H;b2.setTransform(1,0,0,1,0,0);b2.globalCompositeOperation='source-over';
 g=b2.createLinearGradient(0,0,0,120);g.addColorStop(0,'#04141f');g.addColorStop(0.55,'#030b14');g.addColorStop(1,'#010408');b2.fillStyle=g;b2.fillRect(0,0,192,120);b2.setTransform(X,0,0,Y,0,0);b2.globalCompositeOperation='lighter';
 g=b2.createLinearGradient(0,0,0,H*0.8);g.addColorStop(0,'rgba(90,170,200,.085)');g.addColorStop(1,'rgba(90,170,200,0)');b2.fillStyle=g;
 for(j=0;j<5;j++){x=W*(0.08+0.21*j)+Math.sin(tt*0.13*sc+j*1.9)*W*0.05;f=W*(0.03+0.02*Math.sin(tt*0.2*sc+j));b2.beginPath();b2.moveTo(x-f*0.4,0);b2.lineTo(x+f*0.4,0);b2.lineTo(x+f*2.6+W*0.05,H*0.8);b2.lineTo(x-f*1.6+W*0.05,H*0.8);b2.fill();}
@@ -1037,10 +1037,10 @@ c.globalCompositeOperation='source-over';
 // the tree, joint by joint, so that the wind bends all of it
 var L=[[],[],[],[],[],[],[]],S=FO.s;
 for(j=0;j<S.length;j++){s=S[j];p=S[s.p];f=Math.max(0,Math.min(1,G*8.2-s.d-s.b*0.8+(s.d<3?1:0)));if(p&&p.f<1)f=0;s.f=f;s.A=(p?p.A:-1.5708)+s.a+Math.sin(wt*(0.7+0.12*s.d)+s.d*0.8+s.b*3)*0.012*(1+s.d)*(1+1.2*w[2]);s.x0=p?p.x:cx;s.y0=p?p.y:cy+mn*0.49;s.x=s.x0+Math.cos(s.A)*s.l*f;s.y=s.y0+Math.sin(s.A)*s.l*f;if(f>0)L[s.d].push(s);}
-for(q=0;q<2;q++)for(d=0;d<7;d++){if(!L[d].length)continue;c.beginPath();L[d].forEach(function(s){c.moveTo(s.x0,s.y0);c.lineTo(s.x,s.y);});f=mn*0.032*Math.pow(0.64,d);if(!q){c.lineWidth=f+2;c.strokeStyle=rg(0.32);}else{c.lineWidth=f;c.strokeStyle=['#1d1814','#1c1815','#1a1815','#181815','#161714','#151613','#141512'][d];}c.stroke();}
+for(q=0;q<2;q++)for(d=0;d<7;d++){if(!L[d].length)continue;c.beginPath();L[d].forEach(function(s){c.moveTo(s.x0,d?s.y0:Math.max(H+20,s.y0));if(!d)c.lineTo(s.x0,s.y0);c.lineTo(s.x,s.y);});f=mn*0.032*Math.pow(0.64,d);if(!q){c.lineWidth=f+2;c.strokeStyle=rg(0.32);}else{c.lineWidth=f;c.strokeStyle=['#1d1814','#1c1815','#1a1815','#181815','#161714','#151613','#141512'][d];}c.stroke();}
 // sap: light climbs while it works, and runs back down when it compacts
 c.globalCompositeOperation='lighter';f=w[2]+w[1]*0.5+w[5];
-if(f>0.05)for(d=0;d<7;d++){a=(tt*(1.1*w[2]+0.45*w[1]+0.01-1.2*w[5])*mv/still);a=((a%1)+1)%1*9-1;g=Math.exp(-(d-a)*(d-a)*0.9)*f;if(g<0.03||!L[d].length)continue;c.beginPath();L[d].forEach(function(s){c.moveTo(s.x0,s.y0);c.lineTo(s.x,s.y);});c.lineWidth=Math.max(1.2,mn*0.012*Math.pow(0.7,d));c.strokeStyle=rg(0.75*g);c.stroke();}
+if(f>0.05)for(d=0;d<7;d++){a=(tt*(1.1*w[2]+0.45*w[1]+0.01-1.2*w[5])*mv/still);a=((a%1)+1)%1*9-1;g=Math.exp(-(d-a)*(d-a)*0.9)*f;if(g<0.03||!L[d].length)continue;c.beginPath();L[d].forEach(function(s){c.moveTo(s.x0,d?s.y0:Math.max(H+20,s.y0));if(!d)c.lineTo(s.x0,s.y0);c.lineTo(s.x,s.y);});c.lineWidth=Math.max(1.2,mn*0.012*Math.pow(0.7,d));c.strokeStyle=rg(0.75*g);c.stroke();}
 // foliage, then the turn's own leaves
 c.beginPath();for(j=0;j<FO.t.length;j++){s=S[FO.t[j]];if(s.f<0.9)continue;leaf(c,s.x,s.y,mn*(0.0125+0.005*s.b)*(1+0.5*w[3]),s.A+0.5*Math.sin(wt*1.3+j));}c.fillStyle=rg(0.4+0.25*w[3]);c.fill();
 c.globalCompositeOperation='source-over';
@@ -1512,7 +1512,12 @@ var el=$('card');el.className='card13';clearTimeout(cardT);stage.classList.remov
 stage.classList.add('titled');if(!hold)cardT=setTimeout(function(){stage.classList.remove('titled');},3300);
 el.firstChild.textContent=t('cardT')[k];el.lastChild.textContent=sub||'';void el.offsetWidth;el.className='card13 '+(hold?'hold':'on');
 }
-function setCine(v){CINE=v;try{localStorage.setItem('ca-cine',v?'1':'0');}catch(e){}stage.classList.toggle('cine',v);if(!v)card();labelCine();}
+// saver: 30 frames a second, to spare the battery or leave the graphics card to something else
+var SAVE=false;try{SAVE=localStorage.getItem('ca-save')==='1';}catch(e){}
+function labelSave(){var b=$('sab');b.textContent=t(SAVE?'saOn':'saOff');b.setAttribute('aria-pressed',SAVE?'true':'false');}
+function setSave(v){SAVE=v;try{localStorage.setItem('ca-save',v?'1':'0');}catch(e){}lvN=lvT=0;lvSkip=1;labelSave();}
+$('sab').addEventListener('click',function(){setSave(!SAVE);});
+function setCine(v){CINE=v;try{localStorage.setItem('ca-cine',v?'1':'0');}catch(e){}stage.classList.toggle('cine',v);if(!v)card();labelCine();labelSave();}
 function labelCine(){var b=$('cib');b.textContent=t(CINE?'ciOn':'ciOff');b.setAttribute('aria-pressed',CINE?'true':'false');}
 $('cib').addEventListener('click',function(){setCine(!CINE);});
 (function(){var n=document.createElement('canvas'),c,q;n.width=n.height=160;c=n.getContext('2d');for(q=0;q<260;q++){c.fillStyle=q%2?'rgba(255,240,210,.035)':'rgba(0,0,0,.12)';c.fillRect(Math.random()*160,Math.random()*160,1+Math.random()*9,1);}stage.style.setProperty('--paper','url('+n.toDataURL()+')');stage.classList.toggle('cine',CINE);})();
@@ -1583,7 +1588,7 @@ var c=fxc,rg=main.rg,cx=W/2,cy=H/2,mn=Math.min(W,H),R=mn*0.43,q,a,b;
 c.clearRect(0,0,W,H);
 if(!SKIN)skyDraw(c,W,H,tt,fdt);
 floor(c,W,H,tt);
-CUd+=(CU-CUd)*0.12;
+CUd+=(CU-CUd)*(1-Math.exp(-fdt*7.5));
 if(SKIN)gauge(c,cx,cy,R);else{
 c.lineWidth=3;c.lineCap='round';
 c.strokeStyle=rg(0.12);c.beginPath();c.arc(cx,cy,R,0,6.283);c.stroke();
@@ -1668,6 +1673,7 @@ else if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&stars.length){e.preventDefa
 else if(e.key==='a'||e.key==='A'){setAmb(!isAmb());}
 else if((e.key==='t'||e.key==='T')&&!e.ctrlKey&&!e.metaKey){setSkin(SKIN+1);if(isAmb())strip();}
 else if(e.key==='c'||e.key==='C'){if(!e.ctrlKey&&!e.metaKey)setCine(!CINE);}
+else if((e.key==='s'||e.key==='S')&&!e.ctrlKey&&!e.metaKey)setSave(!SAVE);
 else if(e.key==='u'||e.key==='U'){setUltra(!ultra);}
 });
 
@@ -1682,7 +1688,7 @@ $('l-es').setAttribute('aria-pressed',L==='es'?'true':'false');$('l-en').setAttr
 var mp=$('map');mp.innerHTML='';for(var k=0;k<6;k++){var a=document.createElement('span');a.textContent=HOOK[k];var b=document.createElement('span');b.textContent=S[k].g+' '+S[k].n+' · '+t('ev')[k];mp.appendChild(a);mp.appendChild(b);}
 labelStates();lSkin();lThm();setAuto(auto);labelBadge();ub.textContent=t(ultra?'ultOn':'ultOff');showCU(Math.round(CU*100));
 demoCrew();
-if(typeof labelN==='function'&&nb_){labelN();labelCm();labelCine();labelLite();feedDraw();}
+if(typeof labelN==='function'&&nb_){labelN();labelCm();labelCine();labelSave();feedDraw();}
 $('hs').textContent=stLabel(st);$('real').textContent=t('real')[st];
 }
 function setLang(l){L=l;try{localStorage.setItem('ca-lang',l);}catch(e){}applyLang();}
@@ -1711,6 +1717,7 @@ requestAnimationFrame(loop);
 var tt=performance.now()/1000,raw=tt-last,dt=Math.min(raw,0.05),q;
 if(document.hidden){last=tt;return;}
 if(st===0&&main.w[0]>0.99&&!hov&&raw<0.0155)return; // nobody misses frames while it rests
+if(SAVE&&raw<0.028)return;
 last=tt;pace(raw);
 if(auto){
 tAuto+=dt;
@@ -1802,7 +1809,7 @@ else if(last.id!==capId){capId=last.id;cap.hidden=true;cap.textContent='';rich(c
 function feedTurn(d){if(d.turn===capTurn)return;if(capTurn!==null&&capId)capOld=capId;capTurn=d.turn;feedDraw();}
 function labelCm(){var b=$('cmb');b.textContent=t(cmOn?'cmOn':'cmOff');b.setAttribute('aria-pressed',cmOn?'true':'false');}
 $('cmb').addEventListener('click',function(){cmOn=!cmOn;try{localStorage.setItem('ca-cm',cmOn?'1':'0');}catch(e){}labelCm();feedDraw();});
-labelCm();labelCine();
+labelCm();labelCine();labelSave();
 function applyLive(d){
 if(!d)return;
 var ts=Number(d.ts)||0;

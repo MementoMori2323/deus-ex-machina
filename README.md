@@ -86,7 +86,7 @@ If a new command (like `/deus`) doesn't show up, reinstall with `/plugin install
 - **Star details**: hover or tap a star, or use `←` `→`, to see the call, how long it took and whether it failed. Slower calls are bigger.
 - **Desktop alerts** (off by default, *Alerts* button): when Claude needs your permission, the turn stops on an API error, or a turn of 30 s or more finishes. Only when the page isn't in front of you. The tab title and icon always show the state.
 - **Permission alerts** show at once and clear when you answer. Clearing right away needs `/deus-context`; without it, amber lasts until the tool ends.
-- **Light on your machine**: drawn at one pixel per point and 30 fps, with no graphics card needed. Only the theme on screen does any work. Three of the hooks run in the background so Claude doesn't wait for them.
+- **Light on your machine**: as sharp and as fast as your screen allows (60 fps at rest). If a theme can't hold 30 fps on your machine, it loses sharpness step by step until it can or reaches the minimum. The **Saver** button (`S`) caps it at 30 fps, for laptops on battery. Only the theme on screen does any work. Three of the hooks run in the background so Claude doesn't wait for them.
 - **Thirteen themes**, each with its own drawing and movement, not just colors. Pick one from the pictures under **Theme**, press `T`, or add its name to the URL:
 
   | Theme | Claude | A tool call | Subagents | Needs you |
@@ -134,7 +134,7 @@ npm start     # run the bridge in the foreground with a log of every event
 npm run open  # same as /deus: start the bridge if needed and open the page
 ```
 
-Keyboard on the page: `1`–`6` force a state · `Space` demo cycle · `A` ambient (full screen) · `U` Ultracode variant · `C` cinema · `T` theme · `←` `→` browse the turn's stars. Add `#ultracode` to the page URL to open it with the variant already on.
+Keyboard on the page: `1`–`6` force a state · `Space` demo cycle · `A` ambient (full screen) · `U` Ultracode variant · `C` cinema · `S` saver · `T` theme · `←` `→` browse the turn's stars. Add `#ultracode` to the page URL to open it with the variant already on.
 
 ---
 
