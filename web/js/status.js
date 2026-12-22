@@ -213,6 +213,10 @@ function sumDemo(k) {
   } else if (k) sumD = null;
   sumDraw();
 }
+// alerts are on, and you are looking elsewhere
+function canPush() {
+  return ntf && canN() && Notification.permission === 'granted' && (document.hidden || !document.hasFocus());
+}
 function notify(d) {
   var kind =
       d.st === 4 && d.alert && d.alert.kind !== 'tool' ? d.alert.kind : d.st === 3 && d.turnMs >= LONG ? 'done' : '',
@@ -220,15 +224,7 @@ function notify(d) {
     first = nKey === null;
   if (key === nKey) return;
   nKey = key;
-  if (
-    !kind ||
-    first ||
-    !ntf ||
-    !canN() ||
-    Notification.permission !== 'granted' ||
-    (!document.hidden && document.hasFocus())
-  )
-    return;
+  if (!kind || first || !canPush()) return;
   push(t('nT')[kind] + (d.proj ? ' · ' + d.proj : ''), kind === 'done' ? doneInfo(d).slice(3) : d.alert.what);
 }
 function icon(k) {

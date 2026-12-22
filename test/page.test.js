@@ -4,7 +4,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const { page, themes } = require('../web/build');
+const { page, standalone, themes } = require('../web/build');
 
 const WEB = path.join(__dirname, '../web'), JS = path.join(WEB, 'js');
 const files = [...fs.readdirSync(JS).filter((f) => f.endsWith('.js')).map((f) => path.join(JS, f)), ...themes().map((t) => path.join(JS, 'themes', t + '.js'))];
@@ -29,18 +29,41 @@ test('the files share one scope, so no name is declared twice', () => {
   }
 });
 
+function checkTheme(id, src) {
+  const calls = [...src.matchAll(/^theme\('(\w+)', (\{[\s\S]*?\n\})\);/gm)];
+  assert.strictEqual(calls.length, 1, id);
+  assert.strictEqual(calls[0][1], id, 'the file is called like the theme');
+  const o = vm.runInNewContext('(' + calls[0][2].replace(/(main|ring|chip|body|fin): ([a-z]\w*)/g, "$1: '$2'") + ')');
+  assert.ok(o.es && o.en, id);
+  assert.strictEqual(o.states.length, 6, id);
+  assert.strictEqual(Object.keys(o.calls).sort().join(''), 'abeorw', id);
+  for (const k of ['main', 'chip', 'body'].concat(o.fin && o.fin !== 'true' ? 'fin' : [])) assert.match(src, new RegExp('^function ' + o[k] + '\\(', 'm'), id + ' ' + k);
+}
 test('every theme has colours, a drawing and a name in both languages', () => {
   assert.ok(themes().length >= 18);
-  for (const id of themes()) {
-    const src = fs.readFileSync(path.join(JS, 'themes', id + '.js'), 'utf8'), calls = [...src.matchAll(/^theme\('(\w+)', (\{[\s\S]*?\n\})\);/gm)];
-    assert.strictEqual(calls.length, 1, id);
-    assert.strictEqual(calls[0][1], id, 'the file is called like the theme');
-    const o = vm.runInNewContext('(' + calls[0][2].replace(/(main|ring|chip|body|fin): ([a-z]\w*)/g, "$1: '$2'") + ')');
-    assert.ok(o.es && o.en, id);
-    assert.strictEqual(o.states.length, 6, id);
-    assert.strictEqual(Object.keys(o.calls).sort().join(''), 'abeorw', id);
-    for (const k of ['main', 'chip', 'body'].concat(o.fin && o.fin !== 'true' ? 'fin' : [])) assert.match(src, new RegExp('^function ' + o[k] + '\\(', 'm'), id + ' ' + k);
-  }
+  for (const id of themes()) checkTheme(id, fs.readFileSync(path.join(JS, 'themes', id + '.js'), 'utf8'));
+});
+
+test('the theme template is a theme, and clashes with none', () => {
+  const src = fs.readFileSync(path.join(WEB, '../docs/theme-template.js'), 'utf8'), all = files.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+  checkTheme('lighthouse', src);
+  for (const [, name] of src.matchAll(/^(?:function|var) (\w+)/gm)) assert.doesNotMatch(all, new RegExp('^(function|var) ' + name + '\\b', 'm'));
+});
+
+test('both languages have the same texts', () => {
+  const T = vm.runInNewContext(fs.readFileSync(path.join(JS, 'words.js'), 'utf8') + ';T', { localStorage: { getItem: () => 'en' }, navigator: {} });
+  assert.deepStrictEqual(Object.keys(T.es).sort(), Object.keys(T.en).sort());
+});
+
+test('on its own, the page says what it is when a link to it is shared', () => {
+  assert.match(standalone(), /<meta property="og:title"/);
+  assert.doesNotMatch(page(), /<meta property="og:/);
+});
+
+test('the version is the same everywhere and has its notes', () => {
+  const at = (f) => fs.readFileSync(path.join(WEB, '..', f), 'utf8'), v = JSON.parse(at('package.json')).version;
+  assert.strictEqual(JSON.parse(at('.claude-plugin/plugin.json')).version, v);
+  assert.ok(at('CHANGELOG.md').split('\n').includes('## ' + v));
 });
 
 test('the page loads nothing from other servers', () => {

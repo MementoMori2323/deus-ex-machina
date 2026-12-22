@@ -501,3 +501,64 @@ test("each subagent's result, its words only with comments on, and /clear", asyn
   yes.end(); no.end();
   hook({ ...b, session_id: 'team2', hook_event_name: 'SessionEnd' });
 });
+
+const post = (url, body) => fetch(base + url, { method: 'POST', body: JSON.stringify(body) });
+test('several sessions: the scene follows the latest, or stays on the chosen one', async () => {
+  const a = { session_id: 'pin-a', cwd: '/x/one' }, b = { session_id: 'pin-b', cwd: '/x/two' };
+  hook({ ...a, hook_event_name: 'UserPromptSubmit', prompt: 'hi' });
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'hi' });
+  let s = await state();
+  assert.strictEqual(s.proj, 'two'); assert.strictEqual(s.pin, false);
+  await post('/pin', { id: 'pin-a' });
+  hook({ ...b, hook_event_name: 'PermissionRequest', tool_name: 'Bash', tool_input: { command: 'ls' } });
+  s = await state();
+  assert.strictEqual(s.proj, 'one'); assert.strictEqual(s.pin, true); assert.strictEqual(s.st, 1);
+  const other = s.open.find((x) => x.id === 'pin-b');
+  assert.ok(other.ask && !other.on, 'the other one is still seen waiting');
+  await post('/pin', { id: 'nobody' });
+  assert.strictEqual((await state()).proj, 'one', 'an unknown session changes nothing');
+  // /clear ends the session and starts another: the pin goes with it
+  hook({ ...a, hook_event_name: 'SessionEnd', reason: 'clear' });
+  hook({ ...a, session_id: 'pin-a2', hook_event_name: 'SessionStart', source: 'clear' });
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'more' });
+  s = await state();
+  assert.strictEqual(s.proj, 'one'); assert.strictEqual(s.pin, true);
+  await post('/pin', { id: null });
+  assert.strictEqual((await state()).proj, 'two', 'back to the latest');
+  await post('/pin', { id: 'pin-a2' });
+  hook({ ...a, session_id: 'pin-a2', hook_event_name: 'SessionEnd', reason: 'other' });
+  s = await state();
+  assert.strictEqual(s.proj, 'two'); assert.strictEqual(s.pin, false);
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+  const r = await fetch(base + '/pin', { method: 'POST', headers: { origin: 'https://evil.example' }, body: '{}' });
+  assert.strictEqual(r.status, 403);
+});
+
+test('history: nothing on disk until it is turned on, and then only figures', async () => {
+  const file = path.join(CFG, 'deus-ex-machina', 'history.json'), b = { session_id: 'hist-1', cwd: '/x/shop' };
+  const turn = () => {
+    hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'secret prompt' });
+    const e = { tool_name: 'Edit', tool_use_id: 'h1', tool_input: { file_path: '/x/shop/secret.js' } }, c = { tool_name: 'Bash', tool_use_id: 'h2', tool_input: { command: 'secret-command' } };
+    hook({ ...b, ...e, hook_event_name: 'PreToolUse' }); hook({ ...b, ...e, hook_event_name: 'PostToolUse' });
+    hook({ ...b, ...c, hook_event_name: 'PreToolUse' }); hook({ ...b, ...c, hook_event_name: 'PostToolUseFailure', error: 'secret error' });
+    hook({ ...b, hook_event_name: 'Stop' });
+  };
+  const get = async () => (await fetch(base + '/history')).json();
+  turn();
+  assert.strictEqual(fs.existsSync(file), false);
+  assert.strictEqual((await get()).on, false);
+  await post('/history', { on: true });
+  turn();
+  let h = await get();
+  assert.strictEqual(h.turns.length, 1);
+  const { proj, k, bad, files, by } = h.turns[0];
+  assert.deepStrictEqual({ proj, k, bad, files, by }, { proj: 'shop', k: { e: 1, b: 1 }, bad: 1, files: 1, by: 'done' });
+  assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /secret/);
+  await post('/history', { on: false });
+  turn();
+  h = await get();
+  assert.strictEqual(h.on, false); assert.strictEqual(h.turns.length, 1, 'off: it keeps what there was and adds nothing');
+  await post('/history', { clear: true });
+  assert.strictEqual(fs.existsSync(file), false);
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});

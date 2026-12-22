@@ -32,10 +32,12 @@
 <div class="tip" id="tip" hidden></div>
 </div>
 <div class="histw" title=""><canvas id="hist" aria-hidden="true"></canvas></div>
+<div class="ses" id="ses" role="group" hidden></div>
 <button id="amb" data-t="amb"></button>
 <div class="grid two" id="rep" hidden><button id="rpP"></button><button id="rpV"></button></div>
 <section class="sum" id="out" hidden></section>
 <div class="tally" id="tally"></div>
+<section class="sum" id="get" hidden></section>
 <section class="sum" id="sum" hidden></section>
 <section class="sum" id="team" hidden></section>
 <div class="ask" id="cmq" hidden><span id="cmqt"></span><button id="cmy"></button><button id="cmn"></button></div>
@@ -44,12 +46,18 @@
 
 <div class="lbl row"><span data-t="lSkin"></span><button id="skp" aria-pressed="false"></button></div>
 <div class="grid pics" id="skin"></div>
+<button id="skm" class="mid"></button>
 
 <div class="grid fit">
 <button id="ntf" aria-pressed="false"></button>
 <button id="cmb" aria-pressed="true"></button>
 <button id="cib" aria-pressed="true"></button><button id="sab" aria-pressed="false"></button>
 </div>
+
+<details id="past" hidden>
+<summary data-t="hiT"></summary>
+<div id="pastIn"></div>
+</details>
 
 <details id="demo">
 <summary data-t="lDemo"></summary>

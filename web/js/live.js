@@ -60,7 +60,11 @@ function applyLive(d) {
   sumLive(d);
   urgent = d.st === 4 && !!d.alert && d.alert.kind !== 'tool';
   tab();
-  if (!RP) notify(d);
+  if (!RP) {
+    notify(d);
+    sesLive(d);
+    hiLive(d);
+  }
   feedTurn(d);
   if (ch || urgent !== wasU) {
     card(

@@ -1,6 +1,6 @@
 {
   "name": "deus-ex-machina",
-  "version": "1.18.1",
+  "version": "1.19.0",
   "description": "A live visual environment that reacts to what Claude Code is actually doing.",
   "license": "MIT",
   "private": true,
@@ -11,7 +11,7 @@
     "build": "node web/build.js",
     "start": "node bridge/server.js",
     "open": "node scripts/open.js",
-    "test": "node --test test/*.test.js"
+    "test": "node --test"
   },
   "engines": {
     "node": ">=18"

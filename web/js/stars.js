@@ -174,6 +174,7 @@ function tipDraw(W, H) {
           (D.st === 2 && actText(D.act)) || t('st')[D.st],
           D.n ? D.n + ' ' + t(D.n === 1 ? 'call1' : 'callN') : '',
           D.ms ? secs(D.ms + (D.st === 3 ? 0 : performance.now() - hov.at)) : '',
+          D.ses && !RP ? t('sesTip') : '',
         ]
           .filter(Boolean)
           .join(' · ')

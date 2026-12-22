@@ -9,6 +9,7 @@ const net = require('net');
 const fs = require('fs');
 const path = require('path');
 const C = require('./context');
+const H = require('./history');
 const VERSION = require('../package.json').version;
 
 const PORT = +(process.env.DEUS_PORT || 7777);
@@ -22,7 +23,23 @@ const AGENT_TOOLS = new Set(['Task', 'Agent']);
 
 const sessions = new Map(); // id -> { st, tokens, model, size, ts, proj, subs: [{id, st, t}], timer }
 const clients = new Set();
-let lastPrimary = null;
+let lastPrimary = null; // the session on the scene
+let pinned = null; // the one the page chose to stay on, if any
+let cleared = null; // a pinned session that ended with /clear: the next one there takes its place
+
+// The scene follows the latest session with activity, unless one is pinned.
+function follow(id) {
+  if (pinned && !sessions.has(pinned)) pinned = null;
+  if (!pinned) lastPrimary = id;
+}
+function pin(id) {
+  if (id && !sessions.has(id)) return false;
+  pinned = id || null;
+  cleared = null;
+  if (id) lastPrimary = id;
+  else for (const s of sessions.values()) if (!sessions.has(lastPrimary) || s.ts > sessions.get(lastPrimary).ts) lastPrimary = s.id;
+  return true;
+}
 
 function log(...a) { if (!QUIET) console.log(new Date().toISOString().slice(11, 19), ...a); }
 
@@ -152,11 +169,12 @@ const MAX_CALLS = 48;
 function callStart(s, p) {
   s.calls.push({ id: p.tool_use_id, name: p.tool_name, k: KIND[p.tool_name] || 'o', st: '~', label: toolLabel(p.tool_name, p.tool_input), t0: Date.now(), ms: null });
   s.callsTotal++;
+  s.kinds[KIND[p.tool_name] || 'o'] = (s.kinds[KIND[p.tool_name] || 'o'] || 0) + 1;
   if (s.calls.length > MAX_CALLS) s.calls.shift();
 }
 function callEnd(s, p, st) {
   const c = s.calls.find((x) => x.id === p.tool_use_id && x.st === '~');
-  if (c) { c.st = st; c.ms = Date.now() - c.t0; }
+  if (c) { c.st = st; c.ms = Date.now() - c.t0; if (st) s.bad++; }
 }
 // ---------- what the turn did ----------
 // Files changed with the edit tools, the last test run and what failed for good.
@@ -257,7 +275,7 @@ function record(d) {
   if (T.done) lastTape = T;
   if (sig === T.sig) return;
   T.sig = sig;
-  const { tape, past, ...f } = d;
+  const { tape, past, open, pin, ...f } = d;
   T.frames.push({ at: d.turnMs, d: f, say });
   // a very long turn loses every other step, never the first or the last
   if (T.frames.length > TAPE_MAX) T.frames = T.frames.filter((x, i, a) => i % 2 === 0 || i === a.length - 1 || x.d.st === ST.ALERT);
@@ -267,14 +285,29 @@ function tapeNow() {
   const s = sessions.get(lastPrimary);
   return (s && ((s.tape && s.tape.done && s.tape) || s.taped)) || lastTape;
 }
-function turnStart(s) { s.waiting = false; s.reports.clear(); s.turn++; s.sum = newSum(); s.endBy = null; s.calls = []; s.callsTotal = 0; s.subTally = {}; s.team = s.subs.filter((x) => x.st !== ST.DONE); s.turnAt = Date.now(); s.turnEnd = null; }
-function turnEnd(s, by) { s.endBy = by; if (s.turnAt && !s.turnEnd) s.turnEnd = Date.now(); s.calls.forEach((c) => { if (c.st === '~') { c.st = ''; c.ms = Date.now() - c.t0; } }); }
+function turnStart(s) { s.waiting = false; s.reports.clear(); s.turn++; s.sum = newSum(); s.endBy = null; s.calls = []; s.callsTotal = 0; s.kinds = {}; s.bad = 0; s.key = s.id.slice(0, 8) + ':' + Date.now().toString(36); s.subTally = {}; s.team = s.subs.filter((x) => x.st !== ST.DONE); s.turnAt = Date.now(); s.turnEnd = null; }
+function turnEnd(s, by) {
+  const now = !!s.turnAt && !s.turnEnd;
+  s.endBy = by;
+  if (now) s.turnEnd = Date.now();
+  s.calls.forEach((c) => { if (c.st === '~') { c.st = ''; c.ms = Date.now() - c.t0; } });
+  if (now) keep(s);
+}
+// For the history, if it is on: figures only (see history.js)
+function keep(s) {
+  const { f: subBad = 0, ...sub } = s.subTally, k = { ...s.kinds }, x = summary(s);
+  for (const q in sub) k[q] = (k[q] || 0) + sub[q];
+  try {
+    H.add({ id: s.key, at: s.turnEnd, proj: s.proj, ms: s.turnEnd - s.turnAt, by: s.endBy, k, bad: s.bad + subBad, subs: s.team.length,
+      files: x ? x.nFiles : 0, add: x ? x.add : 0, del: x ? x.del : 0, tests: x && x.tests ? x.tests.st : null });
+  } catch (e) { log('history', e.message); }
+}
 
 // ---------- state machine ----------
 function sess(p) {
   const id = String(p.session_id || 'default');
   let s = sessions.get(id);
-  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, past: [], starN: 0, starTurn: 0, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], team: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, act: null, alert: null, feed: null, subTally: {}, sum: newSum(), endBy: null, waiting: false, reports: new Set(), timer: null }; sessions.set(id, s); }
+  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, past: [], starN: 0, starTurn: 0, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], team: [], calls: [], callsTotal: 0, kinds: {}, bad: 0, key: '', turn: 0, turnAt: null, turnEnd: null, act: null, alert: null, feed: null, subTally: {}, sum: newSum(), endBy: null, waiting: false, reports: new Set(), timer: null }; sessions.set(id, s); }
   if (p.cwd) s.proj = base(p.cwd);
   return s;
 }
@@ -355,7 +388,8 @@ function handle(p, env) {
   if (!ev) return;
   const s = sess(p);
   s.ts = Date.now();
-  lastPrimary = s.id;
+  if (ev === 'SessionStart' && p.source === 'clear' && cleared && cleared.cwd === p.cwd && s.ts - cleared.at < 10000) pin(s.id);
+  follow(s.id);
   const out = {};
   s.env = env || {};
   s.settings = C.readSettings(s.env.project || p.cwd, s.env.config);
@@ -475,18 +509,23 @@ function handle(p, env) {
       clearTimeout(s.timer);
       sessions.delete(s.id);
       if (lastPrimary === s.id) lastPrimary = null;
+      if (pinned === s.id) { pinned = null; cleared = p.reason === 'clear' ? { cwd: p.cwd, at: Date.now() } : null; }
       break;
     default:
       return;
   }
   log(ev.padEnd(18), s.proj || s.id.slice(0, 8), out.tool || out.note || '');
-  broadcast(out);
+  broadcast(s.id === lastPrimary ? out : {}); // another session's call is not this scene's
 }
 
 // What each subagent of the turn did, for the end of it
 function teamOf(s) {
   return s.team.filter((x) => x.st === ST.DONE && !x.id.startsWith('pending:')).slice(0, 12)
     .map((x) => ({ name: x.name || x.type, n: x.n, bad: x.bad, ms: x.ms, ...(x.say && { say: x.say }) }));
+}
+// Every open session, to choose which one to stay on. ask: since when it has been waiting for your permission
+function openNow(prim) {
+  return [...sessions.values()].slice(-12).map((s) => ({ id: s.id, name: s.proj, st: s.st, on: s === prim, ...(s.alert && s.alert.kind === 'permission' && { ask: s.alert.at, what: s.alert.what }) }));
 }
 function snapshot(extra) {
   const now = Date.now();
@@ -500,7 +539,7 @@ function snapshot(extra) {
   // what the page draws as planets: this session's subagents, then other open sessions
   const crew = prim.subs.map((x) => ({ id: x.id, tid: x.tid, st: x.st, name: x.name, type: x.type, act: x.st === ST.TOOL ? x.act : null, calls: x.calls.map((c) => c.k + c.st), n: x.n, ms: x.ms ?? now - x.t0 }));
   for (const s of sessions.values()) if (s !== prim) crew.push({ id: s.id, st: s.st, name: s.proj, ses: true, act: s.st === ST.TOOL ? s.act : null, calls: [], n: s.callsTotal, ms: 0 });
-  const o = { v: VERSION, ts: now, st: prim.st, crew: crew.slice(0, 8), subTally: prim.subTally, ultra: !!(prim.ultraSession ?? C.firstSet(prim.settings, 'ultracode')), agents: agents.slice(0, 3), agentsTotal: agents.length, proj: prim.proj, sessions: sessions.size };
+  const o = { v: VERSION, ts: now, st: prim.st, crew: crew.slice(0, 8), subTally: prim.subTally, ultra: !!(prim.ultraSession ?? C.firstSet(prim.settings, 'ultracode')), agents: agents.slice(0, 3), agentsTotal: agents.length, proj: prim.proj, sessions: sessions.size, pin: prim.id === pinned, open: openNow(prim) };
   if (prim.turnAt) Object.assign(o, { turn: prim.turn, turnMs: (prim.turnEnd || now) - prim.turnAt, turnOn: !prim.turnEnd, sum: prim.turnEnd ? summary(prim) : null, team: prim.turnEnd ? teamOf(prim) : null, endBy: prim.endBy });
   Object.assign(o, { calls: prim.calls.map((c) => [c.k + c.st, c.label, c.ms ?? now - c.t0]), callsTotal: prim.callsTotal, sid: prim.id.slice(0, 8), past: prim.past, act: prim.act, alert: prim.alert });
   const T = tapeNow();
@@ -546,17 +585,25 @@ function hookEnv(req) {
   try { return JSON.parse(decodeURIComponent(req.headers['x-deus-env'])) || {}; } catch (e) { return { window: process.env.DEUS_CONTEXT_WINDOW }; }
 }
 
+const POSTS = {
+  '/hook': (p, req) => handle(p, hookEnv(req)),
+  '/status': (p) => handleStatus(p),
+  '/pin': (p) => { if (pin(p.id)) broadcast(); },
+  '/history': (p) => { if (p.clear) H.clear(); if (typeof p.on === 'boolean') H.set(p.on); },
+};
 const server = http.createServer((req, res) => {
   if (!okHost(req)) { res.writeHead(403); return res.end(); }
   const url = req.url.split('?')[0], words = /[?&]comments=1\b/.test(req.url);
-  if (req.method === 'POST' && (url === '/hook' || url === '/status')) {
+  if (req.method === 'POST' && POSTS[url]) {
     if (!okOrigin(req)) { res.writeHead(403); return res.end(); }
     let body = '';
     req.setEncoding('utf8');
     req.on('data', (c) => { body += c; if (body.length > 8e6) req.destroy(); });
     req.on('end', () => {
-      res.writeHead(204); res.end();
-      try { if (url === '/status') handleStatus(JSON.parse(body)); else handle(JSON.parse(body), hookEnv(req)); } catch (e) { log('bad payload', e.message); }
+      const own = url === '/pin' || url === '/history'; // the page reads the result next; a hook must not wait
+      if (!own) { res.writeHead(204); res.end(); }
+      try { POSTS[url](JSON.parse(body), req); } catch (e) { log('bad payload', e.message); }
+      if (own) { res.writeHead(204); res.end(); }
     });
     return;
   }
@@ -579,6 +626,10 @@ const server = http.createServer((req, res) => {
     const T = tapeNow();
     res.writeHead(T ? 200 : 404, { 'content-type': 'application/json', 'cache-control': 'no-store' });
     return res.end(T ? JSON.stringify({ id: T.id, frames: words ? T.frames : T.frames.map((f) => ({ ...f, say: null, d: bare(f.d) })) }) : '{}');
+  }
+  if (req.method === 'GET' && url === '/history') {
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    return res.end(JSON.stringify({ ...H.read(), file: H.FILE }));
   }
   if (req.method === 'GET' && (url === '/' || url === '/index.html')) {
     let html;

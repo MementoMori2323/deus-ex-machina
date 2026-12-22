@@ -65,6 +65,7 @@ function connect() {
   };
 }
 connect();
+getDraw();
 if (window.claude && window.claude.use) {
   window.claude
     .use('db')

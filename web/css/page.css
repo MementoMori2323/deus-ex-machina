@@ -1191,3 +1191,93 @@ body.amb .stage.cine.titled .bub,
 body.amb.summed .stage .bub {
   visibility: hidden;
 }
+
+/* which session the scene follows */
+.ses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ses button {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ses i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 50%;
+}
+button.mid {
+  text-align: center;
+}
+#get a {
+  color: var(--acc);
+  font: 14px/1.6 var(--f-body);
+}
+#get ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+#get li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#get code {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  background: var(--hov);
+}
+#get button {
+  flex: none;
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+#pastIn > * {
+  margin: 0 0 12px;
+}
+#pastIn .hi1 {
+  font: 600 16px/1.4 var(--f-disp);
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+#pastIn .grid button {
+  text-align: center;
+}
+#pastIn ul {
+  list-style: none;
+  padding: 0;
+}
+#pastIn li {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+#pastIn li b {
+  color: var(--fg);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#pastIn li small {
+  display: block;
+  font: 12px/1.6 var(--f-mono);
+  color: var(--mut);
+}
+#pastIn > code {
+  display: block;
+  font: 11px/1.5 var(--f-mono);
+  color: var(--mut);
+  overflow-wrap: anywhere;
+}
