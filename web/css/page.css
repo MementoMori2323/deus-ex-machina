@@ -330,7 +330,9 @@ body.amb .pl {
   font-size: 12px;
   pointer-events: none;
 }
+/* only for the lower black band: over the picture the labels already say it */
 .say {
+  display: none;
   position: absolute;
   left: 16px;
   right: 16px;
@@ -400,9 +402,12 @@ body.amb .pl {
   position: absolute;
   left: 16px;
   right: 16px;
-  bottom: 38px;
+  bottom: 14px;
   z-index: 2;
   max-width: 620px;
+  margin: 0 auto;
+  text-align: center;
+  text-wrap: balance;
   color: #fff;
   font: 15px/1.5 var(--f-body);
   text-shadow:
@@ -411,7 +416,7 @@ body.amb .pl {
   pointer-events: none;
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
+  -webkit-line-clamp: 3;
   overflow: hidden;
   animation: cmin 0.45s ease both;
 }
@@ -428,10 +433,8 @@ body.amb .cm {
   font-size: 18px;
   max-width: 760px;
   left: 24px;
-  bottom: 44px;
-}
-body.amb .say {
-  left: 24px;
+  right: 24px;
+  bottom: 22px;
 }
 .cm code,
 .feed code {

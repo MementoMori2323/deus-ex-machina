@@ -77,6 +77,7 @@ function setState(k) {
   swapHud(k);
   glow();
   if (k === 3) {
+    finale();
     look(null, 1.0, 3);
   }
   if (k === 5) {
@@ -244,8 +245,7 @@ function setUltra(v) {
   ultra = v;
   glow();
   if (v) {
-    main.pulse = performance.now() / 1000;
-    main.pa = 0.6;
+    main.hit(performance.now() / 1000, 0.6);
   }
 }
 function isAmb() {

@@ -128,7 +128,7 @@ function origami(o, tt, dt) {
     cy = o.cy,
     mn = o.mn,
     rg = o.rg,
-    mv = sc * (1 + 0.35 * UL),
+    mv = sc,
     j,
     q,
     a,
@@ -138,7 +138,7 @@ function origami(o, tt, dt) {
     f,
     s,
     age = tt - o.pulse,
-    k = W + 'x' + H + '@' + res(),
+    k = W + 'x' + H + ':' + mn + '@' + res(),
     g;
   if (OG.key !== k) {
     OG.key = k;
@@ -222,8 +222,8 @@ function origami(o, tt, dt) {
   if (f > 0.04) {
     c.setLineDash([9, 7]);
     for (q = 0; q < 5; q++) {
-      a = (tt * (0.11 * w[1] + 0.4 * w[5]) * mv + q / 5) % 1;
-      if (w[5] > w[1]) a = 1 - a;
+      a = (run('folds', (0.11 * w[1] - 0.4 * w[5]) * mv) + q / 5) % 1;
+      if (a < 0) a++;
       r = mn * (0.2 + 0.5 * a);
       s = (q % 2 ? 0.3 : -0.3) * a * (1 + 3 * w[5]);
       c.beginPath();
@@ -481,6 +481,41 @@ function paperRing(c, cx, cy, R) {
     c.fill();
   }
 }
+// The finale: each call folds itself into a crane, and the flock flies out towards you
+function ogFin(c, cx, cy, mn, age, tt) {
+  gather(c, cx, cy, mn, age);
+  var b = age - FIN,
+    L = finList(SAVE ? 12 : 22);
+  if (b < 0 || b > 6.4) return;
+  c.globalCompositeOperation = 'source-over';
+  L.map(function (col, i) {
+    return [col, i, (b - i * 0.085) / 4.3];
+  })
+    .reverse()
+    .forEach(function (v) {
+      var i = v[1],
+        f = v[2],
+        e,
+        a;
+      if (f <= 0 || f >= 1) return;
+      e = 0.1 * f + 0.9 * f * f * (1.6 - 0.6 * f);
+      a = i * 2.39996 + 0.9 * f;
+      c.globalAlpha = finO * ramp(f, 0, 0.06) * (1 - ramp(f, 0.72, 1));
+      crane(
+        c,
+        cx + Math.cos(a) * main.W * 0.56 * e,
+        cy + Math.sin(a) * mn * 0.5 * e - mn * 0.06 * Math.sin(f * 3.14),
+        mn * (0.016 + 0.062 * e),
+        ramp(f, 0.02, 0.2),
+        Math.sin(tt * 7 + i * 1.3) * 0.5,
+        Math.cos(a) > 0 ? 0.35 : 2.8,
+        v[0].split(',').map(Number),
+        1.05,
+        0.8,
+      );
+    });
+  c.globalAlpha = finO;
+}
 theme('origami', {
   es: 'Origami',
   en: 'Origami',
@@ -497,6 +532,7 @@ theme('origami', {
   // read, edit, shell, web, agent, other
   calls: { r: '105,165,235', e: '240,150,85', b: '125,200,140', w: '175,140,225', a: '240,140,165', o: '225,215,195' },
   main: origami,
+  fin: ogFin,
   ring: paperRing,
   chip: foldChip,
   body: bird,

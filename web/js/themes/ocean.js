@@ -1,7 +1,7 @@
 // Ocean: Claude is a jellyfish; work arrives as currents and shoals, subagents are lantern fish
 var OC = { key: '' };
 function ocBuild(W, H, cx, cy, mn) {
-  var k = W + 'x' + H,
+  var k = W + 'x' + H + ':' + mn,
     j,
     g;
   if (OC.key === k) return;
@@ -34,7 +34,7 @@ function ocean(o, tt, dt) {
     cy = o.cy,
     mn = o.mn,
     rg = o.rg,
-    mv = sc * (1 + 0.35 * UL),
+    mv = sc,
     g,
     j,
     q,
@@ -175,7 +175,7 @@ function ocean(o, tt, dt) {
   f = w[1] * 0.4 + w[4] * 0.95 + w[3] * 0.25;
   if (f > 0.03)
     for (j = 0; j < 4; j++) {
-      a = (tt * (0.16 + 0.3 * w[4]) * mv + j / 4) % 1;
+      a = (run('sonar', (0.16 + 0.3 * w[4]) * mv) + j / 4) % 1;
       c.lineWidth = 1.2 + 2 * w[4];
       c.strokeStyle = rg(f * (1 - a) * Math.min(1, a * 6) * 0.7 * al);
       c.beginPath();
@@ -204,8 +204,9 @@ function ocean(o, tt, dt) {
     c.arc(cx, cy, age * mn * 0.33 + 2, 0, 6.283);
     c.stroke();
   }
+  if (finOn(tt)) whale(c, cx, cy, mn, tt - finT, tt);
   // the jellyfish
-  var beat = Math.sin(tt * (1 + 0.9 * w[1] + 1.5 * w[2] + 3.4 * w[4]) * sc),
+  var beat = Math.sin(run('beat', (1 + 0.9 * w[1] + 1.5 * w[2] + 3.4 * w[4]) * sc)),
     R = mn * (0.105 + 0.014 * w[3] - 0.02 * w[5]),
     bw = R * (1 + 0.11 * beat),
     bh = R * (1.02 - 0.12 * beat),
@@ -330,6 +331,107 @@ function bubbleChip(c, x, y, h, rgb, dim, s) {
   c.arc(x - h * 0.5, y - h * 0.55, h * 0.3, 0, 6.283);
   c.fill();
 }
+// The finale: a whale swims by behind it, carrying the lights of the turn on its side
+function whale(c, cx, cy, mn, age, tt) {
+  var b = age - FIN + 0.3,
+    f = b / 6.4,
+    W = main.W,
+    L = mn * 0.5,
+    j,
+    d = Math.sin(tt * 1.5) * 0.09;
+  if (f <= 0 || f >= 1) return;
+  c.save();
+  c.globalAlpha = finO * ramp(f, 0, 0.1) * (1 - ramp(f, 0.86, 1));
+  c.translate(
+    cx - W * 0.5 - L * 1.1 + (W + L * 2.2) * (0.1 + 0.85 * f),
+    cy - mn * 0.12 + Math.sin(f * 3.1) * mn * -0.08,
+  );
+  c.rotate(-0.1 * Math.cos(f * 3.1));
+  c.scale(L, L);
+  c.globalCompositeOperation = 'source-over';
+  function body() {
+    c.beginPath();
+    c.moveTo(1, 0.03);
+    c.bezierCurveTo(0.93, -0.2, 0.3, -0.33, -0.35, -0.12);
+    c.quadraticCurveTo(-0.62, -0.05 + d * 0.4, -0.84, -0.03 + d);
+    c.quadraticCurveTo(-1, -0.2 + d * 1.6, -1.16, -0.22 + d * 2);
+    c.quadraticCurveTo(-1.08, -0.04 + d * 1.6, -1.0, 0 + d * 1.4);
+    c.quadraticCurveTo(-1.08, 0.08 + d * 1.6, -1.12, 0.2 + d * 2);
+    c.quadraticCurveTo(-0.96, 0.14 + d * 1.5, -0.84, 0.03 + d);
+    c.quadraticCurveTo(-0.5, 0.1 + d * 0.3, -0.2, 0.17);
+    c.bezierCurveTo(0.3, 0.34, 0.9, 0.3, 1, 0.03);
+    c.closePath();
+  }
+  var g = c.createLinearGradient(0, -0.3, 0, 0.3),
+    col = ints(main.col);
+  g.addColorStop(0, 'rgb(' + mixTo(col, [10, 40, 62], 0.72) + ')');
+  g.addColorStop(0.55, 'rgb(' + mixTo(col, [4, 20, 34], 0.86) + ')');
+  g.addColorStop(1, 'rgb(' + mixTo(col, [20, 60, 80], 0.6) + ')');
+  body();
+  c.fillStyle = g;
+  c.fill();
+  strokes(c, mixTo(col, [255, 255, 255], 0.25), 0.4, 0.008);
+  c.beginPath();
+  for (j = 0; j < 6; j++) {
+    c.moveTo(0.93 - j * 0.02, 0.09 + j * 0.022);
+    c.quadraticCurveTo(0.5, 0.14 + j * 0.032, 0.12 - j * 0.04, 0.09 + j * 0.026);
+  }
+  strokes(c, col, 0.28, 0.006);
+  c.beginPath();
+  c.moveTo(0.42, 0.17);
+  c.quadraticCurveTo(0.3, 0.42 + d, 0.02, 0.46 + d * 2);
+  c.quadraticCurveTo(0.1, 0.28 + d, 0.2, 0.16);
+  c.fillStyle = 'rgb(' + mixTo(col, [6, 26, 42], 0.78) + ')';
+  c.fill();
+  strokes(c, col, 0.35, 0.006);
+  c.beginPath();
+  c.arc(0.74, 0.035, 0.017, 0, 6.283);
+  c.fillStyle = 'rgb(' + mixTo(col, [255, 255, 255], 0.7) + ')';
+  c.fill();
+  // first call by the head, last by the tail
+  c.globalCompositeOperation = 'lighter';
+  var A = c.globalAlpha;
+  finList(34).forEach(function (k, i) {
+    var x = 0.62 - (i / 33) * 1.3,
+      y = -0.14 + 0.05 * Math.sin(i * 2.4) + 0.12 * Math.pow(Math.max(0, -x), 1.3) + (x < -0.4 ? d * 0.4 : 0),
+      p = 0.55 + 0.45 * Math.sin(tt * 2.4 - i * 0.5),
+      r = 0.012 + 0.012 * rnd(i);
+    c.globalAlpha = A * p;
+    c.drawImage(puff(k), x - r * 4, y - r * 4, r * 8, r * 8);
+    c.fillStyle = 'rgba(255,255,255,.9)';
+    c.beginPath();
+    c.arc(x, y, r * 0.55, 0, 6.283);
+    c.fill();
+  });
+  c.restore();
+  c.globalAlpha = 1;
+}
+function ocFin(c, cx, cy, mn, age, tt) {
+  gather(c, cx, cy, mn, age);
+  var b = age - FIN,
+    L = finList(46);
+  if (b < 0) return;
+  c.globalCompositeOperation = 'lighter';
+  L.forEach(function (col, i) {
+    var f = (b - rnd(i) * 1.6) / (2.6 + rnd(i + 9)),
+      a = rnd(i + 3) * 6.283,
+      r = mn * (0.004 + 0.011 * rnd(i + 5)),
+      s = mn * 0.3 * (1 - Math.pow(1 - Math.max(0, f), 3)),
+      x = cx + Math.cos(a) * s + Math.sin(tt * 2 + i) * mn * 0.01,
+      y = cy + Math.sin(a) * s * 0.6 - f * f * mn * 0.45;
+    if (f <= 0 || f >= 1) return;
+    a = ramp(f, 0, 0.12) * (1 - ramp(f, 0.6, 1));
+    c.beginPath();
+    c.arc(x, y, r, 0, 6.283);
+    c.fillStyle = 'rgba(' + col + ',' + 0.18 * a + ')';
+    c.fill();
+    strokes(c, col, 0.85 * a, 1.3);
+    c.beginPath();
+    c.arc(x - r * 0.35, y - r * 0.35, r * 0.22, 0, 6.283);
+    c.fillStyle = 'rgba(255,255,255,' + 0.8 * a + ')';
+    c.fill();
+  });
+}
 theme('ocean', {
   es: 'Océano',
   en: 'Ocean',
@@ -346,6 +448,7 @@ theme('ocean', {
   // read, edit, shell, web, agent, other
   calls: { r: '110,190,255', e: '255,170,110', b: '110,240,180', w: '195,160,255', a: '255,140,185', o: '200,220,230' },
   main: ocean,
+  fin: ocFin,
   ring: [0.01, 0.99, 5, 1],
   chip: bubbleChip,
   body: fish,

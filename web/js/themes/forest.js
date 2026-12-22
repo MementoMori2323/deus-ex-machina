@@ -1,7 +1,7 @@
 // Forest: a tree that grows during the turn, one leaf per tool call, around a small spirit
 var FO = { key: '' };
 function foBuild(W, H, cx, cy, mn) {
-  var k = W + 'x' + H + '@' + res(),
+  var k = W + 'x' + H + ':' + mn + '@' + res(),
     c,
     j,
     q,
@@ -213,7 +213,7 @@ function forest(o, tt, dt) {
   f = w[2] + w[1] * 0.5 + w[5];
   if (f > 0.05)
     for (d = 0; d < 7; d++) {
-      a = (tt * (1.1 * w[2] + 0.45 * w[1] + 0.01 - 1.2 * w[5]) * mv) / still;
+      a = run('sap', ((1.1 * w[2] + 0.45 * w[1] + 0.01 - 1.2 * w[5]) * mv) / still);
       a = (((a % 1) + 1) % 1) * 9 - 1;
       g = Math.exp(-(d - a) * (d - a) * 0.9) * f;
       if (g < 0.03 || !L[d].length) continue;
@@ -474,6 +474,46 @@ function vine(c, cx, cy, R) {
     c.fill();
   }
 }
+// The finale: a gust lifts a whirl of leaves in the colours of the turn, and lets them fall
+function foFin(c, cx, cy, mn, age, tt) {
+  gather(c, cx, cy, mn, age);
+  var b = age - FIN,
+    n = SAVE ? 90 : 190,
+    by = {},
+    j;
+  if (b < 0 || b > 6.6) return;
+  c.globalCompositeOperation = 'lighter';
+  puffAt(c, cx, cy - mn * 0.04, mn * 0.42, ints(main.col), 0.42 * ramp(b, 0, 0.3) * (1 - ramp(b, 0.5, 3)));
+  c.globalCompositeOperation = 'source-over';
+  for (j = 0; j < n; j++) {
+    var u = j / n,
+      t = b - u * 0.9,
+      f = t / (3.6 + 1.6 * rnd(j)),
+      e = 1 - Math.pow(1 - Math.min(1, Math.max(0, f)), 2.4),
+      a = rnd(j + 4) * 6.283 + e * 5.2,
+      r = mn * (0.06 + (0.24 + 0.5 * rnd(j + 11)) * e),
+      x = cx + Math.cos(a) * r * 1.25,
+      y = cy - mn * 0.02 + Math.sin(a) * r * 0.62 - mn * 0.2 * Math.sin(Math.min(1, f) * 3.14) + mn * 0.3 * f * f,
+      z = Math.round(ramp(f, 0, 0.08) * (1 - ramp(f, 0.62, 1)) * 5),
+      k;
+    if (t <= 0 || f >= 1 || !z) continue;
+    k = finCol(u) + '|' + z;
+    (by[k] = by[k] || []).push(
+      x,
+      y,
+      mn * (0.007 + 0.008 * rnd(j + 2)) * (0.8 + 0.4 * Math.sin(a)),
+      a * 1.5 + tt * 1.5 + j,
+    );
+  }
+  Object.keys(by).forEach(function (k) {
+    var q = k.split('|'),
+      l = by[k];
+    c.beginPath();
+    for (j = 0; j < l.length; j += 4) leaf(c, l[j], l[j + 1], l[j + 2], l[j + 3]);
+    c.fillStyle = 'rgba(' + q[0] + ',' + (q[1] / 5) * 0.92 + ')';
+    c.fill();
+  });
+}
 theme('forest', {
   es: 'Bosque',
   en: 'Forest',
@@ -490,6 +530,7 @@ theme('forest', {
   // read, edit, shell, web, agent, other
   calls: { r: '115,185,255', e: '255,160,80', b: '150,225,95', w: '190,150,255', a: '255,140,175', o: '225,225,170' },
   main: forest,
+  fin: foFin,
   ring: vine,
   chip: leafChip,
   body: firefly,

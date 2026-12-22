@@ -240,8 +240,8 @@ function clawd(o, tt, dt) {
     H = o.H,
     mn = o.mn,
     z = Math.max(1, Math.round((mn / 215) * res()) / res()),
-    k = W + 'x' + H + '@' + z,
-    mv = sc * (1 + 0.35 * UL),
+    k = W + 'x' + H + ':' + mn + '@' + z,
+    mv = sc,
     j,
     q,
     a,
@@ -284,9 +284,10 @@ function clawd(o, tt, dt) {
     x = cx + (j - 13) * u * 0.085;
     y = cy - u * 0.34 + Math.abs(((j + 400) % 9) - 4) * -1.6 + 7;
     F('#2a1c17', x - 3, y - 1, u * 0.085 + 1, 1);
-    f = 0.35 + 0.65 * (Math.floor(tt * (1 + 3 * w[2] + 5 * w[4]) * mv + j) % 3 === 0 ? 1 : 0.15);
+    f = 0.35 + 0.65 * (Math.floor(run('lights', (1 + 3 * w[2] + 5 * w[4]) * mv) + j) % 3 === 0 ? 1 : 0.15);
     F('rgba(' + ac + ',' + f + ')', x, y, 2, 3);
   }
+  if (finOn(tt)) clawdFin(c, cx, cy, u, tt - finT);
   c.globalCompositeOperation = 'lighter';
   glowAt(c, cx, cy - u * 0.02, u * 0.42, ac, 0.16 + 0.12 * w[3] + 0.12 * w[4] + 0.05 * w[1]);
   for (j = 0; j < 5; j++) {
@@ -296,7 +297,7 @@ function clawd(o, tt, dt) {
   c.globalCompositeOperation = 'source-over';
   // the monitor on the side table goes on with the work
   for (j = 0; j < 5; j++) {
-    q = 4 + Math.floor(rnd(j + Math.floor(tt * 2.2 * mv * w[2] + j * 0.3)) * 16);
+    q = 4 + Math.floor(rnd(j + Math.floor(run('screen', 2.2 * mv * w[2]) + j * 0.3)) * 16);
     F('rgba(' + (j % 2 ? ac : '150,160,190') + ',' + (0.25 + 0.6 * w[2]) + ')', CW.lx - 11, CW.my + 4 + j * 2, q, 1);
   }
   // who wears what
@@ -340,6 +341,15 @@ function clawd(o, tt, dt) {
     P.sq = f < 0.2 ? 0.86 : 1.03;
     P.al = P.ar = 4 + Math.round(f * 2);
     P.eye = '^';
+    if (finOn(tt)) {
+      // the dance: side to side, one arm up and then the other
+      q = finO * ramp(tt - finT, 0.3, 0.9) * (1 - ramp(tt - finT, 5, 6.2));
+      X += Math.sin(tt * 4.2 * mv) * u * 0.075 * q;
+      if (q > 0.5) {
+        P.al = Math.sin(tt * 4.2 * mv) > 0 ? 6 : 1;
+        P.ar = 7 - P.al;
+      }
+    }
   } else if (m === 4) {
     f = Math.max(0, Math.sin(tt * 6.3 * sc)) * (Math.floor(tt * sc) % 2 ? 1 : 0);
     Y -= f * u * 0.05;
@@ -620,6 +630,45 @@ function clawdling(c, x, y, R, k, col, d, tt, ph, an) {
   );
   sesRing(c, x, y, R, k, col, d);
 }
+// The finale: a firework for each call, seen through the window, while it dances
+function clawdFin(c, cx, cy, u, age) {
+  c.save();
+  c.beginPath();
+  c.arc(cx, cy - u * 0.01, u * 0.375, 0, 6.283);
+  c.clip();
+  finList(Math.max(8, Math.min(16, finK.length))).forEach(function (col, i, L) {
+    var t = age - FIN + 0.35 - (i / L.length) * 2.7,
+      x = cx + (rnd(i * 3 + 1) - 0.5) * u * 0.58,
+      y = cy - u * (0.1 + 0.2 * rnd(i * 5 + 2)),
+      f,
+      j,
+      a,
+      r;
+    if (t < 0 || t > 1.9) return;
+    c.beginPath();
+    if (t < 0.45) {
+      f = 1 - Math.pow(1 - t / 0.45, 2);
+      for (j = 0; j < 4; j++) c.rect(Math.round(x), Math.round(cy + u * 0.36 + (y - cy - u * 0.36) * f) + j * 2, 1, 2);
+      c.fillStyle = 'rgba(255,240,200,' + finO * 0.9 + ')';
+      c.fill();
+      return;
+    }
+    f = (t - 0.45) / 1.45;
+    for (j = 0; j < 30; j++) {
+      a = j * 0.4189 + (j > 14 ? 0.2 : 0);
+      r = u * (j > 14 ? 0.075 : 0.13) * (1 - Math.pow(1 - f, 3));
+      if (rnd(i + j) < f * f) continue;
+      c.rect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r + f * f * u * 0.06), 2, 2);
+    }
+    c.fillStyle = 'rgba(' + col + ',' + finO * (1 - f * f) + ')';
+    c.fill();
+    if (f < 0.25) {
+      c.fillStyle = 'rgba(255,255,255,' + finO * (1 - f * 4) * 0.8 + ')';
+      c.fillRect(Math.round(x) - 2, Math.round(y) - 2, 5, 5);
+    }
+  });
+  c.restore();
+}
 theme('clawd', {
   es: 'Clawd',
   en: 'Clawd',
@@ -636,6 +685,7 @@ theme('clawd', {
   // read, edit, shell, web, agent, other
   calls: { r: '110,180,255', e: '255,170,85', b: '120,226,150', w: '190,145,255', a: '255,130,165', o: '240,225,205' },
   main: clawd,
+  fin: true,
   ring: walkRing,
   chip: faceChip,
   body: clawdling,

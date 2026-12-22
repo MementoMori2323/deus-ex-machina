@@ -40,7 +40,7 @@ function gearPath(N, u, spokes) {
   return p;
 }
 function mcBuild(W, H, cx, cy, mn) {
-  var k = W + 'x' + H + '@' + res(),
+  var k = W + 'x' + H + ':' + mn + '@' + res(),
     j,
     q,
     a,
@@ -229,7 +229,7 @@ function machina(o, tt, dt) {
     cy = o.cy,
     mn = o.mn,
     rg = o.rg,
-    mv = sc * (1 + 0.35 * UL),
+    mv = sc,
     al = 0.6 + 0.4 * IN,
     j,
     q,
@@ -362,7 +362,7 @@ function machina(o, tt, dt) {
       for (j = q; j < 144; j += 2) {
         a = j * 0.043633 + tt * 0.012 * mv;
         r = j % 12 < 6 ? 0.5 + 0.42 * rnd(Math.floor(j / 12)) : 0.36 + 0.1 * rnd(j);
-        r *= 0.72 + 0.28 * w[3] + 0.1 * Math.sin(tt * (1.5 + 5 * w[4]) * sc + Math.floor(j / 12) * 1.7);
+        r *= 0.72 + 0.28 * w[3] + 0.1 * Math.sin(run('rays', (1.5 + 5 * w[4]) * sc) + Math.floor(j / 12) * 1.7);
         x = mn * (0.2 + 0.02 * rnd(j + 9));
         r = Math.max(r * mn, x);
         c.moveTo(cx + Math.cos(a) * x, cy + Math.sin(a) * x);
@@ -723,6 +723,65 @@ function coin(c, x, y, h, rgb, dim, s) {
   }
   c.stroke();
 }
+// The finale: a grand conjunction. The calls are planets, and for a moment they all stand in line
+function mcFin(c, cx, cy, mn, age) {
+  gather(c, cx, cy, mn, age);
+  var b = age - FIN,
+    L = finList(Math.max(6, Math.min(10, finK.length))),
+    n = L.length,
+    out = 1 - ramp(b, 4.6, 6.2),
+    line = ramp(b, 0, 2.2),
+    dir = -0.62 + 0.1 * Math.max(0, b - 2),
+    fl = ramp(b, 1.8, 2.2) * (1 - ramp(b, 2.3, 4)),
+    j;
+  if (b < 0 || !out) return;
+  c.globalCompositeOperation = 'lighter';
+  if (fl > 0.01)
+    for (j = 0; j < 2; j++) {
+      c.save();
+      c.translate(cx, cy);
+      c.rotate(dir);
+      var g = c.createLinearGradient(-mn * 0.95, 0, mn * 0.95, 0);
+      g.addColorStop(0, 'rgba(255,225,160,0)');
+      g.addColorStop(0.5, 'rgba(255,240,205,' + fl * (j ? 0.9 : 0.16) + ')');
+      g.addColorStop(1, 'rgba(255,225,160,0)');
+      c.fillStyle = g;
+      c.fillRect(-mn * 0.95, j ? -1.2 : -mn * 0.022, mn * 1.9, j ? 2.4 : mn * 0.044);
+      c.restore();
+    }
+  L.forEach(function (col, i) {
+    var R = mn * (0.17 + (0.42 * (i + 0.5)) / n),
+      up = ramp(b, (i / n) * 0.5, 0.5 + (i / n) * 0.5) * out,
+      a = dir + (i % 2 ? 3.1416 : 0) + (1 - line) * (3.5 + 5 * rnd(i + 3)) * (i % 2 ? -1 : 1),
+      r = mn * (0.012 + 0.011 * rnd(i + 8)) * up,
+      x = cx + Math.cos(a) * R,
+      y = cy + Math.sin(a) * R;
+    if (!up) return;
+    c.globalCompositeOperation = 'lighter';
+    c.beginPath();
+    c.arc(cx, cy, R, 0, 6.283);
+    strokes(c, '240,205,130', 0.2 * up, 1);
+    c.beginPath();
+    c.arc(cx, cy, R, a, a + (i % 2 ? -1 : 1) * -(0.12 + 1.5 * (1 - line)), i % 2 === 0);
+    strokes(c, col, 0.65 * up, 2);
+    puffAt(c, x, y, r * (3.6 + 2 * fl), col, 0.55 * up);
+    c.globalCompositeOperation = 'source-over';
+    // lit from the sphere
+    g = c.createRadialGradient(x - Math.cos(a) * r * 0.55, y - Math.sin(a) * r * 0.55, r * 0.1, x, y, r * 1.15);
+    g.addColorStop(0, 'rgb(' + mixTo(col, [255, 250, 230], 0.65) + ')');
+    g.addColorStop(0.55, 'rgb(' + col + ')');
+    g.addColorStop(1, 'rgb(' + mixTo(col, [10, 8, 20], 0.8) + ')');
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(x, y, r, 0, 6.283);
+    c.fill();
+    if (i % 4 === 2) {
+      c.beginPath();
+      c.ellipse(x, y, r * 1.9, r * 0.5, 0.5, 0, 6.283);
+      strokes(c, '245,220,160', 0.75 * up, 1.4);
+    }
+  });
+}
 theme('machina', {
   es: 'Machina',
   en: 'Machina',
@@ -739,6 +798,7 @@ theme('machina', {
   // read, edit, shell, web, agent, other
   calls: { r: '120,175,255', e: '255,165,85', b: '120,225,165', w: '190,150,255', a: '255,150,170', o: '225,205,165' },
   main: machina,
+  fin: mcFin,
   ring: dial,
   chip: coin,
   body: seraph,

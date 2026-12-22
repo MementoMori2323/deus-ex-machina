@@ -1,7 +1,7 @@
 // Dragon: asleep on its hoard. Every tool call is a breath of fire in the tool's colour
 var DR = { key: '', t0: 0, f: [], c: [], s: [] };
 function drBuild(W, H, cx, cy, mn) {
-  var k = W + 'x' + H + '@' + res(),
+  var k = W + 'x' + H + ':' + mn + '@' + res(),
     c,
     g,
     j,
@@ -307,7 +307,7 @@ function dragon(o, tt, dt) {
     cy = o.cy,
     mn = o.mn,
     rg = o.rg,
-    mv = sc * (1 + 0.35 * UL),
+    mv = sc,
     j,
     q,
     a,
@@ -326,9 +326,9 @@ function dragon(o, tt, dt) {
   c.lineJoin = 'round';
   c.drawImage(DR.bg, 0, 0, W, H);
   glowAt(c, cx, cy, mn * 0.6, hue, 0.17 + 0.1 * w[3] + 0.14 * w[4]);
-  var br = Math.sin(tt * (1.1 + 0.6 * w[2] + 1.3 * w[4]) * sc),
+  var br = Math.sin(run('breath', (1.1 + 0.6 * w[2] + 1.3 * w[4]) * sc)),
     op = 0.12 * w[1] + 0.42 * w[2] + 0.65 * w[3] + w[4] - 0.05 * w[0];
-  (op = Math.max(0, op + 0.06 * Math.sin(tt * 2 * mv) * (w[2] + w[3]))), (cy0 = cy + mn * 0.13);
+  ((op = Math.max(0, op + 0.06 * Math.sin(tt * 2 * mv) * (w[2] + w[3]))), (cy0 = cy + mn * 0.13));
   drWing(c, cx - mn * 0.1, cy0 - mn * 0.03, -1, mn * 0.27, op, col, 1);
   drWing(c, cx + mn * 0.1, cy0 - mn * 0.03, 1, mn * 0.27, op, col, 1);
   // the coils
@@ -608,6 +608,44 @@ function scaleRing(c, cx, cy, R) {
     strokes(c, q ? mixTo(hot, [255, 245, 225], 0.55) : '220,195,210', q ? 0.9 : 0.22, 1);
   }
 }
+// The finale: it breathes, and the flame crosses the cave in the colours of the turn
+function drFin(c, cx, cy, mn, age, tt) {
+  var y0 = cy + mn * 0.035;
+  gather(c, cx, y0, mn, age);
+  var b = age - FIN,
+    n = SAVE ? 60 : 130,
+    j,
+    q;
+  if (b < 0 || b > 5) return;
+  c.globalCompositeOperation = 'lighter';
+  c.lineCap = 'round';
+  for (j = 0; j < n; j++) {
+    var u = j / n,
+      t = b - u * 2.5,
+      f = t / 1.25,
+      a = -2.95 + 2.75 * ramp(u, 0, 1) + (rnd(j) - 0.5) * 0.2,
+      e = 1 - Math.pow(1 - Math.max(0, f), 1.7),
+      d = mn * 0.72 * e,
+      r = mn * (0.018 + 0.115 * f),
+      x = cx + Math.cos(a) * d + Math.sin(tt * 9 + j) * mn * 0.012 * f,
+      y = y0 + Math.sin(a) * d * 0.72 - f * f * mn * 0.05,
+      z = ramp(f, 0, 0.06) * Math.pow(1 - f, 1.3);
+    if (f <= 0 || f >= 1) continue;
+    puffAt(c, x, y, r, finCol(u), 0.55 * z);
+    if (f < 0.45) puffAt(c, x, y, r * 0.55, '255,236,180', 0.6 * z * (1 - f / 0.45));
+  }
+  // embers
+  finList(SAVE ? 30 : 70).forEach(function (col, i, L) {
+    var f = (b - (i / L.length) * 2.6 - 0.25) / (1.4 + rnd(i)),
+      a = -2.95 + (2.75 * i) / L.length + (rnd(i + 3) - 0.5) * 0.4;
+    if (f <= 0 || f >= 1) return;
+    q = mn * (0.3 + 0.5 * rnd(i + 1)) * (1 - Math.pow(1 - f, 2));
+    c.fillStyle = 'rgba(' + mixTo(col, [255, 240, 200], 0.4) + ',' + (1 - f) + ')';
+    c.beginPath();
+    c.arc(cx + Math.cos(a) * q, y0 + Math.sin(a) * q * 0.75 - f * mn * 0.09, mn * 0.0028, 0, 6.283);
+    c.fill();
+  });
+}
 theme('dragon', {
   es: 'Dragón',
   en: 'Dragon',
@@ -624,6 +662,7 @@ theme('dragon', {
   // read, edit, shell, web, agent, other
   calls: { r: '100,170,255', e: '255,150,60', b: '110,230,140', w: '190,130,255', a: '255,120,170', o: '255,230,190' },
   main: dragon,
+  fin: drFin,
   ring: scaleRing,
   chip: gemChip,
   body: hatchling,

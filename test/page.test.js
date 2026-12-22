@@ -35,11 +35,11 @@ test('every theme has colours, a drawing and a name in both languages', () => {
     const src = fs.readFileSync(path.join(JS, 'themes', id + '.js'), 'utf8'), calls = [...src.matchAll(/^theme\('(\w+)', (\{[\s\S]*?\n\})\);/gm)];
     assert.strictEqual(calls.length, 1, id);
     assert.strictEqual(calls[0][1], id, 'the file is called like the theme');
-    const o = vm.runInNewContext('(' + calls[0][2].replace(/(main|ring|chip|body): ([a-z]\w*)/g, "$1: '$2'") + ')');
+    const o = vm.runInNewContext('(' + calls[0][2].replace(/(main|ring|chip|body|fin): ([a-z]\w*)/g, "$1: '$2'") + ')');
     assert.ok(o.es && o.en, id);
     assert.strictEqual(o.states.length, 6, id);
     assert.strictEqual(Object.keys(o.calls).sort().join(''), 'abeorw', id);
-    for (const k of ['main', 'chip', 'body']) assert.match(src, new RegExp('^function ' + o[k] + '\\(', 'm'), id + ' ' + k);
+    for (const k of ['main', 'chip', 'body'].concat(o.fin && o.fin !== 'true' ? 'fin' : [])) assert.match(src, new RegExp('^function ' + o[k] + '\\(', 'm'), id + ' ' + k);
   }
 });
 
