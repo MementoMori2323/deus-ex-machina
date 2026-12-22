@@ -349,6 +349,9 @@ body.amb .pl {
   opacity: 0.7;
   animation: blink 1s steps(2) infinite;
 }
+.say:empty::after {
+  content: none;
+}
 @keyframes blink {
   50% {
     opacity: 0;

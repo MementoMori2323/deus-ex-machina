@@ -1,32 +1,17 @@
+// The line under the scene. It speaks only when it knows something the rest doesn't show:
+// the file, command or search under way, or what failed.
 function liveSay(d) {
   var a = d.act,
-    x,
-    n = d.callsTotal || 0,
-    bad;
+    x;
   if (d.wait) return t('waitCC');
-  if (st === 1) return n ? t('next') : t('says')[1];
-  if (st === 2) {
-    n = crew.filter(function (c) {
-      return !c.ses && c.st !== 3;
-    }).length;
-    if (n && (!a || a.v === 'agent')) return n === 1 ? t('crew1') : t('crewN').replace('%', n);
-    if (
-      a &&
-      a.v === 'agent' &&
-      crew.some(function (c) {
-        return !c.ses;
-      })
-    )
-      return t('next');
-    if (actText(a)) return actText(a);
-  }
-  if (st === 3) return t('doneS') + doneInfo(d) + '.';
+  if (st === 2 && a && a.v !== 'agent') return actText(a) || '';
   if (st === 4 && d.alert) {
     x = d.alert.kind;
+    if (x !== 'tool' && CINE && isAmb()) return ''; // the title card says it, larger
     if (x === 'permission' && a && a.v === 'ask') return t('doing').ask + '.';
     return t(x === 'permission' ? 'perm' : x === 'api' ? 'apiF' : 'toolF') + (d.alert.what ? ': ' + d.alert.what : '.');
   }
-  return t('says')[st];
+  return '';
 }
 function subN() {
   return 'rebwao'.split('').reduce(function (x, k) {

@@ -39,7 +39,7 @@ function loop() {
   }
   if (st === 5 && !live) CU += (0.2 - CU) * Math.min(1, dt * 0.9);
   syncU();
-  if (!live) say(t('says')[st]);
+  if (!live) say(st === 2 ? actText({ v: 'edit', o: 'session.js' }) : '');
   if (sayN < sayT.length) sayN = Math.min(sayT.length, sayN + dt * 40);
   var sv = sayT.slice(0, sayN | 0);
   if (sv !== sayKey) {
