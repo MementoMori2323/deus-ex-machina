@@ -454,6 +454,27 @@ body.amb .say {
 .ask span {
   flex: 1 1 260px;
 }
+.stage > .ask {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: calc(var(--bar) + 18px);
+  width: min(560px, calc(100% - 32px));
+  box-sizing: border-box;
+  transform: translateX(-50%);
+  color: #ecebe6;
+  background: rgba(7, 8, 13, 0.86);
+  cursor: default;
+}
+.stage > .ask button {
+  color: #ecebe6;
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+body.amb.summed .stage > .ask {
+  bottom: auto;
+  top: calc(var(--bar) + 110px);
+}
 .ask button {
   flex: 0 0 auto;
   min-width: 72px;
@@ -586,9 +607,6 @@ body.amb .say {
   --live: #6fd6a7;
   --acc: #ff9a72;
   animation: cmin 0.8s 2.6s ease both;
-}
-body.amb.summed .cm {
-  display: none;
 }
 @media (max-width: 560px) {
   .stage > #sum:not([hidden]) {
