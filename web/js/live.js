@@ -63,7 +63,6 @@ function applyLive(d) {
   if (!RP) {
     notify(d);
     sesLive(d);
-    hiLive(d);
   }
   feedTurn(d);
   if (ch || urgent !== wasU) {

@@ -393,7 +393,6 @@ function applyLang() {
     labelRep();
     outDraw();
     sesDraw();
-    hiDraw();
     getDraw();
   }
   $('hs').textContent = stLabel(st);

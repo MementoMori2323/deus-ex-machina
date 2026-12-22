@@ -304,7 +304,6 @@ Las etiquetas se cortan a 40 caracteres.
 | Comentarios | botón | Lo que Claude va escribiendo mientras trabaja: en modo ambiente, el último sale en la franja negra de abajo, como un subtítulo; en la página, sobre la escena, con todo el turno debajo. La página te pregunta la primera vez y recuerda tu respuesta; hasta que digas que sí, el puente no lee ese texto |
 | Avisos | botón | Notificación del sistema si Claude pide permiso, el turno se detiene por un error de la API o termina uno de 30 s o más. Solo cuando no estás mirando la página. Apagados por defecto |
 | Sesiones abiertas | botones bajo la escena, si hay más de una | Seguir la más reciente o quedarte en una. El punto de color es su estado |
-| Historial | sección plegada, abajo | Turnos, tiempo, archivos y herramientas de los últimos 7 o 30 días, o de siempre, y las 20 últimas sesiones. Apagado por defecto: solo si lo activas se guardan cifras en tu equipo |
 | Ver los 19 temas | botón bajo los temas | La página enseña seis; este botón saca los demás |
 | Elegir cuáles ver | botón junto a los temas | Oculta los temas que no quieras: salen de la lista y `T` los salta. Se recuerda en ese navegador |
 | Tema | miniaturas, `T`, o el nombre en la URL (`#cyberpunk`, `#ocean`, `#ink`, `#terminal`, `#machina`, `#glass`, `#forest`, `#arcade`, `#storm`, `#origami`, `#magic`, `#silk`, `#samurai`, `#egypt`, `#lab`, `#vinyl`, `#dragon`, `#swarm`) | Cambia el mundo entero, no solo los colores. **Cosmos**: el de siempre. **Cyberpunk**: núcleo hexagonal sobre una ciudad de neón. **Océano**: una medusa entre corrientes. **Tinta**: pinceladas que se secan. **Terminal**: todo con caracteres. **Machina**: autómata barroco con engranajes. **Vitral**: un rosetón que se ilumina pieza a pieza con cada herramienta. **Bosque**: un árbol que crece durante el turno, con una hoja por herramienta. **Arcade**: una nave de 8 bits. **Tormenta**: un huracán con un rayo por herramienta. **Origami**: una grulla que se pliega y se despliega. **Hechicería**: un libro de conjuros entre velas flotantes. **Seda**: una polilla tejedora en una caverna de campanas. **Samurái**: un ronin ante la luna, con un tajo por herramienta. **Egipto**: un ojo de oro en una tumba. **Laboratorio**: algo vivo en un matraz. **Vinilo**: un disco con una pista de color por herramienta. **Dragón**: dormido sobre su tesoro, con una llamarada por herramienta. **Enjambre**: una cara gigante hecha de miles de máquinas. La página recuerda tu elección |
@@ -456,7 +455,7 @@ La página reduce partículas sola si detecta caídas de fotogramas. También pu
 - **Todo es local.** El puente escucha solo en `127.0.0.1`; ningún otro equipo de tu red puede verlo, y no envía nada a internet.
 - **La repetición vive en memoria.** El puente guarda los pasos del último turno (estados, nombres de archivos y comandos, y los comentarios de Claude si los tienes encendidos), nunca tus mensajes ni la salida de las herramientas, y se borran al cerrarlo.
 - **Sin datos externos.** La página no carga nada de otros servidores (las tipografías van dentro) y no hay analítica.
-- **Tus prompts no se muestran ni se guardan.** El puente recibe el payload del hook, pero solo usa el tipo de evento, la herramienta y sus argumentos resumidos (nombre de archivo, patrón, dominio…). Nada se escribe en disco, salvo que actives el **Historial**, que guarda solo cifras y el nombre del proyecto.
+- **Tus prompts no se muestran ni se guardan.** El puente recibe el payload del hook, pero solo usa el tipo de evento, la herramienta y sus argumentos resumidos (nombre de archivo, patrón, dominio…). Nada se escribe en disco.
 - **Protección frente a webs maliciosas.** El puente rechaza (`403`) cualquier `POST /hook` que venga de un origen web que no sea `localhost`/`127.0.0.1`, para que otra página abierta en tu navegador no pueda falsear estados. Tampoco responde a peticiones dirigidas a un dominio ajeno, para que una web no pueda leer tu actividad haciendo que su dominio apunte a tu equipo.
 - **No puede alterar a Claude.** El hook no escribe en stdout, siempre sale con código 0 y tiene límites de tiempo cortos: no puede bloquear, aprobar ni denegar acciones.
 - **Lectura del transcript.** El puente lee el final del archivo `.jsonl` de la sesión y se queda solo con cifras: tokens, modelo, ventana de contexto, versión y si Ultracode está activo. Lo que escribe Claude solo lo extrae si enciendes **Comentarios**, y al apagarlos lo borra. Más en [PRIVACY.md](../PRIVACY.md).
@@ -477,8 +476,7 @@ deus-ex-machina/
 │   └── send.js              # relé hook → puente (nunca bloquea, autoarranca el puente)
 ├── bridge/
 │   ├── server.js            # puente: máquina de estados + SSE + sirve la página
-│   ├── context.js           # uso de contexto, leído del transcript
-│   └── history.js           # historial en disco, solo si lo activas
+│   └── context.js           # uso de contexto, leído del transcript
 ├── commands/
 │   └── deus.md              # comando /deus: arranca el puente y abre la escena
 ├── scripts/
@@ -520,10 +518,8 @@ Todas las rutas en `http://127.0.0.1:7777`.
 | `GET` | `/state` | El estado actual en JSON (útil para depurar o para otras integraciones) |
 | `GET` | `/replay` | Los pasos del último turno terminado, para repetirlo (`404` si aún no hay ninguno). Con `?comments=1` incluye los comentarios, si están encendidos |
 | `GET` | `/health` | Responde `ok` |
-| `GET` | `/history` | El historial guardado: `on`, `turns` y `file` |
 | `POST` | `/hook` | Recibe el JSON de un hook de Claude Code; responde `204` |
 | `POST` | `/pin` | `{"id": "…"}` fija la escena en esa sesión; `{"id": null}` vuelve a seguir la más reciente |
-| `POST` | `/history` | `{"on": true}` o `{"on": false}` lo enciende o lo apaga; `{"clear": true}` lo borra |
 
 ### Formato del estado
 

@@ -5,7 +5,6 @@ Each version published from `main` becomes a [release](https://github.com/Mement
 ## 1.19.0
 
 - **Stay on one session.** With several open, choose which one the scene follows: with the buttons under it, a click on a ringed planet, or `P`. Another session that needs your permission still alerts you.
-- **History, if you want it.** Turns, time, tools and failures of past sessions. Off by default; when on, it saves figures and the project's name on your computer, never prompts, commands or file names.
 - **A demo to try without installing**, and the steps to install it next to the scene.
 - The page shows six themes first, with a button for the rest.
 - A guide and a template to make your own theme.

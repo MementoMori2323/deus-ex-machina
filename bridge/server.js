@@ -9,7 +9,6 @@ const net = require('net');
 const fs = require('fs');
 const path = require('path');
 const C = require('./context');
-const H = require('./history');
 const VERSION = require('../package.json').version;
 
 const PORT = +(process.env.DEUS_PORT || 7777);
@@ -169,12 +168,11 @@ const MAX_CALLS = 48;
 function callStart(s, p) {
   s.calls.push({ id: p.tool_use_id, name: p.tool_name, k: KIND[p.tool_name] || 'o', st: '~', label: toolLabel(p.tool_name, p.tool_input), t0: Date.now(), ms: null });
   s.callsTotal++;
-  s.kinds[KIND[p.tool_name] || 'o'] = (s.kinds[KIND[p.tool_name] || 'o'] || 0) + 1;
   if (s.calls.length > MAX_CALLS) s.calls.shift();
 }
 function callEnd(s, p, st) {
   const c = s.calls.find((x) => x.id === p.tool_use_id && x.st === '~');
-  if (c) { c.st = st; c.ms = Date.now() - c.t0; if (st) s.bad++; }
+  if (c) { c.st = st; c.ms = Date.now() - c.t0; }
 }
 // ---------- what the turn did ----------
 // Files changed with the edit tools, the last test run and what failed for good.
@@ -285,29 +283,14 @@ function tapeNow() {
   const s = sessions.get(lastPrimary);
   return (s && ((s.tape && s.tape.done && s.tape) || s.taped)) || lastTape;
 }
-function turnStart(s) { s.waiting = false; s.reports.clear(); s.turn++; s.sum = newSum(); s.endBy = null; s.calls = []; s.callsTotal = 0; s.kinds = {}; s.bad = 0; s.key = s.id.slice(0, 8) + ':' + Date.now().toString(36); s.subTally = {}; s.team = s.subs.filter((x) => x.st !== ST.DONE); s.turnAt = Date.now(); s.turnEnd = null; }
-function turnEnd(s, by) {
-  const now = !!s.turnAt && !s.turnEnd;
-  s.endBy = by;
-  if (now) s.turnEnd = Date.now();
-  s.calls.forEach((c) => { if (c.st === '~') { c.st = ''; c.ms = Date.now() - c.t0; } });
-  if (now) keep(s);
-}
-// For the history, if it is on: figures only (see history.js)
-function keep(s) {
-  const { f: subBad = 0, ...sub } = s.subTally, k = { ...s.kinds }, x = summary(s);
-  for (const q in sub) k[q] = (k[q] || 0) + sub[q];
-  try {
-    H.add({ id: s.key, at: s.turnEnd, proj: s.proj, ms: s.turnEnd - s.turnAt, by: s.endBy, k, bad: s.bad + subBad, subs: s.team.length,
-      files: x ? x.nFiles : 0, add: x ? x.add : 0, del: x ? x.del : 0, tests: x && x.tests ? x.tests.st : null });
-  } catch (e) { log('history', e.message); }
-}
+function turnStart(s) { s.waiting = false; s.reports.clear(); s.turn++; s.sum = newSum(); s.endBy = null; s.calls = []; s.callsTotal = 0; s.subTally = {}; s.team = s.subs.filter((x) => x.st !== ST.DONE); s.turnAt = Date.now(); s.turnEnd = null; }
+function turnEnd(s, by) { s.endBy = by; if (s.turnAt && !s.turnEnd) s.turnEnd = Date.now(); s.calls.forEach((c) => { if (c.st === '~') { c.st = ''; c.ms = Date.now() - c.t0; } }); }
 
 // ---------- state machine ----------
 function sess(p) {
   const id = String(p.session_id || 'default');
   let s = sessions.get(id);
-  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, past: [], starN: 0, starTurn: 0, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], team: [], calls: [], callsTotal: 0, kinds: {}, bad: 0, key: '', turn: 0, turnAt: null, turnEnd: null, act: null, alert: null, feed: null, subTally: {}, sum: newSum(), endBy: null, waiting: false, reports: new Set(), timer: null }; sessions.set(id, s); }
+  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, past: [], starN: 0, starTurn: 0, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], team: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, act: null, alert: null, feed: null, subTally: {}, sum: newSum(), endBy: null, waiting: false, reports: new Set(), timer: null }; sessions.set(id, s); }
   if (p.cwd) s.proj = base(p.cwd);
   return s;
 }
@@ -589,7 +572,6 @@ const POSTS = {
   '/hook': (p, req) => handle(p, hookEnv(req)),
   '/status': (p) => handleStatus(p),
   '/pin': (p) => { if (pin(p.id)) broadcast(); },
-  '/history': (p) => { if (p.clear) H.clear(); if (typeof p.on === 'boolean') H.set(p.on); },
 };
 const server = http.createServer((req, res) => {
   if (!okHost(req)) { res.writeHead(403); return res.end(); }
@@ -600,7 +582,7 @@ const server = http.createServer((req, res) => {
     req.setEncoding('utf8');
     req.on('data', (c) => { body += c; if (body.length > 8e6) req.destroy(); });
     req.on('end', () => {
-      const own = url === '/pin' || url === '/history'; // the page reads the result next; a hook must not wait
+      const own = url === '/pin'; // the page reads the result next; a hook must not wait
       if (!own) { res.writeHead(204); res.end(); }
       try { POSTS[url](JSON.parse(body), req); } catch (e) { log('bad payload', e.message); }
       if (own) { res.writeHead(204); res.end(); }
@@ -626,10 +608,6 @@ const server = http.createServer((req, res) => {
     const T = tapeNow();
     res.writeHead(T ? 200 : 404, { 'content-type': 'application/json', 'cache-control': 'no-store' });
     return res.end(T ? JSON.stringify({ id: T.id, frames: words ? T.frames : T.frames.map((f) => ({ ...f, say: null, d: bare(f.d) })) }) : '{}');
-  }
-  if (req.method === 'GET' && url === '/history') {
-    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-    return res.end(JSON.stringify({ ...H.read(), file: H.FILE }));
   }
   if (req.method === 'GET' && (url === '/' || url === '/index.html')) {
     let html;
