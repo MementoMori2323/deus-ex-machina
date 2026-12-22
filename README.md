@@ -8,7 +8,7 @@ A live visual environment that reacts to what **Claude Code is actually doing**:
 
 ![Machina theme](docs/img/machina.gif)
 
-![The thirteen themes](docs/img/themes.jpg)
+![The nineteen themes](docs/img/themes.jpg)
 
 📖 **Guía completa en español:** [docs/GUIA.md](docs/GUIA.md) — instalación en Windows/macOS/Linux, estados, configuración, solución de problemas, API y guion de demo.
 
@@ -87,7 +87,7 @@ If a new command (like `/deus`) doesn't show up, reinstall with `/plugin install
 - **Desktop alerts** (off by default, *Alerts* button): when Claude needs your permission, the turn stops on an API error, or a turn of 30 s or more finishes. Only when the page isn't in front of you. The tab title and icon always show the state.
 - **Permission alerts** show at once and clear when you answer. Clearing right away needs `/deus-context`; without it, amber lasts until the tool ends.
 - **Light on your machine**: as sharp and as fast as your screen allows (60 fps at rest). If a theme can't hold 30 fps on your machine, it loses sharpness step by step until it can or reaches the minimum. The **Saver** button (`S`) caps it at 30 fps, for laptops on battery. Only the theme on screen does any work. Three of the hooks run in the background so Claude doesn't wait for them.
-- **Thirteen themes**, each with its own drawing and movement, not just colors. Pick one from the pictures under **Theme**, press `T`, or add its name to the URL:
+- **Nineteen themes**, each with its own drawing and movement, not just colors. Pick one from the pictures under **Theme**, press `T`, or add its name to the URL:
 
   | Theme | Claude | A tool call | Subagents | Needs you |
   |---|---|---|---|---|
@@ -104,6 +104,12 @@ If a new command (like `/deus`) doesn't show up, reinstall with `/plugin install
   | **Origami** `#origami` | a crane that folds and unfolds | paper planes | small cranes | it opens into a note |
   | **Wizardry** `#magic` | a spellbook among floating candles | a spell | owls | a sealed letter |
   | **Silk** `#silk` | a masked moth weaving in a cavern of bells | a throw of the needle | little bugs | every thread goes taut |
+  | **Samurai** `#samurai` | a ronin before the moon, whose scarf carries the state | a cut | paper lanterns | the katana, half drawn |
+  | **Egypt** `#egypt` | an eye of gold in a sealed tomb | carvings light up | scarabs | the sarcophagus opens |
+  | **Laboratory** `#lab` | something alive in a flask | a drop that colors the mix | microbes | it boils over |
+  | **Vinyl** `#vinyl` | a record on a turntable | a colored track, so the disc is the turn | singles | the needle lifts off with a scratch |
+  | **Dragon** `#dragon` | a dragon asleep on its hoard | a breath of fire | hatchlings | it spreads its wings and looks at you |
+  | **Swarm** `#swarm` | a giant face made of thousands of small machines | a column of them flies out | sentries | the face closes in, eyes red |
 
 - **Cinema mode**: a camera that drifts, leans in on new subagents and closes in on whatever needs your permission, with depth, letterbox, subtitles and title cards in ambient mode. Turn it off with `C` or the **Cinema** button; it holds still if your system asks for reduced motion.
 - **Ultracode variant**: with `/effort ultracode on` (or `DEUS_ULTRA=1`) every state catches fire: a living flame floor, sparks, faster motion, an ULTRACODE badge, a spark burst when the turn finishes and a running count of parallel subagents. `ultrathink`/`ultracode` in a single prompt lights it for that turn only. Toggle it by hand with the `U` key.
