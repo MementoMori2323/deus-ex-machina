@@ -214,8 +214,21 @@ function finishTurn(s) {
   s.waiting = false; s.reports.clear();
   setSt(s, ST.DONE);
   turnEnd(s, 'done');
+  star(s);
   endSubs(s);
   later(s, 12000, () => { if (s.st === ST.DONE) { s.st = ST.IDLE; broadcast(); } });
+}
+// What each finished turn leaves in the page's sky: which one it is, the kind of call it had most of and how many
+function star(s) {
+  if (!s.turn) return;
+  const by = {};
+  for (const c of s.calls) by[c.k] = (by[c.k] || 0) + 1;
+  const k = Object.keys(by).sort((a, b) => by[b] - by[a])[0] || 'o';
+  // when it goes on by itself it is still the same turn
+  if (s.starTurn === s.turn) s.past.pop(); else s.starN++;
+  s.starTurn = s.turn;
+  s.past.push([s.starN, k, s.callsTotal]);
+  if (s.past.length > 28) s.past.shift();
 }
 // Stopped, with subagents still working or about to report. A report can also arrive in the
 // middle of the turn, where no hook tells, so with nobody left working it only waits a moment.
@@ -243,7 +256,7 @@ function record(d) {
   if (T.done) lastTape = T;
   if (sig === T.sig) return;
   T.sig = sig;
-  const { tape, ...f } = d;
+  const { tape, past, ...f } = d;
   T.frames.push({ at: d.turnMs, d: f, say });
   // a very long turn loses every other step, never the first or the last
   if (T.frames.length > TAPE_MAX) T.frames = T.frames.filter((x, i, a) => i % 2 === 0 || i === a.length - 1 || x.d.st === ST.ALERT);
@@ -260,7 +273,7 @@ function turnEnd(s, by) { s.endBy = by; if (s.turnAt && !s.turnEnd) s.turnEnd = 
 function sess(p) {
   const id = String(p.session_id || 'default');
   let s = sessions.get(id);
-  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], team: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, act: null, alert: null, feed: null, subTally: {}, sum: newSum(), endBy: null, waiting: false, reports: new Set(), timer: null }; sessions.set(id, s); }
+  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, past: [], starN: 0, starTurn: 0, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], team: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, act: null, alert: null, feed: null, subTally: {}, sum: newSum(), endBy: null, waiting: false, reports: new Set(), timer: null }; sessions.set(id, s); }
   if (p.cwd) s.proj = base(p.cwd);
   return s;
 }
@@ -488,7 +501,7 @@ function snapshot(extra) {
   for (const s of sessions.values()) if (s !== prim) crew.push({ id: s.id, st: s.st, name: s.proj, ses: true, act: s.st === ST.TOOL ? s.act : null, calls: [], n: s.callsTotal, ms: 0 });
   const o = { v: VERSION, ts: now, st: prim.st, crew: crew.slice(0, 8), subTally: prim.subTally, ultra: !!(prim.ultraSession ?? C.firstSet(prim.settings, 'ultracode')), agents: agents.slice(0, 3), agentsTotal: agents.length, proj: prim.proj, sessions: sessions.size };
   if (prim.turnAt) Object.assign(o, { turn: prim.turn, turnMs: (prim.turnEnd || now) - prim.turnAt, turnOn: !prim.turnEnd, sum: prim.turnEnd ? summary(prim) : null, team: prim.turnEnd ? teamOf(prim) : null, endBy: prim.endBy });
-  Object.assign(o, { calls: prim.calls.map((c) => [c.k + c.st, c.label, c.ms ?? now - c.t0]), callsTotal: prim.callsTotal, sid: prim.id.slice(0, 8), act: prim.act, alert: prim.alert });
+  Object.assign(o, { calls: prim.calls.map((c) => [c.k + c.st, c.label, c.ms ?? now - c.t0]), callsTotal: prim.callsTotal, sid: prim.id.slice(0, 8), past: prim.past, act: prim.act, alert: prim.alert });
   const T = tapeNow();
   o.tape = T ? T.id : null;
   return Object.assign(o, context(prim), extra);

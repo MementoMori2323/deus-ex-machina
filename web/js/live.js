@@ -49,6 +49,7 @@ function applyLive(d) {
   if (typeof d.ultra === 'boolean') setUltra(d.ultra);
   if (d.clear) wipe();
   starsLive(d);
+  skyLive(d);
   NAG = d.agentsTotal || 0;
   showCU(Math.round(CU * 100));
   var ch = typeof d.st === 'number' && d.st >= 0 && d.st < 6 && d.st !== st;
