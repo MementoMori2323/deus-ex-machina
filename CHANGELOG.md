@@ -9,7 +9,7 @@ Each version published from `main` becomes a [release](https://github.com/Mement
 - The page shows six themes first, with a button for the rest.
 - A guide and a template to make your own theme.
 - The README animations weigh less than half as much.
-- Tests on Linux, macOS and Windows for every change.
+- Automatic tests on Windows for every change.
 
 ## 1.18.1
 
