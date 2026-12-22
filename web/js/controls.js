@@ -62,6 +62,7 @@ function setState(k) {
   if (!live) {
     card(k === 3 ? 'done' : k === 5 ? 'compact' : '');
     sumDemo(k);
+    demoSay(k);
   }
   bEls.forEach(function (b, j) {
     b.setAttribute('aria-pressed', j === k ? 'true' : 'false');
@@ -339,7 +340,8 @@ function applyLang() {
     labelCm();
     labelCine();
     labelSave();
-    feedDraw();
+    if (live) feedDraw();
+    else demoSay(st);
     sumDraw();
     labelRep();
     outDraw();

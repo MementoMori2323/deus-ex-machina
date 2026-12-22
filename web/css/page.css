@@ -349,6 +349,9 @@ body.amb .pl {
   opacity: 0.7;
   animation: blink 1s steps(2) infinite;
 }
+.say:empty::after {
+  content: none;
+}
 @keyframes blink {
   50% {
     opacity: 0;
@@ -566,6 +569,18 @@ body.amb.summed .stage > .ask {
 .sum p.bad::before {
   color: var(--acc);
 }
+.sum .words span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  overflow: hidden;
+}
+.sum code {
+  font: 0.88em var(--f-mono);
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.14);
+}
 .sum em {
   font-style: normal;
   color: var(--mut);
@@ -597,7 +612,7 @@ body.amb.summed .stage > .ask {
   z-index: 4;
   right: 24px;
   bottom: calc(var(--bar) + 18px);
-  width: min(300px, calc(100% - 32px));
+  width: clamp(280px, 23vw, 360px); /* as wide as the space beside the ring */
   box-sizing: border-box;
   pointer-events: none;
   color: #ecebe6;
@@ -1132,6 +1147,12 @@ body.amb .stage.cine.still .hud,
 body.amb .stage.cine.still .badge {
   opacity: 0.28;
 }
+/* they step aside for the title cards */
 body.amb .stage.cine .bub {
-  display: none;
+  bottom: calc(var(--bar) + 40px);
+  font-size: 14px;
+}
+body.amb .stage.cine.titled .bub,
+body.amb.summed .stage .bub {
+  visibility: hidden;
 }

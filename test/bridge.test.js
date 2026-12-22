@@ -66,7 +66,7 @@ test('maps the hook lifecycle to visual states', async () => {
 
 test('streams events over SSE and serves the page in bridge mode', async () => {
   const html = await (await fetch(base + '/')).text();
-  assert.match(html, /window\.DEUS_BRIDGE=1/);
+  assert.match(html, /window\.DEUS_BRIDGE="\d+\.\d+\.\d+"/);
   assert.match(html, /<title>Deus Ex Machina<\/title>/);
   const ac = new AbortController();
   const res = await fetch(base + '/events', { signal: ac.signal });

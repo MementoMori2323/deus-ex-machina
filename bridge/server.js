@@ -459,14 +459,14 @@ function snapshot(extra) {
   for (const [id, s] of sessions) if (now - s.ts > 30 * 60 * 1000) { clearTimeout(s.timer); sessions.delete(id); }
   let prim = sessions.get(lastPrimary);
   if (!prim) for (const s of sessions.values()) if (!prim || s.ts > prim.ts) prim = s;
-  if (!prim) return Object.assign({ ts: now, st: ST.IDLE, wait: true, ctx: null, agents: [] }, extra);
+  if (!prim) return Object.assign({ v: VERSION, ts: now, st: ST.IDLE, wait: true, ctx: null, agents: [] }, extra);
   refresh(prim);
   const agents = prim.subs.map((x) => x.st);
   for (const s of sessions.values()) if (s !== prim) agents.push(s.st);
   // what the page draws as planets: this session's subagents, then other open sessions
   const crew = prim.subs.map((x) => ({ id: x.id, tid: x.tid, st: x.st, name: x.name, type: x.type, act: x.st === ST.TOOL ? x.act : null, calls: x.calls.map((c) => c.k + c.st), n: x.n, ms: x.ms ?? now - x.t0 }));
   for (const s of sessions.values()) if (s !== prim) crew.push({ id: s.id, st: s.st, name: s.proj, ses: true, act: s.st === ST.TOOL ? s.act : null, calls: [], n: s.callsTotal, ms: 0 });
-  const o = { ts: now, st: prim.st, crew: crew.slice(0, 8), subTally: prim.subTally, ultra: !!(prim.ultraSession ?? C.firstSet(prim.settings, 'ultracode')), agents: agents.slice(0, 3), agentsTotal: agents.length, proj: prim.proj, sessions: sessions.size };
+  const o = { v: VERSION, ts: now, st: prim.st, crew: crew.slice(0, 8), subTally: prim.subTally, ultra: !!(prim.ultraSession ?? C.firstSet(prim.settings, 'ultracode')), agents: agents.slice(0, 3), agentsTotal: agents.length, proj: prim.proj, sessions: sessions.size };
   if (prim.turnAt) Object.assign(o, { turn: prim.turn, turnMs: (prim.turnEnd || now) - prim.turnAt, turnOn: !prim.turnEnd, sum: prim.turnEnd ? summary(prim) : null, endBy: prim.endBy });
   Object.assign(o, { calls: prim.calls.map((c) => [c.k + c.st, c.label, c.ms ?? now - c.t0]), callsTotal: prim.callsTotal, sid: prim.id.slice(0, 8), act: prim.act, alert: prim.alert });
   const T = tapeNow();
@@ -540,7 +540,7 @@ const server = http.createServer((req, res) => {
     let html;
     try { html = page(); } catch (e) { log('page', e.message); res.writeHead(500); return res.end('page not found'); }
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
-    res.end(html.replace('<body>', '<body><script>window.DEUS_BRIDGE=1</script>'));
+    res.end(html.replace('<body>', '<body><script>window.DEUS_BRIDGE="' + VERSION + '"</script>'));
     return;
   }
   if (req.method === 'GET' && url === '/health') { res.writeHead(200, { 'x-deus-pid': String(process.pid), 'x-deus-version': VERSION }); return res.end('ok'); }

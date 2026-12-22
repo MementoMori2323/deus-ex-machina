@@ -1,32 +1,17 @@
+// The line under the scene. It speaks only when it knows something the rest doesn't show:
+// the file, command or search under way, or what failed.
 function liveSay(d) {
   var a = d.act,
-    x,
-    n = d.callsTotal || 0,
-    bad;
+    x;
   if (d.wait) return t('waitCC');
-  if (st === 1) return n ? t('next') : t('says')[1];
-  if (st === 2) {
-    n = crew.filter(function (c) {
-      return !c.ses && c.st !== 3;
-    }).length;
-    if (n && (!a || a.v === 'agent')) return n === 1 ? t('crew1') : t('crewN').replace('%', n);
-    if (
-      a &&
-      a.v === 'agent' &&
-      crew.some(function (c) {
-        return !c.ses;
-      })
-    )
-      return t('next');
-    if (actText(a)) return actText(a);
-  }
-  if (st === 3) return t('doneS') + doneInfo(d) + '.';
+  if (st === 2 && a && a.v !== 'agent') return actText(a) || '';
   if (st === 4 && d.alert) {
     x = d.alert.kind;
+    if (x !== 'tool' && CINE && isAmb()) return ''; // the title card says it, larger
     if (x === 'permission' && a && a.v === 'ask') return t('doing').ask + '.';
     return t(x === 'permission' ? 'perm' : x === 'api' ? 'apiF' : 'toolF') + (d.alert.what ? ': ' + d.alert.what : '.');
   }
-  return t('says')[st];
+  return '';
 }
 function subN() {
   return 'rebwao'.split('').reduce(function (x, k) {
@@ -103,7 +88,8 @@ function sumDraw() {
     el = $('sum'),
     show = !!d && (isAmb() ? st === 0 || st === 3 : live),
     info = show ? (d.raw ? doneInfo(d.raw).slice(3) : d.info) : '',
-    key = show ? L + info + JSON.stringify(d.s) + d.by : '';
+    words = show && isAmb() && capId ? capText : '', // on the page they are in the list below
+    key = show ? L + info + JSON.stringify(d.s) + d.by + words : '';
   document.body.classList.toggle('summed', show);
   if (key === sumKey) return;
   sumKey = key;
@@ -122,6 +108,7 @@ function sumDraw() {
     p.dataset.g = g;
     var s = add(p, 'span', x);
     if (note) add(s, 'em', ' · ' + note);
+    return s;
   }
   function pm(a, r) {
     return [a ? '+' + a : '', r ? '−' + r : ''].filter(Boolean).join(' ');
@@ -129,6 +116,7 @@ function sumDraw() {
   var s = d.s,
     h = add(el, 'h2', t('sumT')[d.by] || t('sumT').done);
   add(h, 'small', info);
+  if (words) rich(row('›', 'words', ''), words);
   if (s.tests)
     row(
       s.tests.st === 'ok' ? '✓' : s.tests.st === 'fail' ? '×' : '?',
@@ -153,7 +141,6 @@ function sumDraw() {
       add(add(v, 'li'), 'span', x);
     });
   }
-  stage.style.setProperty('--sumh', el.offsetHeight + 'px');
 }
 function sumLive(d) {
   sumD = d.sum ? { s: d.sum, by: d.endBy, raw: d } : null;

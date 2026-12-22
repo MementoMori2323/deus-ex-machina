@@ -2,6 +2,7 @@
 var feed = [],
   feedKey = '',
   capId = '',
+  capText = '',
   capOld = '',
   capTurn = null,
   cmOn = false,
@@ -10,6 +11,15 @@ try {
   cmSet = localStorage.getItem('ca-cm') !== null;
   cmOn = localStorage.getItem('ca-cm') === '1';
 } catch (e) {}
+// opened as a file there is no session to read: the examples show unless they were turned off
+if (!cmSet && !window.DEUS_BRIDGE) cmOn = true;
+var demoN = 0;
+function demoSay(k) {
+  var x = t('demoSay')[k];
+  if (x) feed = [{ id: 's' + demoN++, x: x }];
+  else if (!k && !sumD) feed = []; // the last words stay with the summary
+  feedDraw();
+}
 function rich(el, x) {
   x.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/).forEach(function (p) {
     if (!p) return;
@@ -57,7 +67,7 @@ function feedDraw() {
   $('cmq').hidden = cmSet || !live;
   var el = $('feed'),
     cap = $('cm'),
-    on = live && cmOn && feed.length > 0,
+    on = cmOn && feed.length > 0,
     last = null,
     q;
   el.setAttribute('aria-label', t('noted'));
@@ -65,6 +75,7 @@ function feedDraw() {
   if (!on) {
     el.hidden = cap.hidden = true;
     feedKey = capId = '';
+    sumDraw();
     return;
   }
   var key =
@@ -74,7 +85,8 @@ function feedDraw() {
         return i.id + (i.n || '');
       })
       .join();
-  if (key !== feedKey) {
+  if (!live) el.hidden = true;
+  else if (key !== feedKey) {
     feedKey = key;
     var stick = el.hidden || el.scrollHeight - el.scrollTop - el.clientHeight < 40,
       open = {};
@@ -112,10 +124,12 @@ function feedDraw() {
     capId = last.id;
     cap.hidden = true;
     cap.textContent = '';
-    rich(cap, last.x.split(/\n\s*\n/)[0]);
+    capText = last.x.split(/\n\s*\n/)[0];
+    rich(cap, capText);
     void cap.offsetWidth;
     cap.hidden = false;
   }
+  sumDraw();
 }
 // a new turn hides the previous turn's last words until Claude speaks again
 function feedTurn(d) {
@@ -139,6 +153,7 @@ function setCm(v) {
     localStorage.setItem('ca-cm', cmOn ? '1' : '0');
   } catch (e) {}
   labelCm();
+  if (cmOn && !live) demoSay(st);
   if (!cmOn) {
     feed = [];
     capId = '';

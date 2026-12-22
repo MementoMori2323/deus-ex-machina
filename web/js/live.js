@@ -5,6 +5,14 @@ function applyLive(d) {
   if (!d) return;
   var ts = Number(d.ts) || 0;
   if (!ts || Date.now() - ts > 600000) return;
+  // the plugin was updated while this page was open: load the new one, on the full screen if it was there
+  if (d.v && window.DEUS_BRIDGE && d.v !== window.DEUS_BRIDGE && !RP) {
+    try {
+      sessionStorage.setItem('ca-amb', isAmb() ? '1' : '');
+    } catch (e) {}
+    location.reload();
+    return;
+  }
   lastTs = ts;
   if (!live) {
     setLive(true);
