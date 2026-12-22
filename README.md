@@ -8,7 +8,7 @@ A live visual environment that reacts to what **Claude Code is actually doing**:
 
 ![Machina theme](docs/img/machina.gif)
 
-![The nineteen themes](docs/img/themes.jpg)
+![The twenty themes](docs/img/themes.jpg)
 
 📖 **Guía completa en español:** [docs/GUIA.md](docs/GUIA.md) — instalación en Windows/macOS/Linux, estados, configuración, solución de problemas, API y guion de demo.
 
@@ -83,13 +83,14 @@ If a new command (like `/deus`) doesn't show up, reinstall with `/plugin install
 - **Exact context reading (recommended, terminal)**: run `/deus-context` once. Claude Code only hands its own percentage to the status line, so this wraps yours (it keeps looking the same) and forwards the number to the bridge. `/state` then shows `"ctxExact":true`. Undo with `/deus-context off`. In the app, which has no status line, type `/context` once in a session: the bridge reads the real window from its output. Otherwise it works the window out as described above.
 - **Turn constellation**: every tool call of the turn becomes a star, in order and colored by kind (read, edit, shell, web, agents, other). It pulses while running and stays as a red cross if it failed; the last 48 are shown, with counts and the turn's duration.
 - **Turn summary**: when a turn ends, what you need to know on coming back: whether the last test run passed (and whether something changed after it), the files changed with their added and removed lines, and what failed and was not solved. It stays until the next turn starts. Files changed by shell commands aren't counted, and if the outcome of the tests can't be told from the output it says so.
+- **Replay and video**: play the last turn again in 7 to 30 seconds, in the theme you like (`R`), or save it as a video ready to share, 16:9 on a computer and 9:16 on a phone. It is recorded in your browser and nothing is uploaded. A video shows the project name, file names, commands and Claude's comments (turn Comments off to leave those out), so look at it before you share it. If Claude needs you during a replay, it stops and goes back to live.
 - **Background subagents**: Claude Code stops while they work and goes on by itself when they report back. The scene treats it all as one turn, so it only says *Done* when everything is.
 - **Live comments**: what Claude writes while it works, as in the chat. The latest one shows over the scene, and the whole turn, with the tools in between, below it. Read from the session's local transcript; private reasoning is never shown. Turn it off with the *Comments* button, for example when sharing your screen.
 - **Star details**: hover or tap a star, or use `←` `→`, to see the call, how long it took and whether it failed. Slower calls are bigger.
 - **Desktop alerts** (off by default, *Alerts* button): when Claude needs your permission, the turn stops on an API error, or a turn of 30 s or more finishes. Only when the page isn't in front of you. The tab title and icon always show the state.
 - **Permission alerts** show at once and clear when you answer. Clearing right away needs `/deus-context`; without it, amber lasts until the tool ends.
 - **Light on your machine**: as sharp and as fast as your screen allows (60 fps at rest). If a theme can't hold 30 fps on your machine, it loses sharpness step by step until it can or reaches the minimum. The **Saver** button (`S`) caps it at 30 fps, for laptops on battery. Only the theme on screen does any work. Three of the hooks run in the background so Claude doesn't wait for them.
-- **Nineteen themes**, each with its own drawing and movement, not just colors. Pick one from the pictures under **Theme**, press `T`, or add its name to the URL:
+- **Twenty themes**, each with its own drawing and movement, not just colors. Pick one from the pictures under **Theme**, press `T`, or add its name to the URL:
 
   | Theme | Claude | A tool call | Subagents | Needs you |
   |---|---|---|---|---|
@@ -112,6 +113,7 @@ If a new command (like `/deus`) doesn't show up, reinstall with `/plugin install
   | **Vinyl** `#vinyl` | a record on a turntable | a colored track, so the disc is the turn | singles | the needle lifts off with a scratch |
   | **Dragon** `#dragon` | a dragon asleep on its hoard | a breath of fire | hatchlings | it spreads its wings and looks at you |
   | **Swarm** `#swarm` | a giant face made of thousands of small machines | a column of them flies out | sentries | the face closes in, eyes red |
+  | **Clawd** `#clawd` | the Claude Code mascot in its room at night, with a hat for each kind of tool | it flies from its hands to the ring | small Clawds | it hops with a sign |
 
 - **Cinema mode**: a camera that drifts, leans in on new subagents and closes in on whatever needs your permission, with depth, letterbox, subtitles and title cards in ambient mode. Turn it off with `C` or the **Cinema** button; it holds still if your system asks for reduced motion.
 - **Ultracode variant**: it follows Claude Code by itself. While Ultracode is on in the session, however you turned it on, every state catches fire: a living flame floor, sparks, faster motion, an ULTRACODE badge, a spark burst when the turn finishes and a running count of parallel subagents.
@@ -141,7 +143,7 @@ npm start     # run the bridge in the foreground with a log of every event
 npm run open  # same as /deus: start the bridge if needed and open the page
 ```
 
-Keyboard on the page: `1`–`6` force a state · `Space` demo cycle · `A` ambient (full screen) · `C` cinema · `S` saver · `T` theme · `←` `→` browse the turn's stars.
+Keyboard on the page: `1`–`6` force a state · `Space` demo cycle · `A` ambient (full screen) · `C` cinema · `S` saver · `T` theme · `R` replay · `←` `→` browse the turn's stars.
 
 ---
 

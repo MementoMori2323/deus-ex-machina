@@ -211,8 +211,9 @@ Salida típica:
 | `Espacio` | Activar/pausar el ciclo de demo |
 | `A` | Modo ambiente (pantalla completa) |
 | `C` | Activar/desactivar el modo cine |
+| `R` | Repetir el último turno (otra vez para cortarlo) |
 | `S` | Activar/desactivar el ahorro (30 fps) |
-| `T` | Cambiar de tema (hay 19; en modo ambiente aparecen las miniaturas) |
+| `T` | Cambiar de tema (hay 20; en modo ambiente aparecen las miniaturas) |
 | `Esc` o clic | Salir del modo ambiente |
 
 ---
@@ -292,10 +293,12 @@ Las etiquetas se cortan a 40 caracteres.
 | Modo ambiente | botón grande bajo la escena, o `A` | Pantalla completa |
 | Barra de historial | bajo la escena | Los últimos 45 s de estados, con sus colores |
 | Resumen del turno | bajo la escena; a la derecha en modo ambiente | Al terminar: si pasaron los últimos tests (y si cambió algo después), los archivos cambiados con sus líneas y lo que falló sin resolverse. Se queda hasta el siguiente turno. No cuenta los archivos cambiados con comandos de terminal |
-| Demo y ajustes | sección plegada, abajo | Forzar un estado a mano, ciclo de demo, complejidad e intensidad de la escena, y agentes y contexto de la demo (en vivo los controla Claude) |
+| Repetir el turno | botón bajo la escena o `R` | Vuelve a representar el último turno terminado en 7 a 30 segundos, con el tema que tengas puesto. `Esc` o un toque lo corta. Si Claude te necesita mientras tanto, se corta solo y vuelve al directo |
+| Guardar en vídeo | botón bajo la escena | Repite el turno y lo graba (16:9 en el ordenador, 9:16 en el móvil). Se graba en tu navegador y no se sube a ningún sitio. Deja la pestaña a la vista mientras graba. En el vídeo salen el proyecto, los archivos, los comandos y los comentarios de Claude: apaga **Comentarios** si no los quieres, y revísalo antes de compartirlo |
+| Demo y ajustes | sección plegada, abajo | Forzar un estado a mano, ciclo de demo, y agentes y contexto de la demo (en vivo los controla Claude) |
 | Comentarios | botón | Lo que Claude va escribiendo mientras trabaja: el último sobre la escena y todo el turno debajo. Apágalos si compartes pantalla |
 | Avisos | botón | Notificación del sistema si Claude pide permiso, el turno se detiene por un error de la API o termina uno de 30 s o más. Solo cuando no estás mirando la página. Apagados por defecto |
-| Tema | miniaturas, `T`, o el nombre en la URL (`#cyberpunk`, `#ocean`, `#ink`, `#terminal`, `#machina`, `#glass`, `#forest`, `#arcade`, `#storm`, `#origami`, `#magic`, `#silk`, `#samurai`, `#egypt`, `#lab`, `#vinyl`, `#dragon`, `#swarm`) | Cambia el mundo entero, no solo los colores. **Cosmos**: el de siempre. **Cyberpunk**: núcleo hexagonal sobre una ciudad de neón. **Océano**: una medusa entre corrientes. **Tinta**: pinceladas que se secan. **Terminal**: todo con caracteres. **Machina**: autómata barroco con engranajes. **Vitral**: un rosetón que se ilumina pieza a pieza con cada herramienta. **Bosque**: un árbol que crece durante el turno, con una hoja por herramienta. **Arcade**: una nave de 8 bits. **Tormenta**: un huracán con un rayo por herramienta. **Origami**: una grulla que se pliega y se despliega. **Hechicería**: un libro de conjuros entre velas flotantes. **Seda**: una polilla tejedora en una caverna de campanas. **Samurái**: un ronin ante la luna, con un tajo por herramienta. **Egipto**: un ojo de oro en una tumba. **Laboratorio**: algo vivo en un matraz. **Vinilo**: un disco con una pista de color por herramienta. **Dragón**: dormido sobre su tesoro, con una llamarada por herramienta. **Enjambre**: una cara gigante hecha de miles de máquinas. La página recuerda tu elección |
+| Tema | miniaturas, `T`, o el nombre en la URL (`#cyberpunk`, `#ocean`, `#ink`, `#terminal`, `#machina`, `#glass`, `#forest`, `#arcade`, `#storm`, `#origami`, `#magic`, `#silk`, `#samurai`, `#egypt`, `#lab`, `#vinyl`, `#dragon`, `#swarm`, `#clawd`) | Cambia el mundo entero, no solo los colores. **Cosmos**: el de siempre. **Cyberpunk**: núcleo hexagonal sobre una ciudad de neón. **Océano**: una medusa entre corrientes. **Tinta**: pinceladas que se secan. **Terminal**: todo con caracteres. **Machina**: autómata barroco con engranajes. **Vitral**: un rosetón que se ilumina pieza a pieza con cada herramienta. **Bosque**: un árbol que crece durante el turno, con una hoja por herramienta. **Arcade**: una nave de 8 bits. **Tormenta**: un huracán con un rayo por herramienta. **Origami**: una grulla que se pliega y se despliega. **Hechicería**: un libro de conjuros entre velas flotantes. **Seda**: una polilla tejedora en una caverna de campanas. **Samurái**: un ronin ante la luna, con un tajo por herramienta. **Egipto**: un ojo de oro en una tumba. **Laboratorio**: algo vivo en un matraz. **Vinilo**: un disco con una pista de color por herramienta. **Dragón**: dormido sobre su tesoro, con una llamarada por herramienta. **Enjambre**: una cara gigante hecha de miles de máquinas. **Clawd**: la mascota de Claude Code en su cuarto, de noche; se cambia de gorro según la herramienta, salta sobre los papeles al compactar y levanta un cartel cuando te necesita. La página recuerda tu elección |
 | Ahorro | botón o `S` | Limita la escena a 30 fps, para gastar menos batería o dejar libre la tarjeta gráfica. Apagado por defecto |
 | Cine | botón o `C` | Cámara que se mueve y se acerca a los subagentes y a los permisos, profundidad y, en modo ambiente, bandas negras, subtítulos y títulos. La cámara se queda quieta si tu sistema pide menos movimiento |
 | ES / EN | arriba a la derecha | Idioma de la interfaz |
@@ -435,13 +438,14 @@ Si con Ultracode activo y después de un prompt `http://127.0.0.1:7777/state` si
 
 ### La escena va lenta
 
-La página reduce partículas sola si detecta caídas de fotogramas. También puedes bajar **Intensidad** y **Complejidad**, o cerrar otras pestañas pesadas.
+La página reduce partículas sola si detecta caídas de fotogramas. También puedes encender **Ahorro** o cerrar otras pestañas pesadas.
 
 ---
 
 ## 12. Privacidad y seguridad
 
 - **Todo es local.** El puente escucha solo en `127.0.0.1`; ningún otro equipo de tu red puede verlo, y no envía nada a internet.
+- **La repetición vive en memoria.** El puente guarda los pasos del último turno (estados, nombres de archivos y comandos, y los comentarios de Claude), nunca tus mensajes ni la salida de las herramientas, y se borran al cerrarlo.
 - **Sin datos externos.** La página carga únicamente tipografías de Google Fonts; no hay analítica ni llamadas a otros servidores.
 - **Tus prompts no se muestran ni se guardan.** El puente recibe el payload del hook, pero solo usa el tipo de evento, la herramienta y sus argumentos resumidos (nombre de archivo, patrón, dominio…). Nada se escribe en disco.
 - **Protección frente a webs maliciosas.** El puente rechaza (`403`) cualquier `POST /hook` que venga de un origen web que no sea `localhost`/`127.0.0.1`, para que otra página abierta en tu navegador no pueda falsear estados.
@@ -490,6 +494,7 @@ Todas las rutas en `http://127.0.0.1:7777`.
 | `GET` | `/` | La página, con `window.DEUS_BRIDGE=1` inyectado para que se conecte en vivo |
 | `GET` | `/events` | Flujo SSE: un mensaje por cambio, más un latido cada 20 s |
 | `GET` | `/state` | El estado actual en JSON (útil para depurar o para otras integraciones) |
+| `GET` | `/replay` | Los pasos del último turno terminado, para repetirlo (`404` si aún no hay ninguno) |
 | `GET` | `/health` | Responde `ok` |
 | `POST` | `/hook` | Recibe el JSON de un hook de Claude Code; responde `204` |
 
