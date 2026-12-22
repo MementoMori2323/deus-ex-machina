@@ -467,6 +467,7 @@ test("each subagent's result, its words only with comments on, and /clear", asyn
   };
   run('Secret report', 'g1');
   let s = await state();
+  assert.deepStrictEqual(s.past, [[1, 'a', 1]], 'a finished turn leaves a star');
   assert.deepStrictEqual(s.team.map((x) => [x.name, x.n, x.bad, x.say]), [['Review the tests', 1, 1, undefined]], 'not read while nobody asked');
   const yes = await open('?comments=1'), no = await open('');
   await new Promise((r) => setTimeout(r, 150));
@@ -484,6 +485,7 @@ test("each subagent's result, its words only with comments on, and /clear", asyn
   await new Promise((r) => setTimeout(r, 150));
   assert.strictEqual(no.d.filter((x) => x.clear).length, 1, 'the page is told once');
   assert.strictEqual((await state()).clear, undefined, 'said once');
+  assert.deepStrictEqual((await state()).past, [], '/clear takes the stars');
   yes.end(); no.end();
   hook({ ...b, session_id: 'team2', hook_event_name: 'SessionEnd' });
 });

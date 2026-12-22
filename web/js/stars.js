@@ -22,6 +22,7 @@ function wipe() {
   });
   stars = [];
   hov = null;
+  skyDrop(true);
   main.wipe = wipeT;
   main.hit(wipeT, 0.7);
   if (!rm) warp = 0.9;
@@ -383,6 +384,7 @@ function fxDraw(tt, W, H) {
     b;
   c.clearRect(0, 0, W, H);
   if (!SKIN) skyDraw(c, W, H, tt, fdt);
+  constellation(c, W, H, cx, cy, mn, tt);
   floor(c, W, H, tt);
   CUd += (CU - CUd) * (1 - Math.exp(-fdt * 7.5));
   if (SKIN) gauge(c, cx, cy, R);
