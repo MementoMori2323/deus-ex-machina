@@ -8,7 +8,7 @@ A live visual environment that reacts to what **Claude Code is actually doing**:
 
 ![Machina theme](docs/img/machina.gif)
 
-![Cosmos, Cyberpunk, Ocean, Ink and Terminal themes](docs/img/themes.gif)
+![The thirteen themes](docs/img/themes.jpg)
 
 📖 **Guía completa en español:** [docs/GUIA.md](docs/GUIA.md) — instalación en Windows/macOS/Linux, estados, configuración, solución de problemas, API y guion de demo.
 
@@ -86,10 +86,26 @@ If a new command (like `/deus`) doesn't show up, reinstall with `/plugin install
 - **Star details**: hover or tap a star, or use `←` `→`, to see the call, how long it took and whether it failed. Slower calls are bigger.
 - **Desktop alerts** (off by default, *Alerts* button): when Claude needs your permission, the turn stops on an API error, or a turn of 30 s or more finishes. Only when the page isn't in front of you. The tab title and icon always show the state.
 - **Permission alerts** show at once and clear when you answer. Clearing right away needs `/deus-context`; without it, amber lasts until the tool ends.
-- **Light on your machine**: resolution adapts if the scene can't keep up, and it drops to 30 fps at rest. Three of the hooks run in the background so Claude doesn't wait for them.
-- **Six themes**, each with its own drawing, not just colors: **Cosmos** (default), **Cyberpunk** (a hexagonal core wired to a neon city, with drones), **Ocean** (a jellyfish, shoals and lantern fish), **Ink** (brush strokes that dry on dark paper) **Terminal** (everything in characters around a spinning ASCII torus) and **Machina** (a baroque automaton: a gear train that really meshes, an armillary sphere and an eye behind a mechanical shutter; subagents are winged automata). Switch with `T`, the **Theme** buttons, or `#cyberpunk`, `#ocean`, `#ink`, `#terminal`, `#machina` in the URL.
-- **Light mode** (`L`): normal resolution, 30 fps and no blurred light, for laptops on battery or machines without a graphics card.
-- **Cinema mode**: a camera that drifts, leans in on new subagents and closes in on whatever needs your permission, with depth, bleeding light, letterbox, subtitles and title cards in ambient mode. Turn it off with `C` or the **Cinema** button; it holds still if your system asks for reduced motion.
+- **Light on your machine**: as sharp and as fast as your screen allows (60 fps at rest). If a theme can't hold 30 fps on your machine, it loses sharpness step by step until it can or reaches the minimum. The **Saver** button (`S`) caps it at 30 fps, for laptops on battery. Only the theme on screen does any work. Three of the hooks run in the background so Claude doesn't wait for them.
+- **Thirteen themes**, each with its own drawing and movement, not just colors. Pick one from the pictures under **Theme**, press `T`, or add its name to the URL:
+
+  | Theme | Claude | A tool call | Subagents | Needs you |
+  |---|---|---|---|---|
+  | **Cosmos** (default) | a star with rings | a star | planets | amber rings |
+  | **Cyberpunk** `#cyberpunk` | a hexagonal core over a neon city | a pulse in a circuit | drones | a glitch |
+  | **Ocean** `#ocean` | a jellyfish | currents and shoals | lantern fish | sonar |
+  | **Ink** `#ink` | a drop on dark paper | a brush stroke | drops | a red seal |
+  | **Terminal** `#terminal` | a spinning ASCII torus | lines of code | little windows | a frame of `!!` |
+  | **Machina** `#machina` | an eye in a gear train that really meshes | a medal | winged automata | the rings become an eye |
+  | **Stained glass** `#glass` | the sun of a rose window | a pane lights up | small windows | the whole rose turns red |
+  | **Forest** `#forest` | a spirit in a tree that grows during the turn | a leaf | fireflies | eyes open in the dark |
+  | **Arcade** `#arcade` | a pixel ship | an invader to shoot down | allied ships | INSERT COIN |
+  | **Storm** `#storm` | a charged core in a hurricane | a bolt | weather balloons | frozen lightning |
+  | **Origami** `#origami` | a crane that folds and unfolds | paper planes | small cranes | it opens into a note |
+  | **Wizardry** `#magic` | a spellbook among floating candles | a spell | owls | a sealed letter |
+  | **Silk** `#silk` | a masked moth weaving in a cavern of bells | a throw of the needle | little bugs | every thread goes taut |
+
+- **Cinema mode**: a camera that drifts, leans in on new subagents and closes in on whatever needs your permission, with depth, letterbox, subtitles and title cards in ambient mode. Turn it off with `C` or the **Cinema** button; it holds still if your system asks for reduced motion.
 - **Ultracode variant**: with `/effort ultracode on` (or `DEUS_ULTRA=1`) every state catches fire: a living flame floor, sparks, faster motion, an ULTRACODE badge, a spark burst when the turn finishes and a running count of parallel subagents. `ultrathink`/`ultracode` in a single prompt lights it for that turn only. Toggle it by hand with the `U` key.
 - **Several sessions** at once: the most recently active one drives the main scene; the others show up as ringed planets.
 - **Live / Simulated badge**: always honest. With no bridge (or the bridge silent for 60 s) the page falls back to the demo cycle.
@@ -118,7 +134,7 @@ npm start     # run the bridge in the foreground with a log of every event
 npm run open  # same as /deus: start the bridge if needed and open the page
 ```
 
-Keyboard on the page: `1`–`6` force a state · `Space` demo cycle · `A` ambient (full screen) · `U` Ultracode variant · `C` cinema · `L` light mode · `T` theme · `←` `→` browse the turn's stars. Add `#ultracode` to the page URL to open it with the variant already on.
+Keyboard on the page: `1`–`6` force a state · `Space` demo cycle · `A` ambient (full screen) · `U` Ultracode variant · `C` cinema · `S` saver · `T` theme · `←` `→` browse the turn's stars. Add `#ultracode` to the page URL to open it with the variant already on.
 
 ---
 
