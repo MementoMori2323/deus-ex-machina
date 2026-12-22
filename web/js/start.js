@@ -89,4 +89,8 @@ if (window.claude && window.claude.use) {
   });
   setSkin(Math.max(0, k));
 })();
+try {
+  if (sessionStorage.getItem('ca-amb')) setAmb(true);
+  sessionStorage.removeItem('ca-amb');
+} catch (e) {}
 requestAnimationFrame(loop);

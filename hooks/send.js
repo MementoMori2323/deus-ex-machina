@@ -21,7 +21,7 @@ setTimeout(done, 2500).unref();
 let raw = '';
 process.stdin.setEncoding('utf8');
 process.stdin.on('data', (c) => { raw += c; if (raw.length > 4e6) done(); });
-process.stdin.on('end', () => post(true));
+process.stdin.on('end', () => { if (/"hook_event_name":\s*"SessionStart"/.test(raw)) replaceOld(() => post(true)); else post(true); });
 process.stdin.on('error', done);
 
 function post(first) {
@@ -36,6 +36,29 @@ function post(first) {
     } else done();
   });
   req.end(raw);
+}
+
+// After a plugin update the old bridge keeps running and serving the old page.
+// A new session stops it, and post() then starts the current one.
+function older(a, b) {
+  const x = a.split('.').map(Number), y = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i];
+  return false;
+}
+function health(cb) {
+  const req = http.get({ host: HOST, port: PORT, path: '/health', timeout: 400 }, (res) => { res.resume(); cb(res.headers); });
+  req.on('timeout', () => req.destroy());
+  req.on('error', () => cb(null));
+}
+function replaceOld(next) {
+  health((h) => {
+    const pid = h && +h['x-deus-pid'], v = h && h['x-deus-version'];
+    if (!pid || !v || process.env.DEUS_NO_AUTOSTART || !older(v, require('../package.json').version)) return next();
+    try { process.kill(pid); } catch (e) { return next(); }
+    let n = 0;
+    const wait = () => health((up) => (up && ++n < 10 ? setTimeout(wait, 60) : next()));
+    wait();
+  });
 }
 
 function startBridge() {
