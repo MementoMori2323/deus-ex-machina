@@ -30,7 +30,7 @@ test('the files share one scope, so no name is declared twice', () => {
 });
 
 test('every theme has colours, a drawing and a name in both languages', () => {
-  assert.ok(themes().length >= 19);
+  assert.ok(themes().length >= 18);
   for (const id of themes()) {
     const src = fs.readFileSync(path.join(JS, 'themes', id + '.js'), 'utf8'), calls = [...src.matchAll(/^theme\('(\w+)', (\{[\s\S]*?\n\})\);/gm)];
     assert.strictEqual(calls.length, 1, id);

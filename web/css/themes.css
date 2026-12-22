@@ -246,29 +246,6 @@
   letter-spacing: 0.42em;
   margin-right: -0.42em;
 }
-.stage.clawd .hud,
-.stage.clawd .pl,
-.stage.clawd .badge,
-.stage.clawd .cm,
-.stage.clawd .say,
-.stage.clawd .bub,
-.stage.clawd .card13 b,
-.stage.clawd .card13 small,
-.stage.clawd .hud .nm {
-  font-family: var(--f-mono);
-  letter-spacing: 0;
-}
-.stage.clawd .badge,
-.stage.clawd .bub {
-  border-radius: 4px;
-}
-.stage.clawd .card13 b {
-  font-weight: 800;
-  margin: 0;
-  text-transform: none;
-  color: #fff1dc;
-  text-shadow: 4px 4px 0 #a9553a;
-}
 .stage.vinyl .card13 b {
   letter-spacing: 0.14em;
   margin-right: -0.14em;

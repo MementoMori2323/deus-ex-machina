@@ -22,7 +22,7 @@ Everything the scene shows and every setting. For a quick start, see the [README
 - **Turn summary**: when a turn ends, what you need to know on coming back: whether the last test run passed (and whether something changed after it), the files changed with their added and removed lines, and what failed and was not solved. It stays until the next turn starts. Files changed by shell commands aren't counted, and if the outcome of the tests can't be told from the output it says so.
 - **Replay and video**: play the last turn again in 7 to 30 seconds, in the theme you like (`R`), or save it as a video ready to share, 16:9 on a computer and 9:16 on a phone. It is recorded in your browser and nothing is uploaded. A video shows the project name, file names, commands and, if you turned Comments on, what Claude wrote, so look at it before you share it. If Claude needs you during a replay, it stops and goes back to live.
 - **What each subagent did**: when the turn ends in ambient mode, a box on the left lists them with their tools and time and, with comments on, the first line of their report.
-- **A finale made from the turn**: when Claude finishes, every call sends its light to the core, and each theme ends in its own way with the colours of those calls, in order. Cosmos bursts into a galaxy, Cyberpunk brings the city back window by window, Ocean sends a whale carrying them as lights, Samurai cuts the picture in two, Clawd dances under fireworks.
+- **A finale made from the turn**: when Claude finishes, every call sends its light to the core, and each theme ends in its own way with the colours of those calls, in order. Cosmos bursts into a galaxy, Cyberpunk brings the city back window by window, Ocean sends a whale carrying them as lights, Samurai cuts the picture in two.
 - **`/clear`**: everything the conversation left flies off the scene and the context ring empties. Press `7` to see it in the demo.
 - **Background subagents**: Claude Code stops while they work and goes on by itself when they report back. The scene treats it all as one turn, so it only says *Done* when everything is.
 - **Live comments** (your choice: the page asks the first time, and the *Comments* button changes it): what Claude writes while it works, as in the chat. The latest one shows over the scene (in ambient mode, in the black band below it, like a subtitle), and the whole turn, with the tools in between, below it. Read from the session's local transcript; private reasoning is never shown. The bridge doesn't read any of it until you turn it on.
@@ -37,7 +37,7 @@ Everything the scene shows and every setting. For a quick start, see the [README
 
 ![Three subagents orbit Claude, finish, and the scene turns amber to ask for permission](img/subagents.webp)
 
-## The twenty themes
+## The nineteen themes
 
 Pick one from the pictures under **Theme**, press `T`, or add its name to the URL. **Choose which to show** hides the ones you don't want: they leave the list and `T` skips them.
 
@@ -64,7 +64,6 @@ Pick one from the pictures under **Theme**, press `T`, or add its name to the UR
 | **Vinyl** `#vinyl` | a record on a turntable | a colored track, so the disc is the turn | singles | the needle lifts off with a scratch |
 | **Dragon** `#dragon` | a dragon asleep on its hoard | a breath of fire | hatchlings | it spreads its wings and looks at you |
 | **Swarm** `#swarm` | a giant face made of thousands of small machines | a column of them flies out | sentries | the face closes in, eyes red |
-| **Clawd** `#clawd` | the Claude Code mascot in its room at night, with a hat for each kind of tool | it flies from its hands to the ring | small Clawds | it hops with a sign |
 
 ## Configuration
 

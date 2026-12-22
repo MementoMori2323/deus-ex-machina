@@ -12,7 +12,7 @@ const BEFORE = ['words', 'state', 'fire', 'scene', 'themes', 'draw'];
 const AFTER = ['planets', 'canvas', 'camera', 'settings', 'constellation', 'stars', 'finale', 'controls', 'loop', 'status', 'comments', 'live', 'replay', 'video', 'start'];
 // The order they are shown in. A theme file that isn't listed goes last; one that was deleted is skipped.
 const THEMES = ['cyberpunk', 'ocean', 'ink', 'terminal', 'machina', 'glass', 'forest', 'arcade', 'storm', 'origami', 'magic',
-  'silk', 'samurai', 'egypt', 'lab', 'vinyl', 'dragon', 'swarm', 'clawd'];
+  'silk', 'samurai', 'egypt', 'lab', 'vinyl', 'dragon', 'swarm'];
 
 const read = (...p) => fs.readFileSync(path.join(__dirname, ...p), 'utf8');
 function themes() {
