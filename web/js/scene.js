@@ -120,6 +120,7 @@ function Scene(cv, n, sm) {
   o.set = function (k) {
     o.st = k;
     o.due = 0;
+    o.was = [o.pulse, o.pa];
     o.hit(performance.now() / 1000, k === 3 || k === 4 ? 0.7 : 0.22);
     if (!sm && ultra && k === 3) burst(o);
   };

@@ -44,7 +44,8 @@ function finale() {
   if (!SKIN || WORLD[SKIN].fin) {
     // the wave leaves when it bursts, not before
     main.wv.pop();
-    main.pulse = -9;
+    main.pulse = main.was[0];
+    main.pa = main.was[1];
     main.due = finT + FIN;
   }
 }

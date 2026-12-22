@@ -123,10 +123,13 @@ function ink(o, tt, dt) {
   c.fillRect(0, 0, W, H);
   c.lineCap = 'round';
   c.lineJoin = 'round';
+  // the circle is painted once per ending; if the last one is still there it stays
+  if (INK.st !== o.st) {
+    INK.st = o.st;
+    if (o.st === 3 && w[3] < 0.1) INK.ens = tt;
+  }
   if (INK.pulse !== o.pulse) {
     INK.pulse = o.pulse;
-    if (o.st === 3) INK.ens = tt;
-    INK.sp = [];
     for (j = 0; j < (o.pa > 0.5 ? 22 : 9); j++) {
       a = Math.random() * 6.283;
       r = mn * (0.1 + 0.36 * Math.sqrt(Math.random()));
@@ -136,18 +139,20 @@ function ink(o, tt, dt) {
         mn * (0.003 + 0.014 * Math.pow(Math.random(), 3)),
         Math.random() * 0.35,
         Math.random() * 99,
+        o.pulse,
       ]);
     }
   }
-  f = Math.max(0, 0.75 * (1 - age / 5));
-  if (f > 0.02)
-    for (j = 0; j < INK.sp.length; j++) {
-      q = INK.sp[j];
-      if (age < q[3]) continue;
-      c.fillStyle = 'rgba(' + rgb + ',' + f + ')';
-      blot(c, q[0], q[1], q[2] * Math.min(1, (age - q[3]) * 7), q[4]);
+  // each spatter dries at its own pace, also when a new one falls
+  INK.sp = INK.sp.filter(function (q) {
+    var g = tt - q[5];
+    if (g > q[3] && g < 5) {
+      c.fillStyle = 'rgba(' + rgb + ',' + 0.75 * (1 - g / 5) + ')';
+      blot(c, q[0], q[1], q[2] * Math.min(1, (g - q[3]) * 7), q[4]);
       c.fill();
     }
+    return g < 5;
+  });
   function circ(r, wob) {
     return function (u) {
       var z = r + mn * 0.01 * Math.sin(u * 1.7 + wob);
