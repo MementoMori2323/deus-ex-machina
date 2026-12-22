@@ -25,6 +25,21 @@ let lastPrimary = null;
 
 function log(...a) { if (!QUIET) console.log(new Date().toISOString().slice(11, 19), ...a); }
 
+// ---------- comments: opt-in ----------
+// What Claude writes is only read while a page with Comments on is open (/events?comments=1).
+const wantsWords = () => [...clients].some((c) => c.words);
+function wordsOn() {
+  for (const s of sessions.values()) if (!s.feed) s.sig = null; // read them on the next look
+  const s = sessions.get(lastPrimary);
+  if (s) refresh(s);
+}
+// turned off: drop what was read, from the recorded turns too
+function wordsOff() {
+  const drop = (T) => { if (T) for (const f of T.frames) f.say = null; };
+  for (const s of sessions.values()) { s.feed = null; drop(s.tape); drop(s.taped); }
+  drop(lastTape);
+}
+
 // ---------- context usage ----------
 // Re-reads the transcript when it changed. Claude Code writes it asynchronously,
 // so the last reply often lands after the hook fired: this also runs on a timer.
@@ -35,7 +50,7 @@ function refresh(s) {
   if (sig === s.sig) return false;
   s.sig = sig;
   const t = C.readTranscript(s.file);
-  s.feed = C.readFeed(s.file, s.feed, (n, i) => [KIND[n] || 'o', toolLabel(n, i)]);
+  if (wantsWords()) s.feed = C.readFeed(s.file, s.feed, (n, i) => [KIND[n] || 'o', toolLabel(n, i)]);
   if (t.tokens !== null) { if (t.tokens !== s.tokens) s.tokensAt = Date.now(); s.tokens = t.tokens; s.compacted = t.compacted; }
   if (t.version) s.version = t.version;
   if (t.window !== null) s.window = t.window; // 0: no longer valid
@@ -467,6 +482,7 @@ function feedNow() {
   return { key: f ? s.id + f.file + f.ver : '', items: f ? f.items : [] };
 }
 function sendFeed(c) {
+  if (!c.words) return;
   const f = feedNow();
   if (c.feedKey === f.key) return;
   c.feedKey = f.key;
@@ -488,7 +504,7 @@ function hookEnv(req) {
 }
 
 const server = http.createServer((req, res) => {
-  const url = req.url.split('?')[0];
+  const url = req.url.split('?')[0], words = /[?&]comments=1\b/.test(req.url);
   if (req.method === 'POST' && (url === '/hook' || url === '/status')) {
     if (!okOrigin(req)) { res.writeHead(403); return res.end(); }
     let body = '';
@@ -503,7 +519,11 @@ const server = http.createServer((req, res) => {
   if (req.method === 'GET' && url === '/events') {
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
     res.write('retry: 3000\n\n');
-    clients.add(res); send(res, snapshot()); sendFeed(res);
+    res.words = words;
+    clients.add(res);
+    const now = snapshot();
+    if (words) wordsOn(); else if (!wantsWords()) wordsOff();
+    send(res, now); sendFeed(res);
     req.on('close', () => clients.delete(res));
     return;
   }
@@ -514,12 +534,7 @@ const server = http.createServer((req, res) => {
   if (req.method === 'GET' && url === '/replay') {
     const T = tapeNow();
     res.writeHead(T ? 200 : 404, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-    return res.end(T ? JSON.stringify({ id: T.id, frames: T.frames }) : '{}');
-  }
-  if (req.method === 'GET' && url === '/feed') {
-    snapshot();
-    res.writeHead(200, { 'content-type': 'application/json' });
-    return res.end(JSON.stringify(feedNow().items));
+    return res.end(T ? JSON.stringify({ id: T.id, frames: words ? T.frames : T.frames.map((f) => ({ ...f, say: null })) }) : '{}');
   }
   if (req.method === 'GET' && (url === '/' || url === '/index.html')) {
     fs.readFile(PAGE, 'utf8', (err, html) => {
