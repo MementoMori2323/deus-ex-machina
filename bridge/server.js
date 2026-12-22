@@ -5,6 +5,7 @@
 // Zero dependencies. Listens on 127.0.0.1 only; nothing leaves the machine.
 'use strict';
 const http = require('http');
+const net = require('net');
 const fs = require('fs');
 const path = require('path');
 const C = require('./context');
@@ -525,6 +526,15 @@ setInterval(() => broadcast(), 20000).unref();
 setInterval(() => { const s = clients.size && sessions.get(lastPrimary); if (s && refresh(s)) broadcast(); }, 400).unref(); // one stat per tick
 
 // ---------- HTTP ----------
+// A site can point its own domain at 127.0.0.1 and read the bridge as if it were its own (DNS rebinding).
+// The browser still names that domain in Host, so only localhost, an IP address or DEUS_HOST get an answer.
+function okHost(req) {
+  try {
+    const h = new URL('http://' + req.headers.host).hostname;
+    return h === 'localhost' || h === HOST.toLowerCase() || net.isIP(h.replace(/^\[|\]$/g, '')) > 0;
+  } catch (e) { return false; }
+}
+
 function okOrigin(req) {
   const o = req.headers.origin;
   if (!o) return true; // hooks (curl/node) send no Origin
@@ -537,6 +547,7 @@ function hookEnv(req) {
 }
 
 const server = http.createServer((req, res) => {
+  if (!okHost(req)) { res.writeHead(403); return res.end(); }
   const url = req.url.split('?')[0], words = /[?&]comments=1\b/.test(req.url);
   if (req.method === 'POST' && (url === '/hook' || url === '/status')) {
     if (!okOrigin(req)) { res.writeHead(403); return res.end(); }
