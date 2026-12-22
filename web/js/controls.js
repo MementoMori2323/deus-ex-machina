@@ -160,7 +160,7 @@ function pics(box, main) {
     b.innerHTML = '<i></i><span></span>';
     var pic = NAMES[k].pic; // its place in thumbnails.css; a theme without one gets a plain tile
     if (pic === undefined) b.firstChild.style.backgroundImage = 'none';
-    else b.firstChild.style.backgroundPosition = (100 * pic) / 19 + '% 0';
+    else b.firstChild.style.backgroundPosition = (100 * pic) / 18 + '% 0';
     b.addEventListener('click', function (e) {
       e.stopPropagation();
       if (main && PICK) {
