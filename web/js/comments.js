@@ -17,7 +17,7 @@ var demoN = 0;
 function demoSay(k) {
   var x = t('demoSay')[k];
   if (x) feed = [{ id: 's' + demoN++, x: x }];
-  else if (!k) feed = [];
+  else if (!k && !sumD) feed = []; // the last words stay with the summary
   feedDraw();
 }
 function rich(el, x) {

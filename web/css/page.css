@@ -474,9 +474,11 @@ body.amb .say {
   background: rgba(255, 255, 255, 0.1);
   border-color: rgba(255, 255, 255, 0.24);
 }
-body.amb.summed .stage > .ask {
-  bottom: auto;
-  top: calc(var(--bar) + 110px);
+@media (max-width: 560px) {
+  body.amb.summed .stage > .ask {
+    bottom: auto;
+    top: calc(var(--bar) + 110px);
+  }
 }
 .ask button {
   flex: 0 0 auto;
@@ -611,7 +613,7 @@ body.amb.summed .stage > .ask {
   position: absolute;
   z-index: 4;
   right: 24px;
-  bottom: calc(var(--bar) + 18px);
+  top: calc(var(--bar) + 54px); /* under the badge, clear of the scene */
   width: min(360px, calc(100% - 32px));
   box-sizing: border-box;
   pointer-events: none;
@@ -625,6 +627,8 @@ body.amb.summed .stage > .ask {
 }
 @media (max-width: 560px) {
   .stage > #sum:not([hidden]) {
+    top: auto;
+    bottom: calc(var(--bar) + 18px);
     right: 16px;
     width: auto;
     left: 16px;

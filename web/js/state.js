@@ -1,8 +1,8 @@
 var S = [
-  { n: 'Quiet', g: '○', rgb: [120, 150, 225], trail: 0.12, dur: 4 },
+  { n: 'Quiet', g: '○', rgb: [120, 150, 225], trail: 0.12, dur: 6 },
   { n: 'Deep focus', g: '◎', rgb: [160, 125, 255], trail: 0.1, dur: 5.5 },
   { n: 'Flow', g: '≋', rgb: [255, 145, 95], trail: 0.2, dur: 5.5 },
-  { n: 'Clarity', g: '✓', rgb: [110, 225, 190], trail: 0.14, dur: 4 },
+  { n: 'Clarity', g: '✓', rgb: [110, 225, 190], trail: 0.14, dur: 7 },
   { n: 'Alert', g: '!', rgb: [255, 190, 60], trail: 0.16, dur: 3.5 },
   { n: 'Compacting', g: '◉', rgb: [120, 215, 255], trail: 0.2, dur: 4.5 },
 ];
