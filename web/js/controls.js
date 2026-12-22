@@ -127,7 +127,9 @@ function group(id, names, get, set) {
 // each theme shows a picture of itself; in ambient mode the same pictures pass by when T is pressed
 // Themes you don't want can be hidden: they leave the lists and the T key skips them
 var HID = [],
-  PICK = false;
+  PICK = false,
+  FEW = 6, // the page shows these many until you ask for all
+  ALL = false;
 try {
   HID = JSON.parse(localStorage.getItem('ca-hid')) || [];
 } catch (e) {}
@@ -174,10 +176,11 @@ function pics(box, main) {
     return b;
   });
   return function () {
+    var pick = main && PICK,
+      room = main && !PICK && !ALL ? FEW - 1 : SKINS.length; // one place is for the theme in use
     els.forEach(function (b, k) {
       b.lastChild.textContent = NAMES[k][L];
-      var pick = main && PICK;
-      b.hidden = hidden(k) && !pick;
+      b.hidden = (hidden(k) && !pick) || (k !== SKIN && --room < 0);
       b.classList.toggle('off', hidden(k));
       b.setAttribute('aria-pressed', (pick ? !hidden(k) : k === SKIN) ? 'true' : 'false');
     });
@@ -191,7 +194,17 @@ function lSkin() {
   pB();
   $('skp').textContent = t(PICK ? 'pickOk' : 'pick');
   $('skp').setAttribute('aria-pressed', PICK ? 'true' : 'false');
+  var n = SKINS.filter(function (x, k) {
+    return !hidden(k);
+  }).length;
+  $('skm').hidden = PICK || n <= FEW;
+  $('skm').textContent = ALL ? t('skFew') : t('skAll').replace('%', n);
+  $('skm').setAttribute('aria-expanded', ALL ? 'true' : 'false');
 }
+$('skm').addEventListener('click', function () {
+  ALL = !ALL;
+  lSkin();
+});
 $('skp').addEventListener('click', function () {
   PICK = !PICK;
   lSkin();
@@ -278,6 +291,7 @@ stage.addEventListener('click', function (e) {
   var s = hitStar(e);
   if (s) {
     hov = s;
+    if (s.d && s.d.ses && live && !RP) pinTo(s.d.id);
     return;
   }
   if (isAmb()) setAmb(false);
@@ -319,6 +333,8 @@ document.addEventListener('keydown', function (e) {
     $('ann').textContent = (hov.l || '') + ', ' + starMeta(hov);
   } else if ((e.key === 'r' || e.key === 'R') && !$('rep').hidden) {
     RP ? stopReplay() : replay(false);
+  } else if (e.key === 'p' || e.key === 'P') {
+    pinKey();
   } else if (e.key === 'a' || e.key === 'A') {
     setAmb(!isAmb());
   } else if ((e.key === 't' || e.key === 'T') && !e.ctrlKey && !e.metaKey) {
@@ -330,12 +346,18 @@ document.addEventListener('keydown', function (e) {
 });
 var badge = $('badge');
 function labelBadge() {
-  $('bt').textContent = t(RP ? (RP.demo ? 'rpE' : 'rpB') : live ? 'live' : 'sim');
+  $('bt').textContent = t(RP ? (RP.demo ? 'rpE' : 'rpB') : live ? 'live' : 'sim') + (live && !RP && pinOn ? ' · ' + t('sesPin') : '');
   badge.classList.toggle('on', live && !RP);
 }
 function setLive(v) {
   live = v;
+  if (!v) {
+    OPEN = [];
+    pinOn = false;
+  }
   labelBadge();
+  sesDraw();
+  getDraw();
 }
 function applyLang() {
   document.documentElement.lang = L;
@@ -370,6 +392,8 @@ function applyLang() {
     sumDraw();
     labelRep();
     outDraw();
+    sesDraw();
+    getDraw();
   }
   $('hs').textContent = stLabel(st);
   $('real').textContent = t('real')[st];

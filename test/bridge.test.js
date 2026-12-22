@@ -501,3 +501,35 @@ test("each subagent's result, its words only with comments on, and /clear", asyn
   yes.end(); no.end();
   hook({ ...b, session_id: 'team2', hook_event_name: 'SessionEnd' });
 });
+
+const post = (url, body) => fetch(base + url, { method: 'POST', body: JSON.stringify(body) });
+test('several sessions: the scene follows the latest, or stays on the chosen one', async () => {
+  const a = { session_id: 'pin-a', cwd: '/x/one' }, b = { session_id: 'pin-b', cwd: '/x/two' };
+  hook({ ...a, hook_event_name: 'UserPromptSubmit', prompt: 'hi' });
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'hi' });
+  let s = await state();
+  assert.strictEqual(s.proj, 'two'); assert.strictEqual(s.pin, false);
+  await post('/pin', { id: 'pin-a' });
+  hook({ ...b, hook_event_name: 'PermissionRequest', tool_name: 'Bash', tool_input: { command: 'ls' } });
+  s = await state();
+  assert.strictEqual(s.proj, 'one'); assert.strictEqual(s.pin, true); assert.strictEqual(s.st, 1);
+  const other = s.open.find((x) => x.id === 'pin-b');
+  assert.ok(other.ask && !other.on, 'the other one is still seen waiting');
+  await post('/pin', { id: 'nobody' });
+  assert.strictEqual((await state()).proj, 'one', 'an unknown session changes nothing');
+  // /clear ends the session and starts another: the pin goes with it
+  hook({ ...a, hook_event_name: 'SessionEnd', reason: 'clear' });
+  hook({ ...a, session_id: 'pin-a2', hook_event_name: 'SessionStart', source: 'clear' });
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'more' });
+  s = await state();
+  assert.strictEqual(s.proj, 'one'); assert.strictEqual(s.pin, true);
+  await post('/pin', { id: null });
+  assert.strictEqual((await state()).proj, 'two', 'back to the latest');
+  await post('/pin', { id: 'pin-a2' });
+  hook({ ...a, session_id: 'pin-a2', hook_event_name: 'SessionEnd', reason: 'other' });
+  s = await state();
+  assert.strictEqual(s.proj, 'two'); assert.strictEqual(s.pin, false);
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+  const r = await fetch(base + '/pin', { method: 'POST', headers: { origin: 'https://evil.example' }, body: '{}' });
+  assert.strictEqual(r.status, 403);
+});

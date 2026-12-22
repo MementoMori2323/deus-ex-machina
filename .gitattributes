@@ -1,0 +1,5 @@
+# The tests compare text: the same line endings on every system
+* text=auto eol=lf
+*.webp binary
+*.png binary
+*.jpg binary

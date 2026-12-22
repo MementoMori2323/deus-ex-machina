@@ -32,14 +32,14 @@ Everything the scene shows and every setting. For a quick start, see the [README
 - **Light on your machine**: as sharp and as fast as your screen allows (60 fps at rest). If a theme can't hold 30 fps on your machine, it loses sharpness step by step until it can or reaches the minimum. The **Saver** button (`S`) caps it at 30 fps, for laptops on battery. Only the theme on screen does any work. Three of the hooks run in the background so Claude doesn't wait for them.
 - **Cinema mode**: a camera that drifts, leans in on new subagents and closes in on whatever needs your permission, with depth, letterbox, subtitles and title cards in ambient mode. Turn it off with `C` or the **Cinema** button; it holds still if your system asks for reduced motion.
 - **Ultracode variant**: it follows Claude Code by itself. While Ultracode is on in the session, however you turned it on, every state catches fire: a living flame floor, sparks, faster motion, an ULTRACODE badge, a spark burst when the turn finishes and a running count of parallel subagents.
-- **Several sessions** at once: the most recently active one drives the main scene; the others show up as ringed planets.
+- **Several sessions** at once: the most recently active one drives the main scene; the others show up as ringed planets. To stay on one, choose it with the buttons under the scene, click its planet or press `P`; the badge then says *pinned*. It stays through a `/clear` and until that session ends. If another one needs your permission, its planet turns amber and, with *Alerts* on, you get a notification.
 - **Live / Simulated badge**: always honest. With no bridge (or the bridge silent for 60 s) the page falls back to the demo cycle.
 
 ![Three subagents orbit Claude, finish, and the scene turns amber to ask for permission](img/subagents.webp)
 
 ## The nineteen themes
 
-Pick one from the pictures under **Theme**, press `T`, or add its name to the URL. **Choose which to show** hides the ones you don't want: they leave the list and `T` skips them.
+Pick one from the pictures under **Theme** (**Show all** brings up the rest), press `T`, or add its name to the URL. **Choose which to show** hides the ones you don't want: they leave the list and `T` skips them.
 
 ![The Machina theme](img/machina.webp)
 
@@ -104,10 +104,11 @@ npm test      # bridge + hook tests (node:test, zero dependencies)
 npm start     # run the bridge in the foreground with a log of every event
 npm run open  # same as /deus: start the bridge if needed and open the page
 npm run build # write the whole page as one file, dist/deus-ex-machina.html
+              # the online demo is that same file, published from main
 ```
 
 The page lives in `web/`: `js/` holds the scene in parts, `css/` the styles, and `build.js` puts them together each time the page is opened, so a reload shows your changes.
 
-**Themes** are one file each in `web/js/themes`. A file calls `theme()` with its name in both languages, its colors and its drawing functions. To make one, copy the closest, rename its functions (they share one scope, so no name can repeat) and reload: it shows up last. Delete a file and that theme is gone, though updating the plugin brings it back.
+**Themes** are one file each in `web/js/themes`. [THEMES.md](THEMES.md) explains how to make one, with a template. A new one shows up last. Delete a file and that theme is gone, though updating the plugin brings it back.
 
-Keyboard on the page: `1`–`6` force a state · `Space` demo cycle · `A` ambient (full screen) · `C` cinema · `S` saver · `T` theme · `R` replay · `←` `→` browse the turn's stars.
+Keyboard on the page: `1`–`6` force a state · `Space` demo cycle · `A` ambient (full screen) · `C` cinema · `S` saver · `T` theme · `R` replay · `P` pin the session · `←` `→` browse the turn's stars.

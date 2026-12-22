@@ -213,7 +213,8 @@ Salida típica:
 | `C` | Activar/desactivar el modo cine |
 | `R` | Repetir el último turno (otra vez para cortarlo) |
 | `S` | Activar/desactivar el ahorro (30 fps) |
-| `T` | Cambiar de tema (hay 20; en modo ambiente aparecen las miniaturas) |
+| `P` | Fijar la sesión que ves, o volver a seguir la más reciente |
+| `T` | Cambiar de tema (hay 19; en modo ambiente aparecen las miniaturas) |
 | `Esc` o clic | Salir del modo ambiente |
 
 ---
@@ -260,7 +261,7 @@ Si sale `"ultra":false`, mira [Ultracode no se activa](#ultracode-no-se-activa).
 - Las **lunas** son sus últimas herramientas, con los mismos colores que las estrellas; en rojo, las que fallaron. El planeta crece cuanto más trabaja.
 - Pasa el cursor o tócalo para ver su tipo, cuántas herramientas lleva y cuánto tiempo.
 - Al terminar, cae hacia el centro: su resultado vuelve a Claude. Los que van en segundo plano siguen aunque acabe el turno.
-- Si tienes **varias sesiones abiertas**, la más reciente controla la escena y las demás son planetas con anillo.
+- Si tienes **varias sesiones abiertas**, la más reciente controla la escena y las demás son planetas con anillo. Para quedarte en una, elígela con los botones de debajo de la escena, haz clic en su planeta o pulsa `P`; la insignia dirá *fija*. Aguanta un `/clear` y dura hasta que esa sesión se cierre. Si otra necesita tu permiso, su planeta se pone ámbar y, con los **Avisos** encendidos, te llega una notificación.
 
 ### Etiquetas de las burbujas de herramientas
 
@@ -302,6 +303,8 @@ Las etiquetas se cortan a 40 caracteres.
 | Demo y ajustes | sección plegada, abajo | Forzar un estado a mano, ciclo de demo, y agentes y contexto de la demo (en vivo los controla Claude) |
 | Comentarios | botón | Lo que Claude va escribiendo mientras trabaja: en modo ambiente, el último sale en la franja negra de abajo, como un subtítulo; en la página, sobre la escena, con todo el turno debajo. La página te pregunta la primera vez y recuerda tu respuesta; hasta que digas que sí, el puente no lee ese texto |
 | Avisos | botón | Notificación del sistema si Claude pide permiso, el turno se detiene por un error de la API o termina uno de 30 s o más. Solo cuando no estás mirando la página. Apagados por defecto |
+| Sesiones abiertas | botones bajo la escena, si hay más de una | Seguir la más reciente o quedarte en una. El punto de color es su estado |
+| Ver los 19 temas | botón bajo los temas | La página enseña seis; este botón saca los demás |
 | Elegir cuáles ver | botón junto a los temas | Oculta los temas que no quieras: salen de la lista y `T` los salta. Se recuerda en ese navegador |
 | Tema | miniaturas, `T`, o el nombre en la URL (`#cyberpunk`, `#ocean`, `#ink`, `#terminal`, `#machina`, `#glass`, `#forest`, `#arcade`, `#storm`, `#origami`, `#magic`, `#silk`, `#samurai`, `#egypt`, `#lab`, `#vinyl`, `#dragon`, `#swarm`) | Cambia el mundo entero, no solo los colores. **Cosmos**: el de siempre. **Cyberpunk**: núcleo hexagonal sobre una ciudad de neón. **Océano**: una medusa entre corrientes. **Tinta**: pinceladas que se secan. **Terminal**: todo con caracteres. **Machina**: autómata barroco con engranajes. **Vitral**: un rosetón que se ilumina pieza a pieza con cada herramienta. **Bosque**: un árbol que crece durante el turno, con una hoja por herramienta. **Arcade**: una nave de 8 bits. **Tormenta**: un huracán con un rayo por herramienta. **Origami**: una grulla que se pliega y se despliega. **Hechicería**: un libro de conjuros entre velas flotantes. **Seda**: una polilla tejedora en una caverna de campanas. **Samurái**: un ronin ante la luna, con un tajo por herramienta. **Egipto**: un ojo de oro en una tumba. **Laboratorio**: algo vivo en un matraz. **Vinilo**: un disco con una pista de color por herramienta. **Dragón**: dormido sobre su tesoro, con una llamarada por herramienta. **Enjambre**: una cara gigante hecha de miles de máquinas. La página recuerda tu elección |
 | Ahorro | botón o `S` | Limita la escena a 30 fps, para gastar menos batería o dejar libre la tarjeta gráfica. Apagado por defecto |
@@ -472,7 +475,8 @@ deus-ex-machina/
 │   ├── hooks.json           # qué eventos escucha el plugin
 │   └── send.js              # relé hook → puente (nunca bloquea, autoarranca el puente)
 ├── bridge/
-│   └── server.js            # puente: máquina de estados + SSE + sirve la página
+│   ├── server.js            # puente: máquina de estados + SSE + sirve la página
+│   └── context.js           # uso de contexto, leído del transcript
 ├── commands/
 │   └── deus.md              # comando /deus: arranca el puente y abre la escena
 ├── scripts/
@@ -485,12 +489,18 @@ deus-ex-machina/
 │   │   └── themes/          # un archivo por tema
 │   └── fonts-LICENSE.txt    # licencias de las tipografías
 ├── test/
-│   └── bridge.test.js       # tests de extremo a extremo (node:test)
+│   ├── bridge.test.js       # tests de extremo a extremo (node:test)
+│   └── page.test.js         # la página y los temas
 ├── docs/
 │   ├── GUIA.md              # este documento
-│   └── REFERENCE.md         # referencia en inglés
+│   ├── REFERENCE.md         # referencia en inglés
+│   ├── THEMES.md            # cómo hacer un tema (en inglés)
+│   └── theme-template.js    # plantilla de un tema
+├── .github/workflows/ci.yml # tests en Windows; publica la demo y las versiones
 ├── package.json             # scripts npm (start, test); sin dependencias
 ├── README.md
+├── CHANGELOG.md             # qué cambió en cada versión
+├── CONTRIBUTING.md          # cómo colaborar
 ├── PRIVACY.md               # qué lee, qué conserva y qué no hace
 └── LICENSE                  # MIT
 ```
@@ -509,6 +519,7 @@ Todas las rutas en `http://127.0.0.1:7777`.
 | `GET` | `/replay` | Los pasos del último turno terminado, para repetirlo (`404` si aún no hay ninguno). Con `?comments=1` incluye los comentarios, si están encendidos |
 | `GET` | `/health` | Responde `ok` |
 | `POST` | `/hook` | Recibe el JSON de un hook de Claude Code; responde `204` |
+| `POST` | `/pin` | `{"id": "…"}` fija la escena en esa sesión; `{"id": null}` vuelve a seguir la más reciente |
 
 ### Formato del estado
 
@@ -536,6 +547,8 @@ Todas las rutas en `http://127.0.0.1:7777`.
 | `ctx` | 0–1 | si se conoce | Uso de contexto |
 | `proj` | texto | con sesión | Nombre de la carpeta de trabajo |
 | `sessions` | número | con sesión | Sesiones de Claude Code activas |
+| `open` | objeto[] | con sesión | Sesiones abiertas: `id`, `name`, `st`, `on` si es la de la escena y `ask` si espera tu permiso |
+| `pin` | sí/no | con sesión | Si la escena está fija en esa sesión |
 | `tool` | texto | solo en ese evento | Burbuja de herramienta |
 | `note` | texto | solo en ese evento | Burbuja de aviso (ámbar) |
 | `say` | texto | solo en ese evento | Frase inferior |
@@ -556,12 +569,12 @@ Cualquier otra herramienta puede escuchar `/events` o consultar `/state` para re
 ## 15. Desarrollo y tests
 
 ```bash
-npm test       # 6 tests de extremo a extremo, sin dependencias
+npm test       # todos los tests, sin dependencias
 npm start      # puente en primer plano con registro
 npm run open   # lo mismo que /deus
 ```
 
-Los tests arrancan el puente en un puerto aleatorio, le envían eventos reales a través de `hooks/send.js` y comprueban:
+Los tests arrancan el puente en un puerto aleatorio, le envían eventos reales a través de `hooks/send.js` y comprueban, entre otras cosas:
 
 1. que sin sesiones responde `wait: true`;
 2. el ciclo completo: inicio → pensando → subagente → herramienta del subagente → permiso → compactación (con caída del contexto) → fin → cierre de sesión;
@@ -590,15 +603,15 @@ Está en `web/js`, y basta con recargar la página para ver los cambios:
 
 ### Añadir o quitar un tema
 
-Cada tema es un archivo de `web/js/themes` que llama a `theme()` con su nombre, sus colores y sus dibujos. Para hacer uno, copia el que más se parezca, cambia el nombre y las funciones, y recarga: aparece al final de la lista. Los nombres de las funciones no se pueden repetir entre temas. Si borras un archivo, ese tema desaparece y los demás siguen igual, aunque al actualizar el plugin vuelve. Para no verlo nunca, ocúltalo desde la página con **Elegir cuáles ver**.
+Cada tema es un archivo de `web/js/themes` que llama a `theme()` con su nombre, sus colores y sus dibujos. Para hacer uno, copia la plantilla `docs/theme-template.js` a esa carpeta, cambia el nombre y las funciones, y recarga: aparece al final de la lista. [THEMES.md](THEMES.md) (en inglés) explica cada campo. Los nombres de las funciones no se pueden repetir entre temas. Si borras un archivo, ese tema desaparece y los demás siguen igual, aunque al actualizar el plugin vuelve. Para no verlo nunca, ocúltalo desde la página con **Elegir cuáles ver**.
 
 ---
 
 ## 16. Limitaciones conocidas
 
-- **Probado en Linux;** Windows y macOS deberían funcionar igual (solo usa Node estándar), pero conviene confirmarlo en tu equipo.
+- **Probado en Windows y Linux.** Cada cambio se prueba solo en Windows. macOS debería funcionar igual (solo usa Node estándar), pero aún no está comprobado.
 - **Sin `/deus-context`, la ventana de contexto se deduce:** los tokens son los reales, pero la ventana sale del modelo, tus ajustes y el entorno. No ve `--autocompact`, los ajustes administrados por tu organización ni las ampliaciones puntuales que hace Claude Code.
-- **Solo se ve una sesión principal;** las demás aparecen como planetas con anillo, hasta 8 planetas en total.
+- **Solo se ve una sesión principal** (la más reciente o la que fijes); las demás aparecen como planetas con anillo, hasta 8 planetas en total.
 - **Eventos recientes:** algunos hooks (ver [sección 11](#algunos-estados-no-aparecen-nunca)) dependen de la versión de Claude Code.
 - **El tiempo de "pensar" no se mide directamente:** Claude Code no emite un evento al empezar a escribir la respuesta, así que *Pensando* cubre todo el tiempo entre herramientas.
 
