@@ -150,6 +150,10 @@ function setCm(v) {
 $('cmb').addEventListener('click', function () {
   setCm(!cmOn);
 });
+// a tap on the scene leaves the full screen; one on the question doesn't
+$('cmq').addEventListener('click', function (e) {
+  e.stopPropagation();
+});
 $('cmy').addEventListener('click', function () {
   setCm(true);
 });

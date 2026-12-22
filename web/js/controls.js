@@ -229,8 +229,9 @@ function isAmb() {
 }
 function setAmb(v) {
   if (!v && RP) stopReplay();
-  if (v) stage.appendChild($('sum'));
-  else $('tally').after($('sum'));
+  // on the full screen they go over the scene; the question about comments would be out of sight otherwise
+  if (v) stage.append($('sum'), $('cmq'));
+  else $('tally').after($('sum'), $('cmq'));
   document.body.classList.toggle('amb', v);
   var de = document.documentElement,
     p;

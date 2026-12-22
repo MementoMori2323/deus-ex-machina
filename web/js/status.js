@@ -153,6 +153,7 @@ function sumDraw() {
       add(add(v, 'li'), 'span', x);
     });
   }
+  stage.style.setProperty('--sumh', el.offsetHeight + 'px');
 }
 function sumLive(d) {
   sumD = d.sum ? { s: d.sum, by: d.endBy, raw: d } : null;
