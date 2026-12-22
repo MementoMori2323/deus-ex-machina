@@ -453,7 +453,7 @@ La página reduce partículas sola si detecta caídas de fotogramas. También pu
 - **La repetición vive en memoria.** El puente guarda los pasos del último turno (estados, nombres de archivos y comandos, y los comentarios de Claude si los tienes encendidos), nunca tus mensajes ni la salida de las herramientas, y se borran al cerrarlo.
 - **Sin datos externos.** La página no carga nada de otros servidores (las tipografías van dentro) y no hay analítica.
 - **Tus prompts no se muestran ni se guardan.** El puente recibe el payload del hook, pero solo usa el tipo de evento, la herramienta y sus argumentos resumidos (nombre de archivo, patrón, dominio…). Nada se escribe en disco.
-- **Protección frente a webs maliciosas.** El puente rechaza (`403`) cualquier `POST /hook` que venga de un origen web que no sea `localhost`/`127.0.0.1`, para que otra página abierta en tu navegador no pueda falsear estados.
+- **Protección frente a webs maliciosas.** El puente rechaza (`403`) cualquier `POST /hook` que venga de un origen web que no sea `localhost`/`127.0.0.1`, para que otra página abierta en tu navegador no pueda falsear estados. Tampoco responde a peticiones dirigidas a un dominio ajeno, para que una web no pueda leer tu actividad haciendo que su dominio apunte a tu equipo.
 - **No puede alterar a Claude.** El hook no escribe en stdout, siempre sale con código 0 y tiene límites de tiempo cortos: no puede bloquear, aprobar ni denegar acciones.
 - **Lectura del transcript.** El puente lee el final del archivo `.jsonl` de la sesión y se queda solo con cifras: tokens, modelo, ventana de contexto, versión y si Ultracode está activo. Lo que escribe Claude solo lo extrae si enciendes **Comentarios**, y al apagarlos lo borra. Más en [PRIVACY.md](../PRIVACY.md).
 
@@ -630,7 +630,7 @@ No. Los hooks no añaden nada a la conversación, y cada uno tarda unos milisegu
 No: los eventos vienen de los hooks de Claude Code. La página abierta sola funciona en modo demo.
 
 **¿Puedo verlo desde el móvil u otro equipo?**
-No por defecto, por seguridad. Si lo necesitas y entiendes el riesgo, puedes arrancar el puente con `DEUS_HOST=0.0.0.0`; cualquiera en tu red podría ver los nombres de archivos y comandos, y enviar estados falsos desde fuera del navegador.
+No por defecto, por seguridad. Si lo necesitas y entiendes el riesgo, puedes arrancar el puente con `DEUS_HOST=0.0.0.0` y abrirlo desde el otro equipo por su dirección IP (por nombre lo rechaza); cualquiera en tu red podría ver los nombres de archivos y comandos, y enviar estados falsos desde fuera del navegador.
 
 **¿Interfiere con otros hooks que ya tengo?**
 No. Claude Code ejecuta todos los hooks registrados para un evento; este solo observa.

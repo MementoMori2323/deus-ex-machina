@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { spawn, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
+const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
 
@@ -78,6 +79,17 @@ test('streams events over SSE and serves the page in bridge mode', async () => {
   const d = await next();
   assert.strictEqual(d.st, 2); assert.strictEqual(d.tool, 'Read · auth.ts');
   ac.abort();
+});
+
+test('only answers to its own address, not to a domain pointed at it', async () => {
+  const ask = (host, p, method = 'GET') => new Promise((ok, no) => {
+    const r = http.request({ host: '127.0.0.1', port: PORT, path: p, method, headers: { host } }, (res) => { ok(res.statusCode); res.destroy(); });
+    r.on('error', no); r.end(method === 'POST' ? '{}' : undefined);
+  });
+  for (const p of ['/', '/state', '/events?comments=1', '/replay?comments=1', '/health']) assert.strictEqual(await ask('evil.example:' + PORT, p), 403, p);
+  assert.strictEqual(await ask('evil.example:' + PORT, '/hook', 'POST'), 403);
+  for (const h of ['127.0.0.1.evil.example', 'localhost.evil.example', 'a b']) assert.strictEqual(await ask(h, '/state'), 403, h);
+  for (const h of ['127.0.0.1:' + PORT, 'localhost:' + PORT, 'LOCALHOST', '[::1]:' + PORT]) assert.strictEqual(await ask(h, '/state'), 200, h);
 });
 
 test('rejects hook posts from foreign web origins', async () => {
