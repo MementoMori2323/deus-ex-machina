@@ -99,7 +99,7 @@ function terminal(o, tt, dt) {
   for (j = 0; j < ny; j++) {
     s0 = s1 = s2 = '';
     y = (j + 0.5) * hh - cy;
-    var lane = j % 3 === 1 && w[2] > 0.15,
+    var lane = j % 3 === 1 && w[2] > 0.05 + 0.6 * rnd(j + 9),
       off = Math.floor(rnd(j) * CODE.length),
       spd = 0.5 + rnd(j + 30);
     for (q = 0; q < nx; q++) {

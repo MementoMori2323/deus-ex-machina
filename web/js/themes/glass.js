@@ -223,7 +223,7 @@ function rose(o, c, tt, lead) {
     c.restore();
   }
   // the turn, pane by pane from the heart outwards
-  stars.forEach(function (s) {
+  calls(tt, function (s, gone) {
     n = s.n % 48;
     ring = n < 12 ? 0 : n < 24 ? 1 : 2;
     j = ring === 0 ? n : ring === 1 ? n - 12 : n - 24;
@@ -234,9 +234,10 @@ function rose(o, c, tt, lead) {
     c.rotate(ang);
     b = s.f === '~' ? 0.55 + 0.35 * Math.sin(tt * 6 * sc) : 0.88;
     b += (0.35 - b) * w[4];
-    pane([GS.p1, GS.p2, GS.p3][ring], s.f === '!' ? '90,16,22' : KC[s.k], b * (0.55 + 0.45 * Math.min(1, age)));
+    gone *= ramp(age, 0.25, 0.45);
+    pane([GS.p1, GS.p2, GS.p3][ring], s.f === '!' ? '90,16,22' : KC[s.k], b * (0.55 + 0.45 * Math.min(1, age)) * gone);
     if (age < 1.2) {
-      c.fillStyle = 'rgba(255,255,255,' + (1.2 - age) * 0.7 + ')';
+      c.fillStyle = 'rgba(255,255,255,' + (1.2 - age) * 0.7 * gone + ')';
       c.fill([GS.p1, GS.p2, GS.p3][ring]);
     }
     if (s.f === '!' && lead) {
@@ -335,8 +336,9 @@ function glass(o, tt, dt) {
     c.stroke();
   }
   c.restore();
+  GS.n = (GS.n || 0) + (Math.min(1, stars.length / 20) - (GS.n || 0)) * (1 - Math.exp(-dt * 4));
   // light through the glass: a tiny copy of the window, pulled towards you
-  if (tt - GS.at > 0.07 * smo || tt < GS.at) {
+  if (tt - GS.at > 0.031 * smo || tt < GS.at) {
     GS.at = tt;
     var R = GS.r.getContext('2d'),
       B = GS.b.getContext('2d');
@@ -352,7 +354,7 @@ function glass(o, tt, dt) {
     B.fillStyle = '#000';
     B.fillRect(0, 0, 192, 120);
     B.globalCompositeOperation = 'lighter';
-    g = 0.05 + 0.05 * w[2] + 0.05 * w[1] + 0.055 * w[3] + 0.045 * w[4] + 0.02 * Math.min(1, stars.length / 20);
+    g = 0.05 + 0.05 * w[2] + 0.05 * w[1] + 0.055 * w[3] + 0.045 * w[4] + 0.02 * GS.n;
     for (j = 0; j < 9; j++) {
       a = 1 + j * 0.24;
       q = ((mn * 0.74 * a) / W) * 192;

@@ -157,7 +157,11 @@ function lab(o, tt, dt) {
     X = cx + Math.sin(tt * 37 * sc) * mn * 0.0035 * w[4],
     Y = cy + mn * 0.095;
   var m = LB.m;
-  m[3] = Math.max(0, m[3] - dt * 0.6);
+  // a drop tints the liquid from where it falls, not all at once
+  LB.e = Math.max(0, (LB.e || 0) - dt * 0.6);
+  q = 1 - Math.exp(-dt * 7);
+  if (LB.c) for (j = 0; j < 3; j++) m[j] += (LB.c[j] - m[j]) * (m[3] < 0.03 ? 1 : q);
+  m[3] += (LB.e - m[3]) * q;
   var col = mixTo(ints(o.col), m, 0.55 * m[3]),
     pale = mixTo(col, [255, 255, 255], 0.6),
     dk = mixTo(col, [4, 10, 16], 0.62);
@@ -281,7 +285,11 @@ function lab(o, tt, dt) {
   c.fill();
   strokes(c, '255,255,255', 0.5, 0.9);
   // it looks back
-  var bl = (tt % 4.4 < 0.13 ? 0.1 : 1) * (w[0] > 0.6 ? 0.35 : w[5] > 0.6 ? 0.15 : 1),
+  var bl =
+      (0.1 + 0.9 * blink(tt, 4.4)) *
+      (1 - 0.65 * ramp(w[0], 0.3, 0.9)) *
+      (1 - 0.85 * ramp(w[5], 0.3, 0.9)) *
+      (1 - 0.92 * ramp(w[3], 0.25, 0.55)),
     lx = Math.sin(tt * 0.6 * sc) * (w[1] * 0.9 + 0.35) + Math.sin(tt * 2.6 * mv) * w[2] * 0.8,
     ey = Y + s * (0.36 - 0.09 * w[1] + 0.33 * w[5]) + Math.sin(tt * 1.6 * sc) * s * 0.03,
     er = s * (0.115 + 0.035 * w[4]);
@@ -366,11 +374,8 @@ function lab(o, tt, dt) {
     } else {
       if (!d[3]) {
         d[3] = 1;
-        var K = d[1].split(',');
-        m[0] = +K[0];
-        m[1] = +K[1];
-        m[2] = +K[2];
-        m[3] = 1;
+        LB.c = d[1].split(',').map(Number);
+        LB.e = 1;
       }
       c.beginPath();
       c.ellipse(X, lv, s * (0.1 + 0.3 * v), s * (0.03 + 0.07 * v), 0, 0, 6.283);

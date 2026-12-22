@@ -253,13 +253,13 @@ function forest(o, tt, dt) {
     c.fillStyle = 'rgba(255,196,214,' + 0.85 * w[3] + ')';
     c.fill();
   }
-  stars.forEach(function (k) {
+  calls(tt, function (k, gone) {
     if (tt - k.t0 < 0.2) return;
     s = S[FO.t[(k.n * 7) % FO.t.length]];
     var top = s;
     while (top && top.f < 0.5) top = S[top.p];
     if (!top) return;
-    f = Math.min(1, (tt - k.t0 - 0.2) * 2.5);
+    f = Math.min(1, (tt - k.t0 - 0.2) * 2.5) * gone;
     x = top.x;
     y = top.y;
     a = top.A + 0.7 * Math.sin(wt * 1.1 + k.n);
@@ -324,7 +324,7 @@ function forest(o, tt, dt) {
   g.addColorStop(1, rg(0.75));
   c.fillStyle = g;
   c.fill();
-  q = (tt % 4.1 < 0.13 && w[4] < 0.5) || w[5] > 0.6 ? 0.12 : w[0] > 0.6 ? 0.5 : 1;
+  q = (0.12 + 0.88 * blink(tt, 4.1)) * (1 - 0.5 * ramp(w[0], 0.3, 0.9)) * (1 - 0.88 * ramp(w[5], 0.3, 0.9));
   x = Math.sin(Math.floor(tt * 0.5 * sc) * 2.3) * 0.16 * (1 - w[4]);
   a = R * (0.13 + 0.07 * w[4]);
   c.fillStyle = '#0b1010';

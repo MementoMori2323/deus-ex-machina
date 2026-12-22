@@ -12,10 +12,12 @@ camEl.appendChild(agEl);
 function sized() {
   fitAll();
 }
-function fitAll() {
+function fitAll(anew) {
   setRes();
+  hw = hcv.width = hcv.parentNode.clientWidth;
+  hcv.height = 12;
+  if (!main.fit(anew === true)) return;
   main.fresh = true;
-  main.fit();
   var r = { width: stage.clientWidth, height: stage.clientHeight },
     d = res();
   fx.width = r.width * d;
@@ -23,8 +25,6 @@ function fitAll() {
   fx.style.width = r.width + 'px';
   fx.style.height = r.height + 'px';
   fxc.setTransform(d, 0, 0, d, 0, 0);
-  hw = hcv.width = hcv.parentNode.clientWidth;
-  hcv.height = 12;
 }
 function histDraw(tt) {
   if (!hw) return;

@@ -1,5 +1,5 @@
 // Clawd: the little one from Claude Code, in its room at night. It wears a hat for each kind of tool
-var CW = { key: '', t0: 0, f: [], p: [], k: 'o', x: 0 };
+var CW = { key: '', t0: 0, f: [], p: [], k: 'o', x: 0, m: 0, m0: 0, mt: -9, y: 0, y0: 0 };
 // one Clawd: x is its middle, y the floor, s the size of a block
 // q.sq squash, leg length, step walking phase, al/ar arms (blocks up), eye: o - ^ ! , ex/ey where it looks
 function critter(c, x, y, s, q, col, dark, lit) {
@@ -309,6 +309,14 @@ function clawd(o, tt, dt) {
   });
   var m = 0;
   for (j = 1; j < 6; j++) if (w[j] > w[m]) m = j;
+  // from one pose to the next it hops, and what it holds comes in with it
+  if (CW.m !== m) {
+    CW.m0 = CW.m;
+    CW.m = m;
+    CW.mt = tt;
+    CW.y0 = CW.y;
+  }
+  var go = ramp(tt - CW.mt, 0, 0.38);
   // thinking: it paces. x eases so it never jumps between scenes
   var walk = Math.sin(tt * 0.75 * mv),
     wx = m === 1 ? walk * u * 0.15 : 0,
@@ -359,7 +367,7 @@ function clawd(o, tt, dt) {
   } else {
     f = Math.abs(Math.sin(tt * 4.4 * mv));
     q = (tt * 0.36 * mv) % 1;
-    var ph = Math.round(u * (0.15 - 0.11 * q));
+    var ph = Math.round(u * (q < 0.12 ? 0.04 + 0.11 * ramp(q, 0, 0.12) : 0.15 - 0.11 * ramp(q, 0.12, 1)) * go);
     CW.pile = ph;
     Y -= ph + f * u * 0.085;
     P.sq = f < 0.25 ? 0.72 : 1.04;
@@ -367,8 +375,11 @@ function clawd(o, tt, dt) {
     P.eye = f < 0.25 ? '-' : 'o';
   }
   if (bl && P.eye === 'o') P.eye = '-';
+  if (go < 1) Y += (CW.y0 - Y) * (1 - go) - Math.sin(go * 3.14159) * u * 0.06;
+  CW.y = Y;
   // compacting: it jumps on the turn until it is small
-  if (m === 5) {
+  if (m === 5 || (CW.m0 === 5 && go < 1)) {
+    c.globalAlpha = m === 5 ? go : 1 - go;
     for (j = 0; j < 7; j++) {
       r = Math.max(1, CW.pile / 7);
       f = u * (0.13 - 0.004 * ((j * 5) % 4));
@@ -386,6 +397,7 @@ function clawd(o, tt, dt) {
       r = u * 0.42 * (1 - f);
       F('rgba(240,232,215,' + f * w[5] + ')', cx + Math.cos(a) * r * 1.3, fl - u * 0.04 + Math.sin(a) * r * 0.8, 3, 4);
     }
+    c.globalAlpha = 1;
   }
   F(
     'rgba(0,0,0,.35)',
@@ -398,97 +410,108 @@ function clawd(o, tt, dt) {
     rays(c, cx, cy - u * 0.12, u * 0.24 * w[3], Math.floor(tt * 3) * 0.1, 'rgba(' + ac + ',' + 0.35 * w[3] + ')', 3);
   var b = critter(c, X, Y, s, P, UL > 0.5 && st !== 4 ? '#ef6f3a' : '#d97757', '#a9553a', '#ec9a7c');
   // what it wears and holds
-  if (m === 0) {
-    a = mixTo(ac, [20, 20, 40], 0.3);
-    for (j = 0; j < 5; j++)
-      F(
-        'rgb(' + (j % 2 ? a : ac) + ')',
-        b.l + (1.4 + j * 1.5) * s,
-        b.t - (j + 1) * 1.1 * s,
-        (9.6 - j * 1.7) * s,
-        1.15 * s,
-      );
-    F('rgb(' + ac + ')', b.l + b.w - 2.6 * s, b.t - 5.4 * s, 3.4 * s, 1.2 * s);
-    F('rgb(' + a + ')', b.l + b.w, b.t - 4.6 * s, 1.4 * s, 2.2 * s);
-    F('#f5f0e6', b.l + b.w - 0.3 * s, b.t - 2.6 * s, 2 * s, 2 * s);
-    F('#f5f0e6', b.l + 0.8 * s, b.t - 0.5 * s, b.w - 1.6 * s, s);
-    for (j = 0; j < 3; j++) {
-      f = (tt * 0.28 * sc + j / 3) % 1;
-      c.beginPath();
-      pixText(
+  // the old things fade as the new ones arrive
+  function wear(m, go) {
+    var held = { l: b.l, w: b.w, h: b.h, t: b.t - (1 - go) * u * 0.05 };
+    c.globalAlpha = go;
+    if (m === 0) {
+      var b0 = b;
+      b = held;
+      a = mixTo(ac, [20, 20, 40], 0.3);
+      for (j = 0; j < 5; j++)
+        F(
+          'rgb(' + (j % 2 ? a : ac) + ')',
+          b.l + (1.4 + j * 1.5) * s,
+          b.t - (j + 1) * 1.1 * s,
+          (9.6 - j * 1.7) * s,
+          1.15 * s,
+        );
+      F('rgb(' + ac + ')', b.l + b.w - 2.6 * s, b.t - 5.4 * s, 3.4 * s, 1.2 * s);
+      F('rgb(' + a + ')', b.l + b.w, b.t - 4.6 * s, 1.4 * s, 2.2 * s);
+      F('#f5f0e6', b.l + b.w - 0.3 * s, b.t - 2.6 * s, 2 * s, 2 * s);
+      F('#f5f0e6', b.l + 0.8 * s, b.t - 0.5 * s, b.w - 1.6 * s, s);
+      for (j = 0; j < 3; j++) {
+        f = (tt * 0.28 * sc + j / 3) % 1;
+        c.beginPath();
+        pixText(
+          c,
+          'Z',
+          Math.round(b.l + b.w + 4 + f * u * 0.09 + 2 * Math.sin(f * 7)),
+          Math.round(b.t - 6 - f * u * 0.17),
+          f > 0.5 ? 2 : 1,
+        );
+        c.fillStyle = 'rgba(235,232,255,' + Math.sin(f * 3.14) * w[0] + ')';
+        c.fill();
+      }
+      b = b0;
+    }
+    if (m === 2) cwHat(c, CW.k, held, s, ac);
+    if (m === 1) {
+      for (j = 0; j < 3; j++)
+        F(
+          'rgba(240,236,255,' + w[1] * 0.85 + ')',
+          X + (3 + j * 2.6) * s,
+          b.t - (1.6 + j * 2.1) * s,
+          (0.8 + j * 0.45) * s,
+          (0.8 + j * 0.45) * s,
+        );
+      x = X + 13 * s;
+      y = b.t - 8.5 * s;
+      rays(
         c,
-        'Z',
-        Math.round(b.l + b.w + 4 + f * u * 0.09 + 2 * Math.sin(f * 7)),
-        Math.round(b.t - 6 - f * u * 0.17),
-        f > 0.5 ? 2 : 1,
-      );
-      c.fillStyle = 'rgba(235,232,255,' + Math.sin(f * 3.14) * w[0] + ')';
-      c.fill();
-    }
-  }
-  if (m === 2) cwHat(c, CW.k, b, s, ac);
-  if (m === 1) {
-    for (j = 0; j < 3; j++)
-      F(
-        'rgba(240,236,255,' + w[1] * 0.85 + ')',
-        X + (3 + j * 2.6) * s,
-        b.t - (1.6 + j * 2.1) * s,
-        (0.8 + j * 0.45) * s,
-        (0.8 + j * 0.45) * s,
-      );
-    x = X + 13 * s;
-    y = b.t - 8.5 * s;
-    rays(
-      c,
-      x,
-      y,
-      u * (0.05 + 0.008 * Math.sin(tt * 5)),
-      Math.floor(tt * 7 * mv) * 0.13,
-      'rgba(' + mixTo(ac, [255, 255, 255], 0.25) + ',' + w[1] + ')',
-      2,
-    );
-    for (j = 0; j < 6; j++) {
-      a = tt * 1.6 * mv + j * 1.047;
-      F(
-        'rgba(' + KC['rebwao'.charAt(j)] + ',' + w[1] + ')',
-        x + Math.cos(a) * u * 0.085,
-        y + Math.sin(a) * u * 0.062,
-        2,
+        x,
+        y,
+        u * (0.05 + 0.008 * Math.sin(tt * 5)),
+        Math.floor(tt * 7 * mv) * 0.13,
+        'rgba(' + mixTo(ac, [255, 255, 255], 0.25) + ',' + w[1] + ')',
         2,
       );
+      for (j = 0; j < 6; j++) {
+        a = tt * 1.6 * mv + j * 1.047;
+        F(
+          'rgba(' + KC['rebwao'.charAt(j)] + ',' + w[1] + ')',
+          x + Math.cos(a) * u * 0.085,
+          y + Math.sin(a) * u * 0.062,
+          2,
+          2,
+        );
+      }
     }
-  }
-  if (m === 2) {
-    x = X - 6 * s;
-    y = Y - 4.6 * s;
-    F('#4a4752', x, y, 12 * s, 5 * s);
-    F('#5d5a67', x, y, 12 * s, 1);
-    F('#34313b', x - s, Y + 0.4 * s, 14 * s, s);
-    rays(c, X, y + 2.5 * s, 1.5 * s, 0, 'rgb(' + ac + ')', 1);
-    c.globalCompositeOperation = 'lighter';
-    glowAt(c, X, y - s, 9 * s, ac, 0.22 + 0.05 * Math.sin(tt * 9));
-    c.globalCompositeOperation = 'source-over';
-    for (j = 0; j < 6; j++) {
-      f = (tt * 1.3 * mv + j / 6) % 1;
-      F(
-        'rgba(' + ac + ',' + (1 - f) * w[2] + ')',
-        X + (rnd(j + Math.floor(tt * 1.3 * mv + j / 6)) - 0.5) * 11 * s,
-        y - f * 5 * s,
-        2,
-        1,
-      );
+    if (m === 2) {
+      x = X - 6 * s;
+      y = Y - 4.6 * s + (1 - go) * 1.5 * s;
+      F('#4a4752', x, y, 12 * s, 5 * s);
+      F('#5d5a67', x, y, 12 * s, 1);
+      F('#34313b', x - s, Y + 0.4 * s, 14 * s, s);
+      rays(c, X, y + 2.5 * s, 1.5 * s, 0, 'rgb(' + ac + ')', 1);
+      c.globalCompositeOperation = 'lighter';
+      glowAt(c, X, y - s, 9 * s, ac, 0.22 + 0.05 * Math.sin(tt * 9));
+      c.globalCompositeOperation = 'source-over';
+      for (j = 0; j < 6; j++) {
+        f = (tt * 1.3 * mv + j / 6) % 1;
+        F(
+          'rgba(' + ac + ',' + (1 - f) * w[2] + ')',
+          X + (rnd(j + Math.floor(tt * 1.3 * mv + j / 6)) - 0.5) * 11 * s,
+          y - f * 5 * s,
+          2,
+          1,
+        );
+      }
     }
+    if (m === 4) {
+      x = b.l + b.w + 1.2 * s;
+      y = b.t - 7 * s + (1 - go) * 4 * s;
+      F('#6b4a30', x - 0.4 * s, y + 6 * s, s, 8 * s);
+      f = Math.floor(tt * 3 * sc) % 2;
+      F('#2a120d', x - 4.4 * s, y - 2.4 * s, 9 * s, 8.8 * s);
+      F(f ? 'rgb(' + ac + ')' : '#fff1dc', x - 4 * s, y - 2 * s, 8 * s, 8 * s);
+      F(f ? '#fff1dc' : 'rgb(' + ac + ')', x - 0.7 * s, y - 1 * s, 1.4 * s, 3.8 * s);
+      F(f ? '#fff1dc' : 'rgb(' + ac + ')', x - 0.7 * s, y + 3.6 * s, 1.4 * s, 1.4 * s);
+    }
+    c.globalAlpha = 1;
   }
-  if (m === 4) {
-    x = b.l + b.w + 1.2 * s;
-    y = b.t - 7 * s;
-    F('#6b4a30', x - 0.4 * s, y + 6 * s, s, 8 * s);
-    f = Math.floor(tt * 3 * sc) % 2;
-    F('#2a120d', x - 4.4 * s, y - 2.4 * s, 9 * s, 8.8 * s);
-    F(f ? 'rgb(' + ac + ')' : '#fff1dc', x - 4 * s, y - 2 * s, 8 * s, 8 * s);
-    F(f ? '#fff1dc' : 'rgb(' + ac + ')', x - 0.7 * s, y - 1 * s, 1.4 * s, 3.8 * s);
-    F(f ? '#fff1dc' : 'rgb(' + ac + ')', x - 0.7 * s, y + 3.6 * s, 1.4 * s, 1.4 * s);
-  }
+  if (go < 1) wear(CW.m0, 1 - go);
+  wear(m, go);
   // every call leaves its hands and becomes one more face on the ring
   CW.f = CW.f.filter(function (p) {
     f = (tt - p[2]) / 0.75;

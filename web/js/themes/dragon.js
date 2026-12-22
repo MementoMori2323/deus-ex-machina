@@ -348,7 +348,7 @@ function dragon(o, tt, dt) {
       a,
     ]);
   }
-  var gl = Math.floor(tt * 9 * mv) % n;
+  var gl = (tt * 9 * mv) % n;
   P.slice()
     .sort(function (p, q) {
       return p[1] - q[1];
@@ -374,10 +374,13 @@ function dragon(o, tt, dt) {
         c.fillStyle = 'rgb(' + mixTo(col, [255, 224, 170], 0.4) + ')';
         c.fill();
       }
-      if (w[2] + w[1] > 0.1 && (p[3] === gl || p[3] === (gl + 29) % n)) {
+      // the two sparks slide from one coil to the next
+      var gd = (p[3] - gl + n) % 29;
+      gd = 1 - Math.min(gd, 29 - gd);
+      if (w[2] + w[1] > 0.02 && gd > 0) {
         c.beginPath();
         c.arc(p[0], p[1], p[2] * 0.9, 0, 6.283);
-        c.fillStyle = 'rgba(255,225,170,' + 0.35 * (w[2] + 0.5 * w[1]) + ')';
+        c.fillStyle = 'rgba(255,225,170,' + 0.35 * gd * (w[2] + 0.5 * w[1]) + ')';
         c.fill();
       }
     });
@@ -421,7 +424,7 @@ function dragon(o, tt, dt) {
     hy,
     u,
     col,
-    (tt % 4.7 < 0.13 ? 0.1 : 1) * (0.02 * w[0] + 0.62 * w[1] + 0.9 * w[2] + 0.1 * w[3] + 1.25 * w[4] + 0.02 * w[5]),
+    (0.1 + 0.9 * blink(tt, 4.7)) * (0.02 * w[0] + 0.62 * w[1] + 0.9 * w[2] + 0.1 * w[3] + 1.25 * w[4] + 0.02 * w[5]),
     Math.sin(tt * 0.7 * sc) * (1 - w[4]),
     jaw,
     w[4],
@@ -444,7 +447,14 @@ function dragon(o, tt, dt) {
       c.fillStyle = 'rgba(' + (q < 0.35 ? mixTo(b[1], [255, 255, 240], 0.65) : b[1]) + ',' + 0.42 * (1 - f) + ')';
       c.fill();
     }
-    glowAt(c, mx + (cx + X * L - mx) * 0.5, my + (cy + Y * L - my) * 0.5, mn * 0.17, b[1], 0.3 * (1 - f));
+    glowAt(
+      c,
+      mx + (cx + X * L - mx) * 0.5,
+      my + (cy + Y * L - my) * 0.5,
+      mn * 0.17,
+      b[1],
+      0.3 * ramp(f, 0, 0.12) * (1 - f),
+    );
     return true;
   });
   c.globalCompositeOperation = 'source-over';

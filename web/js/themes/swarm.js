@@ -285,7 +285,7 @@ function swarm(o, tt, dt) {
     c.fill();
   });
   // eyes, and the light in the mouth
-  var lid = (tt % 5.3 < 0.15 ? 0.1 : 1) * (0.12 * w[0] + 0.75 * w[1] + w[2] + 0.35 * w[3] + 1.25 * w[4]) * (1 - ball);
+  var lid = (0.1 + 0.9 * blink(tt, 5.3)) * (0.12 * w[0] + 0.75 * w[1] + w[2] + 0.35 * w[3] + 1.25 * w[4]) * (1 - ball);
   c.globalCompositeOperation = 'lighter';
   if (talk > 0.08 && ball < 0.5) {
     x = pj(0, 0.71 + talk * 0.1, 0.72);

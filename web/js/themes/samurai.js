@@ -1,5 +1,5 @@
 // Samurai: a ronin before the moon. The scarf carries the state, and every tool call is a cut
-var SA = { key: '', t0: 0, s: [], p: [] };
+var SA = { key: '', h: 0, t0: 0, s: [], p: [] };
 function saBuild(W, H, cx, cy, mn) {
   var k = W + 'x' + H + ':' + mn + '@' + res(),
     c,
@@ -259,8 +259,9 @@ function samurai(o, tt, dt) {
       x = cx + (rnd(j + 20) - 0.5) * Math.min(W, mn * 1.9) + Math.sin(tt + j) * 6;
       y = gy - f * mn * 0.75;
       q = mn * 0.012 * (1.3 - f * 0.5);
-      glowAt(c, x, y, q * 4, '255,190,100', 0.4 * w[3] * (1 - f));
-      c.fillStyle = 'rgba(255,206,130,' + w[3] * (1 - f * 0.7) + ')';
+      a = ramp(f, 0, 0.08) * (1 - ramp(f, 0.88, 1));
+      glowAt(c, x, y, q * 4, '255,190,100', 0.4 * a * w[3] * (1 - f));
+      c.fillStyle = 'rgba(255,206,130,' + a * w[3] * (1 - f * 0.7) + ')';
       c.beginPath();
       c.roundRect(x - q, y - q * 1.3, 2 * q, q * 2.4, q * 0.5);
       c.fill();
@@ -311,7 +312,8 @@ function samurai(o, tt, dt) {
   });
   // the ronin
   var u = mn * 0.1 * (1 - 0.12 * w[5]),
-    lean = (swing < 0.35 ? 0.12 : 0) + 0.05 * w[2],
+    hand = (SA.h += ((swing < 0.4 ? 1 : 0) - SA.h) * (1 - Math.exp(-dt * 16))),
+    lean = 0.12 * hand + 0.05 * w[2],
     by = gy + mn * 0.02,
     br = Math.sin(tt * 1.5 * sc) * u * 0.015,
     X = cx,
@@ -376,17 +378,19 @@ function samurai(o, tt, dt) {
   c.quadraticCurveTo(-u * 0.2, -u * 2.2 + br, 0, -u * 2.4 + br);
   c.quadraticCurveTo(u * 0.2, -u * 2.2 + br, u * 0.82, -u * 1.86 + br);
   strokes(c, mixTo(col, [255, 235, 215], 0.4), 0.75, 1.3);
-  if (w[4] < 0.4) {
-    if (swing < 0.5) {
+  f = 1 - ramp(w[4], 0.15, 0.5);
+  if (f > 0) {
+    if (hand > 0.02) {
       c.save();
       c.translate(-u * 0.4, -u * 1.15);
-      c.rotate(-2.5 + swing * 3.4);
+      c.rotate(-2.5 + Math.min(0.5, swing) * 3.4);
       c.beginPath();
       c.moveTo(0, 0);
       c.quadraticCurveTo(u * 0.9, -u * 0.12, u * 1.75, 0);
-      strokes(c, '235,240,255', 1, u * 0.05);
+      strokes(c, '235,240,255', f * hand, u * 0.05);
       c.restore();
-    } else katana(c, u * 0.1, -u * 0.95, 0.42, u * 1.25, 0.01, 1);
+    }
+    if (hand < 0.98) katana(c, u * 0.1, -u * 0.95, 0.42, u * 1.25, 0.01, f * (1 - hand));
   }
   c.restore();
   // your word is needed: half drawn
@@ -528,14 +532,15 @@ function saFin(c, cx, cy, mn, age, tt) {
     H = main.H,
     R = W + H,
     an = -0.34,
-    d = mn * 0.075 * ramp(b, 0.1, 0.32) * (1 - ramp(b, 0.55, 1.5)),
+    d = mn * 0.075 * ramp(b, 0.1, 0.32) * (1 - ramp(b, 0.55, 1.5)) * finO,
     cut = ramp(b, 0, 0.13),
     s,
     j,
     ux = Math.cos(an),
     uy = Math.sin(an);
   if (b < 0) return;
-  if (d > 0.2 && finO > 0.98)
+  if (d > 0.2) {
+    c.globalAlpha = 1;
     for (s = -1; s < 2; s += 2) {
       c.save();
       c.beginPath();
@@ -548,6 +553,8 @@ function saFin(c, cx, cy, mn, age, tt) {
       c.drawImage(main.cv, s * d * ux, s * d * uy, W, H);
       c.restore();
     }
+    c.globalAlpha = finO;
+  }
   c.globalCompositeOperation = 'lighter';
   if (b < 1.6) {
     var a = 1 - ramp(b, 0.3, 1.6),
