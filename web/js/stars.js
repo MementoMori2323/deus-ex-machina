@@ -74,7 +74,8 @@ function wipeDraw(c, cx, cy, mn, tt) {
 }
 // The stars of the turn before sink into the core while the new one begins
 var away = [],
-  awayT = -99;
+  awayT = -99,
+  old = [];
 function awayDraw(c, cx, cy, mn, tt) {
   if (!away.length) return;
   var k = Math.max(1, mn / 480),
@@ -101,10 +102,22 @@ function clearStars() {
       return s.x;
     });
     awayT = performance.now() / 1000;
+    old = stars;
   }
   stars = [];
   callsN = 0;
   hov = null;
+}
+// The calls of the turn, for the parts of a scene they build; those of the last turn fade instead of vanishing
+function calls(tt, fn) {
+  var f = 1 - (tt - awayT) / 0.9;
+  if (f <= 0) old = [];
+  old.forEach(function (s, i) {
+    fn(s, Math.min(1, f), i);
+  });
+  stars.forEach(function (s, i) {
+    fn(s, 1, i);
+  });
 }
 var hov = null,
   uiT = 0,

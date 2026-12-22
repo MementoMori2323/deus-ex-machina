@@ -86,11 +86,22 @@ function Scene(cv, n, sm) {
   o.rg = function (a) {
     return 'rgba(' + (o.col[0] | 0) + ',' + (o.col[1] | 0) + ',' + (o.col[2] | 0) + ',' + a + ')';
   };
-  o.fit = function () {
+  // true if anything changed: the picture is kept unless a new scene starts
+  o.fit = function (anew) {
     var r = { width: o.cv.clientWidth, height: o.cv.clientHeight },
       d = res(),
-      first = o.W === 0;
-    if (!r.width || !r.height) return;
+      first = o.W === 0,
+      far = !(CINE && isAmb()),
+      key = [r.width, r.height, d, far].join(),
+      kept = null;
+    if (!r.width || !r.height || (key === o.key && !anew)) return false;
+    o.key = key;
+    if (!first && !anew) {
+      kept = document.createElement('canvas');
+      kept.width = o.cv.width;
+      kept.height = o.cv.height;
+      kept.getContext('2d').drawImage(o.cv, 0, 0);
+    }
     o.cv.width = r.width * d;
     o.cv.height = r.height * d;
     o.ctx.setTransform(d, 0, 0, d, 0, 0);
@@ -98,7 +109,6 @@ function Scene(cv, n, sm) {
     o.H = r.height;
     o.cx = o.W / 2;
     // with no black bands the words are over the picture: it stands back and leaves them the foot
-    var far = !(CINE && isAmb());
     o.mn = Math.min(o.W, o.H) * (far ? 0.86 : 1);
     o.cy = o.H / 2 - (far ? Math.max(0, Math.min(o.H * 0.045, (o.H - o.mn * 0.9) / 2)) : 0);
     if (first)
@@ -110,10 +120,15 @@ function Scene(cv, n, sm) {
       });
     o.ctx.fillStyle = '#07080d';
     o.ctx.fillRect(0, 0, o.W, o.H);
+    if (kept) o.ctx.drawImage(kept, 0, 0, o.W, o.H);
+    return true;
   };
   o.hit = function (at, a) {
-    o.pulse = at;
-    o.pa = a;
+    // a small change does not cut a big wave short
+    if (a > 0.5 || o.pa <= a || at - o.pulse > 2) {
+      o.pulse = at;
+      o.pa = a;
+    }
     if (o.wv.length > 3) o.wv.shift();
     o.wv.push([at, a]);
   };

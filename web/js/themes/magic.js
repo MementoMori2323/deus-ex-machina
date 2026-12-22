@@ -311,11 +311,12 @@ function wizard(o, tt, dt) {
     c.restore();
   }
   f = w[1] + w[2] * 1.4;
-  if (f > 0.05 && op > 0.9)
-    for (j = 0; j < (w[2] > 0.5 ? 3 : 2); j++) {
+  if (f > 0.02 && op > 0.8)
+    for (j = 0; j < 3; j++) {
+      s = Math.min(1, f) * ramp(op, 0.8, 0.97) * (j === 2 ? ramp(w[2], 0.25, 0.75) : 1);
       q = (run('pages', (0.45 * w[1] + 1.1 * w[2]) * mv) + j * 0.37) % 1;
       q = q * q * (3 - 2 * q);
-      page(0.2 + q * 2.74, 0, 'rgba(236,222,192,' + Math.min(1, f) * 0.95 + ')', 'rgba(70,45,30,.5)', 0.98);
+      page(0.2 + q * 2.74, 0, 'rgba(236,222,192,' + 0.95 * s + ')', 'rgba(70,45,30,' + 0.5 * s + ')', 0.98);
     }
   // spells
   stars.forEach(function (s) {
@@ -641,7 +642,7 @@ function wzFin(c, cx, cy, mn, age) {
       return;
     }
     f = (t - 0.55) / 1.65;
-    if (f < 0.4) puffAt(c, x, y, mn * 0.14, col, 0.7 * Math.pow(1 - f / 0.4, 2));
+    if (f < 0.4) puffAt(c, x, y, mn * 0.14, col, 0.7 * ramp(f, 0, 0.06) * Math.pow(1 - f / 0.4, 2));
     c.beginPath();
     for (j = 0; j < 26; j++) {
       a = j * 0.2417 * 2 + i;

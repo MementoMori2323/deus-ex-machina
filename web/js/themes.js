@@ -41,7 +41,8 @@ function setSkin(k) {
   main.pulse = performance.now() / 1000;
   main.pa = 0.7;
   tallyKey = '';
-  fitAll();
+  main.enter = true;
+  fitAll(true);
   glow();
   tab();
   lSkin();

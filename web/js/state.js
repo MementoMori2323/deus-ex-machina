@@ -41,6 +41,11 @@ function run(id, speed) {
   }
   return r[0];
 }
+// An eyelid: 1 open, down to 0 and back in a quarter of a second, once every so many seconds
+function blink(tt, every) {
+  var u = (tt % every) / 0.24;
+  return u < 1 ? Math.pow(Math.cos(u * 3.14159), 2) : 1;
+}
 function ramp(x, a, b) {
   x = Math.max(0, Math.min(1, (x - a) / (b - a)));
   return x * x * (3 - 2 * x);

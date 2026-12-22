@@ -1,5 +1,5 @@
 // Vinyl: a record on a turntable at night. Every tool call cuts a coloured track, so the disc is the turn
-var VN = { key: '', t0: 0, a: 0, v: 0, n: [], h: [] };
+var VN = { key: '', t0: 0, a: 0, v: 0, l: 0, n: [], h: [] };
 function note(c, x, y, s, n, a) {
   c.save();
   c.translate(x, y);
@@ -221,14 +221,17 @@ function vinyl(o, tt, dt) {
   c.rotate(rot);
   c.drawImage(VN.d, -R, -R, 2 * R, 2 * R);
   c.lineCap = 'butt';
-  stars.slice(-24).forEach(function (s, i) {
+  var all = stars.length > 24 ? stars.length - 24 : 0;
+  calls(tt, function (s, gone, i) {
+    if (gone === 1) i -= all;
+    if (i < 0 || i > 23) return;
     r = R * (0.955 - i * 0.0228);
     a = s.n * 2.4;
     f = Math.min(1, (tt - s.t0) * 1.6);
     c.beginPath();
     c.arc(0, 0, r, a, a + 6.283 * f);
-    strokes(c, s.f === '!' ? '255,80,70' : KC[s.k], 0.6, R * 0.0125);
-    if (tt - s.t0 < 1.2) strokes(c, '255,255,255', 0.8 * (1 - (tt - s.t0) / 1.2), R * 0.012);
+    strokes(c, s.f === '!' ? '255,80,70' : KC[s.k], 0.6 * gone, R * 0.0125);
+    if (tt - s.t0 < 1.2) strokes(c, '255,255,255', 0.8 * gone * (1 - (tt - s.t0) / 1.2), R * 0.012);
   });
   c.lineCap = 'round';
   // the label
@@ -294,7 +297,10 @@ function vinyl(o, tt, dt) {
   var px = cx + mn * 0.385,
     py = cy - mn * 0.3,
     up = w[4],
-    pr = 0.9 - 0.45 * Math.min(1, stars.length / 24) - 0.03 * Math.sin(tt * 2),
+    pr =
+      0.9 -
+      0.45 * (VN.l += (Math.min(1, stars.length / 24) - VN.l) * (1 - Math.exp(-dt * 5))) -
+      0.03 * Math.sin(tt * 2),
     na = 0.62 - 0.2 * w[0] * 0,
     tx = cx + Math.cos(na) * R * pr,
     ty = cy + Math.sin(na) * R * pr;

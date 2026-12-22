@@ -290,7 +290,8 @@ function machina(o, tt, dt) {
   MC.gx += (x - MC.gx) * Math.min(1, dt * 6);
   MC.gy += (y - MC.gy) * Math.min(1, dt * 6);
   // when the theme opens, the sphere comes down on its cable, as gods did on stage
-  if (o.fresh || MC.t0 === undefined) MC.t0 = tt;
+  if (o.enter || MC.t0 === undefined) MC.t0 = tt;
+  o.enter = false;
   var z = rm ? 1 : Math.min(1, (tt - MC.t0) / 2.6),
     drop = -0.95 * mn * Math.pow(1 - z, 3) * Math.cos(z * 7);
   // drawn at half the retina size, 30 times a second: they sit out of focus behind the sphere

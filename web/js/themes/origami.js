@@ -177,7 +177,7 @@ function origami(o, tt, dt) {
             0.12 * w[0] * Math.sin(tt * 0.6 * sc + r * 5) +
             0.32 * w[1] * Math.sin(r * 13 - tt * 2.2 * mv) +
             0.34 * w[2] * Math.sin((x / mn) * 7 - tt * 4.2 * mv + j) +
-            0.4 * w[3] * Math.max(0, 1 - Math.abs(r - ((age * 0.55) % 1.6)) * 4) +
+            0.4 * w[3] * Math.max(0, 1 - Math.abs(r - (run('table', 0.55) % 1.6)) * 4) +
             0.34 * w[4] * Math.sin(tt * 5 * sc) * Math.max(0, 1 - r) +
             0.36 * w[5] * Math.sin(r * 13 + tt * 4 * mv);
           f = Math.max(0, f) * Math.max(0.25, 1.1 - r * 0.75);

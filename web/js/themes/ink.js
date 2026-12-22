@@ -230,7 +230,7 @@ function ink(o, tt, dt) {
           c,
           function (u) {
             var z = Math.max(0, Math.min(1, u)),
-              r = mn * (0.5 * Math.pow(1 - z, 1.3) + 0.03),
+              r = mn * (0.5 * Math.pow(1 - z, 1.3) + 0.03) - Math.min(0, u) * mn * 0.7,
               b = j * 1.57 + u * 7;
             return [cx + Math.cos(b) * r, cy + Math.sin(b) * r];
           },
@@ -238,7 +238,7 @@ function ink(o, tt, dt) {
           f,
           mn * 0.055,
           rgb,
-          w[5] * 0.9 * al * Math.min(1, (1.35 - f) * 4),
+          w[5] * 0.9 * al * Math.min(1, (1.35 - f) * 4) * ramp(f, 0, 0.25),
           j * 11 + 7,
           { k: 9 },
         );
@@ -260,14 +260,17 @@ function ink(o, tt, dt) {
   blot(c, cx + r * 0.18, cy + r * 0.2, r * 0.62, 5);
   c.fill();
   // permission: the seal
-  if (w[4] > 0.1) {
-    q = mn * 0.085 * (1 + 0.5 * Math.max(0, 1 - age * 4));
+  if (w[4] > 0.02) {
+    // stamped: it comes down onto the paper
+    q = mn * 0.085 * (1 + 0.5 * (1 - ramp(w[4], 0.02, 0.5)));
+    a = ramp(w[4], 0.02, 0.4);
     x = cx - mn * 0.27;
     y = cy - mn * 0.25;
     c.save();
     c.translate(x, y);
     c.rotate(-0.06);
-    c.fillStyle = 'rgba(200,45,35,' + w[4] * (0.75 + 0.25 * Math.sin(tt * 5 * sc)) + ')';
+    c.globalAlpha = a;
+    c.fillStyle = 'rgba(200,45,35,' + (0.75 + 0.25 * Math.sin(tt * 5 * sc)) + ')';
     c.fillRect(-q / 2, -q / 2, q, q);
     c.strokeStyle = 'rgb(240,225,200)';
     c.lineWidth = q * 0.05;
