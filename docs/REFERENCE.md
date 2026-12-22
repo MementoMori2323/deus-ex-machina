@@ -32,13 +32,13 @@ Everything the scene shows and every setting. For a quick start, see the [README
 - **Several sessions** at once: the most recently active one drives the main scene; the others show up as ringed planets.
 - **Live / Simulated badge**: always honest. With no bridge (or the bridge silent for 60 s) the page falls back to the demo cycle.
 
-![Three subagents orbit Claude, finish, and the scene turns amber to ask for permission](img/subagents.gif)
+![Three subagents orbit Claude, finish, and the scene turns amber to ask for permission](img/subagents.webp)
 
 ## The twenty themes
 
-Pick one from the pictures under **Theme**, press `T`, or add its name to the URL.
+Pick one from the pictures under **Theme**, press `T`, or add its name to the URL. **Choose which to show** hides the ones you don't want: they leave the list and `T` skips them.
 
-![The Machina theme](img/machina.gif)
+![The Machina theme](img/machina.webp)
 
 | Theme | Claude | A tool call | Subagents | Needs you |
 |---|---|---|---|---|
@@ -101,6 +101,11 @@ To see every event the bridge gets, stop it and run `npm start` in the plugin fo
 npm test      # bridge + hook tests (node:test, zero dependencies)
 npm start     # run the bridge in the foreground with a log of every event
 npm run open  # same as /deus: start the bridge if needed and open the page
+npm run build # write the whole page as one file, dist/deus-ex-machina.html
 ```
+
+The page lives in `web/`: `js/` holds the scene in parts, `css/` the styles, and `build.js` puts them together each time the page is opened, so a reload shows your changes.
+
+**Themes** are one file each in `web/js/themes`. A file calls `theme()` with its name in both languages, its colors and its drawing functions. To make one, copy the closest, rename its functions (they share one scope, so no name can repeat) and reload: it shows up last. Delete a file and that theme is gone, though updating the plugin brings it back.
 
 Keyboard on the page: `1`–`6` force a state · `Space` demo cycle · `A` ambient (full screen) · `C` cinema · `S` saver · `T` theme · `R` replay · `←` `→` browse the turn's stars.

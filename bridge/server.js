@@ -12,7 +12,7 @@ const VERSION = require('../package.json').version;
 
 const PORT = +(process.env.DEUS_PORT || 7777);
 const HOST = process.env.DEUS_HOST || '127.0.0.1';
-const PAGE = path.join(__dirname, '..', 'web', 'index.html');
+const { page } = require('../web/build');
 const QUIET = !!process.env.DEUS_QUIET;
 
 // Visual states, matching the page: 0 idle, 1 thinking, 2 tools, 3 done, 4 attention, 5 compacting
@@ -537,11 +537,10 @@ const server = http.createServer((req, res) => {
     return res.end(T ? JSON.stringify({ id: T.id, frames: words ? T.frames : T.frames.map((f) => ({ ...f, say: null })) }) : '{}');
   }
   if (req.method === 'GET' && (url === '/' || url === '/index.html')) {
-    fs.readFile(PAGE, 'utf8', (err, html) => {
-      if (err) { res.writeHead(500); return res.end('page not found'); }
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
-      res.end(html.replace('<body>', '<body><script>window.DEUS_BRIDGE=1</script>'));
-    });
+    let html;
+    try { html = page(); } catch (e) { log('page', e.message); res.writeHead(500); return res.end('page not found'); }
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
+    res.end(html.replace('<body>', '<body><script>window.DEUS_BRIDGE=1</script>'));
     return;
   }
   if (req.method === 'GET' && url === '/health') { res.writeHead(200, { 'x-deus-pid': String(process.pid), 'x-deus-version': VERSION }); return res.end('ok'); }

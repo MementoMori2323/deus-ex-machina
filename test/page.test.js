@@ -4,24 +4,54 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { page, themes } = require('../web/build');
 
-const html = fs.readFileSync(path.join(__dirname, '../web/index.html'), 'utf8');
+const WEB = path.join(__dirname, '../web'), JS = path.join(WEB, 'js');
+const files = [...fs.readdirSync(JS).filter((f) => f.endsWith('.js')).map((f) => path.join(JS, f)), ...themes().map((t) => path.join(JS, 'themes', t + '.js'))];
 
-test('the page script parses', () => {
+test('the page is put together whole and its script parses', () => {
+  const html = page();
+  assert.doesNotMatch(html, /<!-- (styles|scripts) -->/);
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-  assert.ok(scripts.length);
-  for (const m of scripts) new vm.Script(m[1]);
+  assert.strictEqual(scripts.length, 1);
+  assert.strictEqual((html.match(/<\/?(style|head|body)>/g) || []).length, 6, 'no stray tags');
+  new vm.Script(scripts[0][1]);
+  for (const f of files) assert.ok(html.includes(fs.readFileSync(f, 'utf8')), path.basename(f) + ' is in the page');
 });
 
-test('every theme has a palette, a world and a name in both languages', () => {
-  const skins = html.match(/SKINS=\[(.*?)\]/)[1].split(',').length;
-  assert.strictEqual((html.match(/\{s:\[\[/g) || []).length, skins - 1, 'palettes (Cosmos builds its own)');
-  assert.strictEqual((html.match(/\{main:\w+,ring:/g) || []).length, skins - 1, 'worlds (Cosmos has none)');
-  const names = [...html.matchAll(/skins:\[(.*?)\]/g)];
-  assert.strictEqual(names.length, 2);
-  for (const n of names) assert.strictEqual(n[1].split("','").length, skins);
+test('the files share one scope, so no name is declared twice', () => {
+  const seen = {};
+  for (const f of files) {
+    for (const [, name] of fs.readFileSync(f, 'utf8').matchAll(/^function (\w+)/gm)) {
+      assert.ok(!seen[name], name + ': ' + path.basename(f) + ' and ' + seen[name]);
+      seen[name] = path.basename(f);
+    }
+  }
+});
+
+test('every theme has colours, a drawing and a name in both languages', () => {
+  assert.ok(themes().length >= 19);
+  for (const id of themes()) {
+    const src = fs.readFileSync(path.join(JS, 'themes', id + '.js'), 'utf8'), calls = [...src.matchAll(/^theme\('(\w+)', (\{[\s\S]*?\n\})\);/gm)];
+    assert.strictEqual(calls.length, 1, id);
+    assert.strictEqual(calls[0][1], id, 'the file is called like the theme');
+    const o = vm.runInNewContext('(' + calls[0][2].replace(/(main|ring|chip|body): ([a-z]\w*)/g, "$1: '$2'") + ')');
+    assert.ok(o.es && o.en, id);
+    assert.strictEqual(o.states.length, 6, id);
+    assert.strictEqual(Object.keys(o.calls).sort().join(''), 'abeorw', id);
+    for (const k of ['main', 'chip', 'body']) assert.match(src, new RegExp('^function ' + o[k] + '\\(', 'm'), id + ' ' + k);
+  }
 });
 
 test('the page loads nothing from other servers', () => {
-  assert.doesNotMatch(html, /(src|href)=["']?https?:|@import|url\(["']?https?:|fetch\(["'`]https?:/);
+  assert.doesNotMatch(page(), /(src|href)=["']?https?:|@import|url\(["']?https?:|fetch\(["'`]https?:/);
+});
+
+test('fit for the plugin directory: no large text files', () => {
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (/^(\.git|node_modules|dist)$/.test(e.name) ? [] : e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+  for (const f of walk(path.join(__dirname, '..'))) {
+    if (/\.(png|jpe?g|gif|webp)$/.test(f)) continue; // images have a limit of their own: 5 MiB
+    const size = fs.statSync(f).size;
+    assert.ok(size < 256 << 10, path.basename(f) + ' is ' + size + ' bytes');
+  }
 });

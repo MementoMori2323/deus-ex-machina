@@ -62,7 +62,7 @@ Nada de lo que ves en modo **En vivo** es inventado: las burbujas de herramienta
    - mantiene una máquina de estados por sesión de Claude Code;
    - lee las últimas líneas del transcript (`.jsonl`) para calcular el uso de contexto;
    - sirve la página en `/` y le envía cada cambio por **Server-Sent Events** en `/events`, más un latido cada 20 s.
-4. **`web/index.html`** es la escena. Cuando la sirve el puente, se conecta sola a `/events`; si se abre suelta (como archivo o como artifact), funciona en modo demo.
+4. **`web/index.html`** es la escena. Cuando la sirve el puente, se conecta sola a `/events`; `web/build.js` la monta con los archivos de `web/css` y `web/js` cada vez que se abre. Con `npm run build` sale en un solo archivo que se abre suelto, en modo demo.
 
 ---
 
@@ -298,6 +298,7 @@ Las etiquetas se cortan a 40 caracteres.
 | Demo y ajustes | sección plegada, abajo | Forzar un estado a mano, ciclo de demo, y agentes y contexto de la demo (en vivo los controla Claude) |
 | Comentarios | botón | Lo que Claude va escribiendo mientras trabaja: el último sobre la escena y todo el turno debajo. La página te pregunta la primera vez y recuerda tu respuesta; hasta que digas que sí, el puente no lee ese texto |
 | Avisos | botón | Notificación del sistema si Claude pide permiso, el turno se detiene por un error de la API o termina uno de 30 s o más. Solo cuando no estás mirando la página. Apagados por defecto |
+| Elegir cuáles ver | botón junto a los temas | Oculta los temas que no quieras: salen de la lista y `T` los salta. Se recuerda en ese navegador |
 | Tema | miniaturas, `T`, o el nombre en la URL (`#cyberpunk`, `#ocean`, `#ink`, `#terminal`, `#machina`, `#glass`, `#forest`, `#arcade`, `#storm`, `#origami`, `#magic`, `#silk`, `#samurai`, `#egypt`, `#lab`, `#vinyl`, `#dragon`, `#swarm`, `#clawd`) | Cambia el mundo entero, no solo los colores. **Cosmos**: el de siempre. **Cyberpunk**: núcleo hexagonal sobre una ciudad de neón. **Océano**: una medusa entre corrientes. **Tinta**: pinceladas que se secan. **Terminal**: todo con caracteres. **Machina**: autómata barroco con engranajes. **Vitral**: un rosetón que se ilumina pieza a pieza con cada herramienta. **Bosque**: un árbol que crece durante el turno, con una hoja por herramienta. **Arcade**: una nave de 8 bits. **Tormenta**: un huracán con un rayo por herramienta. **Origami**: una grulla que se pliega y se despliega. **Hechicería**: un libro de conjuros entre velas flotantes. **Seda**: una polilla tejedora en una caverna de campanas. **Samurái**: un ronin ante la luna, con un tajo por herramienta. **Egipto**: un ojo de oro en una tumba. **Laboratorio**: algo vivo en un matraz. **Vinilo**: un disco con una pista de color por herramienta. **Dragón**: dormido sobre su tesoro, con una llamarada por herramienta. **Enjambre**: una cara gigante hecha de miles de máquinas. **Clawd**: la mascota de Claude Code en su cuarto, de noche; se cambia de gorro según la herramienta, salta sobre los papeles al compactar y levanta un cartel cuando te necesita. La página recuerda tu elección |
 | Ahorro | botón o `S` | Limita la escena a 30 fps, para gastar menos batería o dejar libre la tarjeta gráfica. Apagado por defecto |
 | Cine | botón o `C` | Cámara que se mueve y se acerca a los subagentes y a los permisos, profundidad y, en modo ambiente, bandas negras, subtítulos y títulos. La cámara se queda quieta si tu sistema pide menos movimiento |
@@ -462,7 +463,6 @@ La página reduce partículas sola si detecta caídas de fotogramas. También pu
 deus-ex-machina/
 ├── .claude-plugin/
 │   ├── plugin.json          # manifiesto del plugin de Claude Code
-│   ├── icon.png             # icono para el directorio de plugins
 │   └── marketplace.json     # permite instalarlo con /plugin marketplace add
 ├── hooks/
 │   ├── hooks.json           # qué eventos escucha el plugin
@@ -474,7 +474,11 @@ deus-ex-machina/
 ├── scripts/
 │   └── open.js              # lógica de /deus y de `npm run open`
 ├── web/
-│   ├── index.html           # la escena (HTML + CSS + JS + tipografías en un solo archivo)
+│   ├── index.html           # el esqueleto de la página
+│   ├── build.js             # junta los archivos en una sola página
+│   ├── css/                 # estilos, tipografías y miniaturas
+│   ├── js/                  # la escena, por partes
+│   │   └── themes/          # un archivo por tema
 │   └── fonts-LICENSE.txt    # licencias de las tipografías
 ├── test/
 │   └── bridge.test.js       # tests de extremo a extremo (node:test)
@@ -572,12 +576,17 @@ Eventos útiles para probar: `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `S
 
 ### Modificar la escena
 
-Todo está en `web/index.html`:
+Está en `web/js`, y basta con recargar la página para ver los cambios:
 
-- `S` — los 6 estados (nombre, glifo, color, estela, duración en demo).
-- `T.es` / `T.en` — todos los textos.
-- `Scene()` — el motor de dibujo; `o.frame()` mezcla las fuerzas de cada estado según su peso.
-- `applyLive()` — cómo se aplica un mensaje del puente.
+- `state.js` — los 6 estados (nombre, glifo, color, estela, duración en demo).
+- `words.js` — todos los textos, en español e inglés.
+- `scene.js` — el motor de dibujo y el tema Cosmos; `o.frame()` mezcla las fuerzas de cada estado según su peso.
+- `live.js` — cómo se aplica un mensaje del puente.
+- `themes/` — un archivo por tema.
+
+### Añadir o quitar un tema
+
+Cada tema es un archivo de `web/js/themes` que llama a `theme()` con su nombre, sus colores y sus dibujos. Para hacer uno, copia el que más se parezca, cambia el nombre y las funciones, y recarga: aparece al final de la lista. Los nombres de las funciones no se pueden repetir entre temas. Si borras un archivo, ese tema desaparece y los demás siguen igual, aunque al actualizar el plugin vuelve. Para no verlo nunca, ocúltalo desde la página con **Elegir cuáles ver**.
 
 ---
 

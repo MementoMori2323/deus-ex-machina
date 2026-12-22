@@ -1,0 +1,302 @@
+/* cyberpunk */
+.stage.cyberpunk::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.24) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+}
+.stage.cyberpunk .hud .nm,
+.stage.cyberpunk .pl b,
+.stage.cyberpunk .badge {
+  font-family: var(--f-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.stage.cyberpunk .hud .nm {
+  text-shadow:
+    1.5px 0 rgba(255, 50, 180, 0.8),
+    -1.5px 0 rgba(0, 225, 245, 0.8);
+}
+.stage.cyberpunk .pl b {
+  font-size: 0.82em;
+}
+.stage.cyberpunk .badge {
+  border-radius: 3px;
+}
+.stage.cyberpunk .bub {
+  border-radius: 2px;
+  font-family: var(--f-mono);
+}
+.stage.cyberpunk .bar.t {
+  box-shadow: 0 1px 0 rgba(var(--sc), 0.55);
+}
+.stage.cyberpunk .bar.b {
+  box-shadow: 0 -1px 0 rgba(var(--sc), 0.55);
+}
+.stage.cyberpunk .card13 b {
+  font-family: var(--f-mono);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  margin-right: -0.2em;
+  text-shadow:
+    3px 0 rgba(255, 50, 180, 0.85),
+    -3px 0 rgba(0, 225, 245, 0.85),
+    0 0 30px rgba(var(--sc), 0.8);
+}
+.stage.cyberpunk .card13.on b,
+.stage.cyberpunk .card13.hold b {
+  animation: tear 2.4s steps(1) infinite;
+}
+@keyframes tear {
+  0%,
+  9%,
+  16%,
+  62%,
+  68%,
+  100% {
+    transform: none;
+    clip-path: none;
+  }
+  3% {
+    transform: translateX(-14px) skewX(-14deg);
+    clip-path: inset(12% 0 46% 0);
+  }
+  6% {
+    transform: translateX(12px);
+    clip-path: inset(52% 0 8% 0);
+  }
+  12% {
+    transform: translateX(-6px) skewX(8deg);
+  }
+  65% {
+    transform: translateX(9px);
+    clip-path: inset(30% 0 22% 0);
+  }
+}
+/* ink, terminal */
+.stage.ink .hud .nm,
+.stage.ink .pl b,
+.stage.ink .card13 b,
+.stage.ink .cm {
+  font-family: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif', Georgia, serif;
+}
+.stage.ink .card13 b {
+  text-shadow: 0 2px 14px #000;
+  letter-spacing: 0.2em;
+  margin-right: -0.2em;
+}
+.stage.ink::after {
+  background: radial-gradient(ellipse at center, transparent 50%, rgba(0, 0, 0, 0.5) 100%), var(--paper, none);
+}
+.stage.terminal::after {
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.28) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 50%, rgba(0, 0, 0, 0.65) 100%);
+}
+.stage.terminal .hud,
+.stage.terminal .pl,
+.stage.terminal .badge,
+.stage.terminal .cm,
+.stage.terminal .say,
+.stage.terminal .bub,
+.stage.terminal .card13 b,
+.stage.terminal .card13 small,
+.stage.terminal .hud .nm {
+  font-family: var(--f-mono) !important;
+  letter-spacing: 0;
+}
+.stage.terminal .badge,
+.stage.terminal .bub {
+  border-radius: 0;
+}
+.stage.terminal .pl b {
+  font-size: 0.86em;
+  background: rgba(3, 5, 3, 0.8);
+}
+.stage.terminal .card13 b {
+  font-weight: 700;
+  margin: 0;
+  background: rgb(var(--sc));
+  color: #030503;
+  display: inline-block;
+  padding: 0.1em 0.6em;
+  text-shadow: none;
+}
+.stage.terminal .card13 small {
+  background: rgba(3, 5, 3, 0.85);
+  width: max-content;
+  max-width: 90%;
+  margin: 10px auto 0;
+  padding: 2px 8px;
+}
+/* machina */
+.stage.machina .hud .nm,
+.stage.machina .pl b,
+.stage.machina .card13 b,
+.stage.machina .cm {
+  font-family: 'Trajan Pro', 'Cinzel', 'Palatino Linotype', Palatino, 'Book Antiqua', 'Noto Serif', Georgia, serif;
+}
+.stage.machina .hud .nm {
+  letter-spacing: 0.06em;
+}
+.stage.machina .pl b {
+  color: #f3dfb4;
+}
+.stage.machina .card13 b {
+  color: #ffe9bd;
+  letter-spacing: 0.22em;
+  margin-right: -0.22em;
+  text-shadow:
+    0 0 26px rgb(var(--sc)),
+    0 2px 12px #000;
+}
+.stage.machina .badge {
+  border-color: rgba(205, 165, 100, 0.55);
+}
+.stage.machina::after {
+  background: radial-gradient(ellipse at center, transparent 46%, rgba(0, 0, 0, 0.6) 100%);
+}
+/* glass, forest, arcade, storm, origami */
+.stage.glass .hud .nm,
+.stage.glass .pl b,
+.stage.glass .card13 b,
+.stage.glass .cm,
+.stage.forest .hud .nm,
+.stage.forest .card13 b,
+.stage.forest .cm {
+  font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', 'Noto Serif', Georgia, serif;
+}
+.stage.glass .card13 b {
+  letter-spacing: 0.24em;
+  margin-right: -0.24em;
+}
+.stage.forest .card13 b {
+  font-style: italic;
+  text-transform: none;
+  letter-spacing: 0.02em;
+  margin: 0;
+}
+.stage.arcade .hud,
+.stage.arcade .pl,
+.stage.arcade .badge,
+.stage.arcade .cm,
+.stage.arcade .say,
+.stage.arcade .bub,
+.stage.arcade .card13 b,
+.stage.arcade .card13 small,
+.stage.arcade .hud .nm {
+  font-family: var(--f-mono) !important;
+  letter-spacing: 0;
+  font-weight: 700;
+}
+.stage.arcade .badge,
+.stage.arcade .bub {
+  border-radius: 0;
+}
+.stage.arcade .hud .nm,
+.stage.arcade .badge {
+  text-transform: uppercase;
+}
+.stage.arcade .card13 b {
+  font-weight: 800;
+  margin: 0;
+  color: #fff;
+  text-shadow:
+    4px 4px 0 rgb(var(--sc)),
+    0 0 0 #000;
+}
+.stage.arcade::after {
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.6) 100%);
+}
+.stage.origami .card13 b {
+  letter-spacing: 0.12em;
+  margin-right: -0.12em;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+}
+/* samurai, egypt, dragon, swarm, vinyl */
+.stage.samurai .hud .nm,
+.stage.samurai .card13 b,
+.stage.samurai .cm {
+  font-family: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif', Georgia, serif;
+}
+.stage.egypt .hud .nm,
+.stage.egypt .pl b,
+.stage.egypt .card13 b,
+.stage.egypt .cm,
+.stage.dragon .hud .nm,
+.stage.dragon .pl b,
+.stage.dragon .card13 b,
+.stage.dragon .cm {
+  font-family: 'Trajan Pro', 'Palatino Linotype', Palatino, 'Book Antiqua', 'Noto Serif', Georgia, serif;
+}
+.stage.egypt .card13 b {
+  color: #ffe9bd;
+}
+.stage.swarm .hud,
+.stage.swarm .pl b,
+.stage.swarm .badge,
+.stage.swarm .card13 b,
+.stage.swarm .hud .nm {
+  font-family: var(--f-mono);
+}
+.stage.swarm .card13 b {
+  letter-spacing: 0.42em;
+  margin-right: -0.42em;
+}
+.stage.clawd .hud,
+.stage.clawd .pl,
+.stage.clawd .badge,
+.stage.clawd .cm,
+.stage.clawd .say,
+.stage.clawd .bub,
+.stage.clawd .card13 b,
+.stage.clawd .card13 small,
+.stage.clawd .hud .nm {
+  font-family: var(--f-mono);
+  letter-spacing: 0;
+}
+.stage.clawd .badge,
+.stage.clawd .bub {
+  border-radius: 4px;
+}
+.stage.clawd .card13 b {
+  font-weight: 800;
+  margin: 0;
+  text-transform: none;
+  color: #fff1dc;
+  text-shadow: 4px 4px 0 #a9553a;
+}
+.stage.vinyl .card13 b {
+  letter-spacing: 0.14em;
+  margin-right: -0.14em;
+}
+/* magic, silk */
+.stage.magic .hud .nm,
+.stage.magic .pl b,
+.stage.magic .card13 b,
+.stage.magic .cm,
+.stage.silk .hud .nm,
+.stage.silk .pl b,
+.stage.silk .card13 b,
+.stage.silk .cm {
+  font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', 'Noto Serif', Georgia, serif;
+}
+.stage.magic .card13 b {
+  font-variant: small-caps;
+  text-transform: none;
+  letter-spacing: 0.08em;
+  margin-right: -0.08em;
+}
+.stage.silk .card13 b {
+  letter-spacing: 0.3em;
+  margin-right: -0.3em;
+  font-weight: 500;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage.cyberpunk .card13 b {
+    animation: none !important;
+  }
+}
