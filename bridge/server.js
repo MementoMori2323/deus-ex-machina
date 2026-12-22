@@ -18,29 +18,6 @@ const QUIET = !!process.env.DEUS_QUIET;
 // Visual states, matching the page: 0 idle, 1 thinking, 2 tools, 3 done, 4 attention, 5 compacting
 const ST = { IDLE: 0, THINK: 1, TOOL: 2, DONE: 3, ALERT: 4, COMPACT: 5 };
 const AGENT_TOOLS = new Set(['Task', 'Agent']);
-// Ultracode: a session-scoped Claude Code setting (`/effort ultracode on|off`,
-// `claude --effort ultracode`). Detected from the `/effort` command in the prompt
-// or the transcript, the `ultracode` key in settings.json, and DEUS_ULTRA=1 for
-// sessions started with the CLI flag. The hook's own `effort.level` never says
-// "ultracode" (it reports xhigh, high…), so it can turn it on but never off. A per-turn "ultrathink"
-// or "ultracode" keyword lights it for that turn only. Prompts are only tested
-// against these patterns; they are never stored, logged or sent to the page.
-const EFFORT_RE = /\/effort\b[^\n"]{0,60}?\bultra[\s-]?code\b(?:[^\n"a-z]{0,10}(on|off))?/gi;
-const EFFORT_OTHER_RE = /\/effort\b[^\n"]{0,30}?\b(low|medium|high|xhigh|max)\b/i;
-const TURN_RE = /\bultra[\s-]?(think|code)\b/i;
-const ULTRA_ALWAYS = /^(1|true|on|yes)$/i.test(process.env.DEUS_ULTRA || '');
-function effortSetting(text) {
-  let m, last = null;
-  EFFORT_RE.lastIndex = 0;
-  while ((m = EFFORT_RE.exec(text))) last = !(m[1] && m[1].toLowerCase() === 'off');
-  return last;
-}
-function payloadUltra(p) {
-  if (typeof p.ultracode === 'boolean') return p.ultracode;
-  const e = p.effort ?? p.effort_level ?? (p.settings && p.settings.effort);
-  if (e === undefined || e === null) return null;
-  return /ultra[\s-]?code/i.test(typeof e === 'string' ? e : JSON.stringify(e)) ? true : null;
-}
 
 const sessions = new Map(); // id -> { st, tokens, model, size, ts, proj, subs: [{id, st, t}], timer }
 const clients = new Set();
@@ -215,7 +192,7 @@ function finishTurn(s) {
   setSt(s, ST.DONE);
   turnEnd(s, 'done');
   endSubs(s);
-  later(s, 12000, () => { if (s.st === ST.DONE) { s.st = ST.IDLE; s.ultraTurn = false; broadcast(); } });
+  later(s, 12000, () => { if (s.st === ST.DONE) { s.st = ST.IDLE; broadcast(); } });
 }
 // Stopped, with subagents still working or about to report. A report can also arrive in the
 // middle of the turn, where no hook tells, so with nobody left working it only waits a moment.
@@ -323,8 +300,6 @@ function handle(p, env) {
     if (size > 0) s.size = size;
     if (s.tokens === null && p.context_tokens > 0) s.tokens = +p.context_tokens; // resumed session
   }
-  const pu = payloadUltra(p);
-  if (pu !== null) s.ultraSession = pu;
   const fromSub = p.agent_id && /ToolUse/.test(ev);
 
   switch (ev) {
@@ -338,12 +313,6 @@ function handle(p, env) {
         resume(s);
         setSt(s, ST.THINK);
         break;
-      }
-      {
-        const pr = String(p.prompt || '');
-        const set = effortSetting(pr);
-        if (set !== null) s.ultraSession = set;
-        s.ultraTurn = set === null && TURN_RE.test(pr) && !EFFORT_OTHER_RE.test(pr);
       }
       setSt(s, ST.THINK);
       turnStart(s);
@@ -392,7 +361,7 @@ function handle(p, env) {
     case 'Notification': {
       const msg = String(p.message || '');
       const type = p.notification_type || '';
-      if (type === 'idle_prompt') { if (s.st !== ST.DONE && !s.waiting) { setSt(s, ST.IDLE); s.ultraTurn = false; } }
+      if (type === 'idle_prompt') { if (s.st !== ST.DONE && !s.waiting) { setSt(s, ST.IDLE); } }
       else if (type === 'permission_prompt' || type === 'elicitation_dialog' || /permission|approve|input/i.test(msg)) {
         // PermissionRequest already said it, about six seconds earlier
         if (!(s.st === ST.ALERT && s.alert && s.alert.kind === 'permission')) setAlert(s, 'permission', msg);
@@ -422,14 +391,13 @@ function handle(p, env) {
       setSt(s, ST.IDLE);
       s.waiting = false; s.reports.clear();
       turnEnd(s, 'stopped');
-      s.ultraTurn = false;
       endSubs(s);
       break;
     case 'StopFailure': // the turn died on an API error: no Stop follows
       turnEnd(s, 'api');
       out.note = String(p.error || 'API error').replace(/_/g, ' ').slice(0, 32);
       setAlert(s, 'api', out.note);
-      later(s, 12000, () => { if (s.st === ST.ALERT) { s.st = ST.IDLE; s.ultraTurn = false; broadcast(); } });
+      later(s, 12000, () => { if (s.st === ST.ALERT) { s.st = ST.IDLE; broadcast(); } });
       break;
     case 'SessionEnd':
       clearTimeout(s.timer);
@@ -455,7 +423,7 @@ function snapshot(extra) {
   // what the page draws as planets: this session's subagents, then other open sessions
   const crew = prim.subs.map((x) => ({ id: x.id, tid: x.tid, st: x.st, name: x.name, type: x.type, act: x.st === ST.TOOL ? x.act : null, calls: x.calls.map((c) => c.k + c.st), n: x.n, ms: x.ms ?? now - x.t0 }));
   for (const s of sessions.values()) if (s !== prim) crew.push({ id: s.id, st: s.st, name: s.proj, ses: true, act: s.st === ST.TOOL ? s.act : null, calls: [], n: s.callsTotal, ms: 0 });
-  const o = { ts: now, st: prim.st, crew: crew.slice(0, 8), subTally: prim.subTally, ultra: ULTRA_ALWAYS || !!(prim.ultraSession ?? C.firstSet(prim.settings, 'ultracode')) || !!prim.ultraTurn, agents: agents.slice(0, 3), agentsTotal: agents.length, proj: prim.proj, sessions: sessions.size };
+  const o = { ts: now, st: prim.st, crew: crew.slice(0, 8), subTally: prim.subTally, ultra: !!(prim.ultraSession ?? C.firstSet(prim.settings, 'ultracode')), agents: agents.slice(0, 3), agentsTotal: agents.length, proj: prim.proj, sessions: sessions.size };
   if (prim.turnAt) Object.assign(o, { turn: prim.turn, turnMs: (prim.turnEnd || now) - prim.turnAt, turnOn: !prim.turnEnd, sum: prim.turnEnd ? summary(prim) : null, endBy: prim.endBy });
   Object.assign(o, { calls: prim.calls.map((c) => [c.k + c.st, c.label, c.ms ?? now - c.t0]), callsTotal: prim.callsTotal, sid: prim.id.slice(0, 8), act: prim.act, alert: prim.alert });
   return Object.assign(o, context(prim), extra);
@@ -536,4 +504,4 @@ server.on('error', (e) => {
 });
 server.listen(PORT, HOST, () => log('Deus Ex Machina → http://' + HOST + ':' + PORT));
 
-module.exports = { testOutcome, handle, snapshot, toolLabel, effortSetting, server };
+module.exports = { testOutcome, handle, snapshot, toolLabel, server };

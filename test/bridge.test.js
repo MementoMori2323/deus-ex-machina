@@ -104,28 +104,6 @@ test('open script starts the bridge when it is down and prints the URL', async (
   process.kill(pid);
 });
 
-test('ultracode is session-scoped: /effort toggles it, keywords light a single turn', async () => {
-  const b = { session_id: 'u1', cwd: '/x/u' };
-  const st = async () => (await state()).ultra;
-  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'fix the login bug' });
-  assert.strictEqual(await st(), false);
-  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: '/effort ultracode on' });
-  assert.strictEqual(await st(), true);
-  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'migrate the whole API to v2' });
-  assert.strictEqual(await st(), true, 'stays on across turns');
-  const s = await state();
-  assert.ok(!JSON.stringify(s).includes('migrate'), 'prompt must not leak');
-  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: '/effort ultracode off' });
-  assert.strictEqual(await st(), false);
-  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'ultrathink about this one' });
-  assert.strictEqual(await st(), true, 'keyword lights this turn');
-  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'thanks' });
-  assert.strictEqual(await st(), false, 'and only this turn');
-  hook({ ...b, hook_event_name: 'PreToolUse', tool_name: 'Read', tool_input: {}, effort: 'ultracode' });
-  assert.strictEqual(await st(), true, 'payload field wins when present');
-  hook({ ...b, hook_event_name: 'SessionEnd' });
-});
-
 test('ultracode set in the transcript is picked up', async () => {
   const tr = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'deus-')), 't.jsonl');
   fs.writeFileSync(tr, JSON.stringify({ type: 'user', message: { content: '<command-name>/effort</command-name>\n            <command-message>effort</command-message>\n            <command-args>ultracode on</command-args>' } }) + '\n');
@@ -180,14 +158,17 @@ test('context: /state reports tokens, window and model, and never invents a valu
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });
 
-test('ultracode: effort.level does not turn it off, and quoted text does not turn it on', async () => {
-  const b = { session_id: 'u3' };
-  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: '/effort ultracode on' });
-  hook({ ...b, hook_event_name: 'PreToolUse', tool_name: 'Read', tool_input: {}, effort: { level: 'xhigh' } });
-  assert.strictEqual((await state()).ultra, true);
-  hook({ ...b, hook_event_name: 'SessionEnd' });
-  const line = { type: 'user', message: { content: [{ type: 'tool_result', content: 'docs: run /effort ultracode on' }] } };
+test("ultracode: follows Claude Code's own marker, never a mention", async () => {
+  const mark = (type) => JSON.stringify({ type: 'attachment', attachment: { type, reminderType: 'full' } }) + '\n';
+  assert.strictEqual(C.readTranscript(tmp(mark('ultra_effort_enter'))).ultra, true, 'also when started with the CLI flag');
+  assert.strictEqual(C.readTranscript(tmp(mark('ultra_effort_enter') + mark('ultra_effort_exit'))).ultra, false);
+  const line = { type: 'user', message: { content: [{ type: 'tool_result', content: 'docs: run /effort ultracode on, "ultra_effort_enter"' }] } };
   assert.strictEqual(C.readTranscript(tmp(JSON.stringify(line) + '\n')).ultra, null);
+  const b = { session_id: 'u3' };
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'ultrathink: explain /effort ultracode on' });
+  const s = await state();
+  assert.strictEqual(s.ultra, false); assert.ok(!JSON.stringify(s).includes('explain'), 'prompt must not leak');
+  hook({ ...b, hook_event_name: 'SessionEnd' });
 });
 
 test('interrupts, API errors and manual compactions do not leave the scene stuck', async () => {

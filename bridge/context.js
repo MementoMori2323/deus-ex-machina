@@ -88,9 +88,14 @@ function effectiveWindow(o) {
   return o.tokens > auto ? size : auto; // running past it: the session's window was raised
 }
 
-// `/effort ultracode [on|off]` as recorded by Claude Code. Only real command
-// records count, not files or replies that happen to mention the command.
+// Ultracode, as Claude Code itself records it in the transcript: a marker when it goes on
+// or off, however it was set (command or `claude --effort ultracode`), and the
+// `/effort ultracode` command, which shows before the next reply does. Only those records
+// count, not files or replies that happen to mention it.
 function effortFromLine(o) {
+  const mark = o.type === 'attachment' && o.attachment && o.attachment.type;
+  if (mark === 'ultra_effort_enter') return true;
+  if (mark === 'ultra_effort_exit') return false;
   const c = o.type === 'user' ? o.message && o.message.content : o.type === 'system' ? o.content : null;
   if (typeof c !== 'string' || !/^\s*<command-(name|message)>/.test(c) || !/<command-name>\/effort<\/command-name>/.test(c)) return null;
   const a = /<command-args>\s*ultra[\s-]?code\b\s*(on|off)?/i.exec(c);
@@ -133,7 +138,7 @@ function scan(lines, r) {
   let seen = null; // a /context reading, valid if the model hasn't changed since
   for (let i = lines.length - 1; i >= 0; i--) {
     const ln = lines[i];
-    const wantTok = r.tokens === null, wantUltra = r.ultra === null && ln.includes('/effort');
+    const wantTok = r.tokens === null, wantUltra = r.ultra === null && /\/effort|"ultra_effort_e/.test(ln);
     const wantWin = r.window === null && seen === null && /Context Usage|\/autocompact/.test(ln);
     const wantModel = seen !== null && r.window === null && ln.includes('"assistant"');
     if (!wantTok && !wantUltra && !wantWin && !wantModel) continue;
