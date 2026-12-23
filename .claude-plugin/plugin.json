@@ -13,7 +13,11 @@
     "visualization",
     "ambient",
     "hooks",
-    "status"
+    "status",
+    "claude-code",
+    "subagents",
+    "themes",
+    "dashboard"
   ],
   "icon": "./.claude-plugin/icon.png",
   "documentationUrl": "https://github.com/MementoMori2323/deus-ex-machina#readme",
