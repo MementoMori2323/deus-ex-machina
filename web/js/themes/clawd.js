@@ -585,6 +585,7 @@ theme('clawd', {
   chip: faceChip,
   body: clawdling,
   core: [0, 0.13, 0.18],
+  pixels: true,
   halo: 0.16,
   hot: 0.75,
 });
