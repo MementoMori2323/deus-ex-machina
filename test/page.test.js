@@ -33,12 +33,12 @@ function checkTheme(id, src) {
   const calls = [...src.matchAll(/^theme\('(\w+)', (\{[\s\S]*?\n\})\);/gm)];
   assert.strictEqual(calls.length, 1, id);
   assert.strictEqual(calls[0][1], id, 'the file is called like the theme');
-  const o = vm.runInNewContext('(' + calls[0][2].replace(/(main|ring|chip|body|fin|spot|seat): ([a-z]\w*)/g, "$1: '$2'") + ')');
+  const o = vm.runInNewContext('(' + calls[0][2].replace(/(main|ring|chip|body|fin|spot|seat|course): ([a-z]\w*)/g, "$1: '$2'") + ')');
   assert.ok(o.es && o.en, id);
   assert.strictEqual(o.states.length, 6, id);
   assert.strictEqual(Object.keys(o.calls).sort().join(''), 'abeorw', id);
   if (o.light !== undefined) assert.match(o.light, /^#[0-9a-f]{6}$/, id + ' light');
-  for (const k of ['main', 'chip', 'body'].concat(o.fin && o.fin !== 'true' ? 'fin' : [], o.spot ? 'spot' : [], o.seat ? 'seat' : [])) assert.match(src, new RegExp('^function ' + o[k] + '\\(', 'm'), id + ' ' + k);
+  for (const k of ['main', 'chip', 'body'].concat(o.fin && o.fin !== 'true' ? 'fin' : [], o.spot ? 'spot' : [], o.seat ? 'seat' : [], o.course ? 'course' : [])) assert.match(src, new RegExp('^function ' + o[k] + '\\(', 'm'), id + ' ' + k);
 }
 test('every theme has colours, a drawing and a name in both languages', () => {
   assert.ok(themes().length >= 18);
@@ -123,10 +123,13 @@ test('the words over the scene grow with it, and only on screens larger than a s
     if (over.test(sel)) assert.doesNotMatch(body, /font(-size)?:\s*([\w-]+ )*[\d.]+px/, sel.trim() + ' has a fixed size: write it with var(--u)');
 });
 
-test('the big sign of Terminal has every letter it needs, in both languages', () => {
+test('the big signs of Terminal and Disco have every letter they need, in both languages, and fit', () => {
   const read = (f) => fs.readFileSync(path.join(JS, f), 'utf8');
-  const { T, BIG } = vm.runInNewContext(read('words.js') + read('themes/terminal.js') + ';({ T, BIG })', { localStorage: { getItem: () => 'en' }, navigator: {}, theme: () => {} });
+  const { T, BIG, bigText } = vm.runInNewContext(read('words.js') + read('draw.js') + ';({ T, BIG, bigText })', { localStorage: { getItem: () => 'en' }, navigator: {} });
+  for (const ch of 'CLAWD') assert.match(BIG[ch] || '', /^[0-9a-v]{7}$/, ch);
   for (const lang of ['es', 'en'])
-    for (const kind of ['permission', 'api'])
+    for (const kind of ['permission', 'api']) {
+      assert.ok(bigText(null, T[lang].signT[kind][0], 0) <= 60, lang + ' ' + kind + ': wider than the screen of Disco');
       for (const ch of T[lang].signT[kind][0]) assert.match(BIG[ch] || '', /^[0-9a-v]{7}$/, lang + ' ' + kind + ': ' + ch);
+    }
 });

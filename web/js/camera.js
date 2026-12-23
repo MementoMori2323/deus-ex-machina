@@ -67,8 +67,9 @@ function camera(tt, dt, W, H) {
   var x = 0,
     y = 0,
     z = 1,
-    amb = isAmb();
-  if (CINE && !rm) {
+    amb = isAmb(),
+    still = its('pixels'); // big pixels change size on screen with the slightest drift: there it only shakes, in whole pixels
+  if (CINE && !rm && !still) {
     z = amb ? 1.05 : 1.025;
     x = Math.sin(tt * 0.11) * W * 0.01;
     y = Math.cos(tt * 0.083) * H * 0.01;
@@ -107,6 +108,7 @@ function camera(tt, dt, W, H) {
   cv[0] = cam.x;
   cv[1] = cam.y;
   cv[2] = cam.z;
+  if (still) cv = [0, 0, 1, 0, 0, 0];
   glide(cv, 0, 3, x, 2.2, dt);
   glide(cv, 1, 3, y, 2.2, dt);
   glide(cv, 2, 3, z, 2.2, dt);
@@ -120,11 +122,26 @@ function camera(tt, dt, W, H) {
     sy = Math.cos(tt * 53) * q;
   cam.X = Math.max((-W / 2) * lim, Math.min((W / 2) * lim, cam.x + sx));
   cam.Y = Math.max((-H / 2) * lim, Math.min((H / 2) * lim, cam.y + sy));
+  if (still && CINE && !rm) {
+    cam.X = Math.round(sx * res()) / res();
+    cam.Y = Math.round(sy * res()) / res();
+  }
   var m =
-    lim < 0.0005
+    lim < 0.0005 && !cam.X && !cam.Y
       ? ''
       : 'translate(' + cam.X.toFixed(2) + 'px,' + cam.Y.toFixed(2) + 'px) scale(' + cam.z.toFixed(4) + ')';
   if (camEl.style.transform !== m) camEl.style.transform = m;
+}
+// What can be seen of the scene between the black bands: where it starts and where it ends, from top to bottom, and
+// where it starts when the camera leans in a little
+function inSight() {
+  var H = main.H,
+    b = CINE && isAmb() ? Math.max(34, Math.min(window.innerHeight * 0.085, 104 * TX)) : 0; // --bar, in page.css
+  return [
+    (b - H / 2 - (cam.Y || 0)) / cam.z + H / 2,
+    (H / 2 - b - (cam.Y || 0)) / cam.z + H / 2,
+    (b - H / 2) / (b ? 1.12 : 1.08) + H / 2,
+  ];
 }
 function toView(p) {
   return [

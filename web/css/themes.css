@@ -388,6 +388,26 @@ body.amb .stage.light.cine .cm code {
   letter-spacing: 0.12em;
   margin-right: -0.12em;
   font-weight: 600;
+  text-shadow: none;
+}
+/* the words go in a cartouche, like the title of an old map: over the island they could not be read */
+.stage.atlas .card13 {
+  width: fit-content;
+  max-width: 92%;
+  margin: 0 auto;
+  padding: calc(7 * var(--u)) calc(26 * var(--u)) calc(11 * var(--u));
+  background: rgba(247, 239, 217, 0.94);
+  border: calc(1.6 * var(--u)) solid #3a2612;
+  outline: calc(1 * var(--u)) solid rgba(58, 38, 18, 0.6);
+  outline-offset: calc(-5 * var(--u));
+  box-shadow: calc(3 * var(--u)) calc(5 * var(--u)) 0 rgba(70, 42, 12, 0.22);
+}
+.stage.atlas .card13 small {
+  margin-top: calc(4 * var(--u));
+  text-shadow: none;
+}
+.stage.atlas .card13 small:empty {
+  display: none;
 }
 
 /* train: the title cards go over the hills, and leave the engine in sight */
@@ -400,5 +420,52 @@ body.amb .stage.light.cine .cm code {
 .stage.board .pl,
 .stage.board .bub,
 .stage.board .card13 {
+  visibility: hidden;
+}
+
+/* clawd, disco, chef: pixels and round neon */
+.stage:is(.clawd, .disco, .chef) .hud,
+.stage:is(.clawd, .disco, .chef) .pl,
+.stage:is(.clawd, .disco, .chef) .badge,
+.stage:is(.clawd, .disco, .chef) .cm,
+.stage:is(.clawd, .disco, .chef) .say,
+.stage:is(.clawd, .disco, .chef) .bub,
+.stage:is(.clawd, .disco, .chef) .card13 b,
+.stage:is(.clawd, .disco, .chef) .card13 small,
+.stage:is(.clawd, .disco, .chef) .hud .nm {
+  font-family: var(--f-mono) !important;
+  letter-spacing: 0;
+}
+.stage:is(.clawd, .disco, .chef) .badge,
+.stage:is(.clawd, .disco, .chef) .bub {
+  border-radius: 4px;
+}
+.stage:is(.clawd, .disco, .chef) .card13 b {
+  font-weight: 800;
+  margin: 0;
+  text-transform: none;
+  color: #fff1dc;
+  text-shadow: 4px 4px 0 #a9553a;
+}
+/* the screen of the club and the order in the kitchen already ask: below them, only what it is about */
+.stage:is(.disco, .chef) .card13.hold {
+  top: 69%;
+}
+.stage:is(.disco, .chef) .card13.hold b {
+  display: none;
+}
+/* and the dance floor is loud, and so are the burgers: the words get a dark plate of their own */
+.stage:is(.disco, .chef) .card13 {
+  width: fit-content;
+  max-width: 90%;
+  margin: 0 auto;
+  padding: calc(6 * var(--u)) calc(18 * var(--u)) calc(10 * var(--u));
+  border-radius: 4px;
+  background: rgba(10, 6, 20, 0.78);
+}
+.stage.chef .card13 {
+  top: 69%;
+}
+.stage:is(.disco, .chef) .card13.hold:has(small:empty) {
   visibility: hidden;
 }

@@ -82,17 +82,23 @@ function crewDraw(c, cx, cy, mn, tt, dt) {
     col;
   if (!planets.length) return;
   orb += dt * 0.07 * sc * (rm ? 0 : 1);
-  var two = n > 4,
-    D3 = CINE,
-    rad = D3 ? [Math.min(cx * 0.74, mn * 0.56), Math.min(cx * 0.46, mn * 0.33)] : [mn * 0.25, mn * 0.15],
-    sq = D3 ? Math.min(0.6, (mn * 0.2) / rad[0]) : 1,
+  var way = its('course') && its('course')(cx, cy, mn), // a theme can send them round something flat
+    two = n > 4 && !way,
+    D3 = CINE && !way,
+    lift = isAmb() && !way ? mn * 0.045 : 0,
+    rad = way
+      ? [way[0], way[0]]
+      : D3
+        ? [Math.min(cx * 0.74, mn * 0.56), Math.min(cx * 0.46, mn * 0.33)]
+        : [mn * 0.25, mn * 0.15],
+    sq = way ? way[1] / way[0] : D3 ? Math.min(0.6, (mn * 0.2) / rad[0]) : 1,
     tl = D3 ? -0.12 : 0,
     ct = Math.cos(tl),
     sn = Math.sin(tl);
   function at(r, a) {
     var X = Math.cos(a) * r,
       Y = Math.sin(a) * r * sq;
-    return [cx + X * ct - Y * sn, cy - (isAmb() ? mn * 0.045 : 0) + X * sn + Y * ct];
+    return [cx + X * ct - Y * sn, cy - lift + X * sn + Y * ct];
   }
   var seat = its('seat'), // a theme can seat them somewhere else than in orbit
     home = claudeAt(cx, cy, mn);
@@ -100,7 +106,7 @@ function crewDraw(c, cx, cy, mn, tt, dt) {
   c.strokeStyle = pale(paper() ? 0.2 : 0.1);
   for (j = 0; j < (two ? 2 : 1) && !seat; j++) {
     c.beginPath();
-    c.ellipse(cx, cy - (isAmb() ? mn * 0.045 : 0), rad[j], rad[j] * sq, tl, 0, 6.283);
+    c.ellipse(cx, cy - lift, rad[j], rad[j] * sq, tl, 0, 6.283);
     c.stroke();
   }
   if (D3 && !seat)
@@ -151,7 +157,7 @@ function crewDraw(c, cx, cy, mn, tt, dt) {
     var ds = D3 ? 1 + 0.34 * p.dz : 1;
     for (j = 0; j < 3; j++) p.col[j] += (S[d.st].rgb[j] - p.col[j]) * Math.min(1, dt * 4);
     col = (p.col[0] | 0) + ',' + (p.col[1] | 0) + ',' + (p.col[2] | 0);
-    R = k * (8 + Math.min(6, Math.log(1 + d.n) * 2.2)) * (0.5 + 0.5 * e) * ds * (D3 ? 1.15 : 1);
+    R = k * (8 + Math.min(6, Math.log(1 + d.n) * 2.2)) * (0.5 + 0.5 * e) * ds * (D3 || way ? 1.15 : 1);
     if (seat) R = p.at3[2] * (0.5 + 0.5 * e);
     c.lineCap = 'round';
     for (j = 0; j < 14 && !p.out && !seat; j++) {

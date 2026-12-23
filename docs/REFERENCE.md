@@ -23,7 +23,7 @@ Everything the scene shows and every setting. For a quick start, see the [README
 - **Turn summary**: when a turn ends, what you need to know on coming back: whether the last test run passed (and whether something changed after it), the files changed with their added and removed lines, and what failed and was not solved. It stays until the next turn starts. Files changed by shell commands aren't counted, and if the outcome of the tests can't be told from the output it says so.
 - **Replay and video**: play the last turn again in 7 to 30 seconds, in the theme you like (`R`), or save it as a video ready to share, 16:9 on a computer and 9:16 on a phone. It is recorded in your browser and nothing is uploaded. A video shows the project name, file names, commands and, if you turned Comments on, what Claude wrote, so look at it before you share it. If Claude needs you during a replay, it stops and goes back to live.
 - **What each subagent did**: when the turn ends in ambient mode, a box on the left lists them with their tools and time and, with comments on, the first line of their report.
-- **A finale made from the turn**: when Claude finishes, every call sends its light to the core, and each theme ends in its own way with the colours of those calls, in order. Cosmos bursts into a galaxy, Cyberpunk brings the city back window by window, Ocean sends a whale carrying them as lights, Samurai cuts the picture in two.
+- **A finale made from the turn**: when Claude finishes, every call sends its light to the core, and each theme ends in its own way with the colours of those calls, in order. Cosmos bursts into a galaxy, Cyberpunk brings the city back window by window, Ocean sends a whale carrying them as lights, Samurai cuts the picture in two, in Disco Clawd rides over the crowd, and in Chef the whole turn becomes one giant burger.
 - **`/clear`**: everything the conversation left flies off the scene and the context ring empties. Press `7` to see it in the demo.
 - **Background subagents**: Claude Code stops while they work and goes on by itself when they report back. The scene treats it all as one turn, so it only says *Done* when everything is.
 - **Live comments** (your choice: the page asks the first time, and the *Comments* button changes it): what Claude writes while it works, as in the chat. The latest one shows over the scene (in ambient mode, in the black band below it, like a subtitle), and the whole turn, with the tools in between, below it. Read from the session's local transcript; private reasoning is never shown. The bridge doesn't read any of it until you turn it on.
@@ -40,7 +40,7 @@ Everything the scene shows and every setting. For a quick start, see the [README
 
 ![Three subagents orbit Claude, finish, and the scene turns amber to ask for permission](img/subagents.webp)
 
-## The twenty-two themes
+## The twenty-five themes
 
 Pick one from the pictures under **Theme** (**Show all** brings up the rest), press `T`, or add its name to the URL. **Choose which to show** hides the ones you don't want: they leave the list and `T` skips them.
 
@@ -51,12 +51,15 @@ Pick one from the pictures under **Theme** (**Show all** brings up the rest), pr
 | **Cosmos** (default) | a star with rings | a star | planets | amber rings |
 | **Cyberpunk** `#cyberpunk` | a hexagonal core over a neon city | a pulse in a circuit | drones | a glitch |
 | **Ocean** `#ocean` | a jellyfish | currents and shoals | lantern fish | sonar |
-| **Atlas** `#atlas`, on light paper | the compass rose of an old sea chart | a stretch of an island's coast, with a drawing of its kind | ships under sail | a sea serpent comes up |
+| **Atlas** `#atlas`, on light paper | the compass rose of an old sea chart | a stretch of an island's coast, with a drawing of its kind; a pair of dividers measures the coast while it thinks | ships that sail round the island | a sea serpent comes up |
 | **Ink** `#ink` | a drop on dark paper | a brush stroke | drops | a red seal |
 | **Terminal** `#terminal` | a spinning ASCII torus | lines of code | little windows | `ALLOW?` in giant letters |
 | **Machina** `#machina` | an eye in a gear train that really meshes | a medal | winged automata | the rings become an eye |
 | **Night train** `#train` | a steam engine crossing a lagoon; the moon waxes with the context | a car behind the engine, longer the longer it takes | railcars on their own tracks | it brakes before a giant red signal |
 | **Departures** `#board` | a split-flap board with the state in giant letters, or the time when idle | a row with its time and result, and a small flap of its color | a row each | the board turns red and asks `ALLOW?` |
+| **Clawd** `#clawd` | the Claude Code mascot in its room at night, with a hat for each kind of tool | it flies from its hands to the ring | small Clawds | it hops with a sign |
+| **Disco** `#disco` | Clawd at the decks of a club; the context is the ring around the mirror ball | one more little one on the dance floor, with the hat of its kind; the one that is running has the spotlight and one that failed is on its back | they dance on hanging platforms | the music stops, everybody looks at you and the screen asks `ALLOW?` |
+| **Chef** `#chef` | Clawd in the kitchen of a restaurant; the context is the dial on the hood, and each jar on the shelf fills with one kind of call | one more layer of a burger, twelve to each: lettuce to read, cheese to edit, a patty for the shell, onion for the web, bacon for an agent and an egg for the rest. It fries in the pan while it is running, and one that failed is burnt | cooks with a stove of their own | an order comes down from the hood and asks `ALLOW?` |
 | **Stained glass** `#glass` | the sun of a rose window | a pane lights up | small windows | the whole rose turns red |
 | **Forest** `#forest` | a spirit in a tree that grows during the turn | a leaf | fireflies | two huge eyes open behind the tree |
 | **Arcade** `#arcade` | a pixel ship | an invader to shoot down | allied ships | INSERT COIN |

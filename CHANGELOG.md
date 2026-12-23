@@ -2,6 +2,14 @@
 
 Each version published from `main` becomes a [release](https://github.com/MementoMori2323/deus-ex-machina/releases) with the notes below.
 
+## 1.21.0
+
+- **Clawd is back**, in its room at night, with a hat for each kind of tool. It had been out since 1.18.0. The labels now keep off its face.
+- **Disco, a new theme.** Clawd is at the decks of a club full of little ones. Every call is one more on the dance floor, with the hat of its kind on a tile of its color, and a spotlight on the one that is running. Subagents dance on hanging platforms and the context is the ring around the mirror ball. When it needs you the music stops, everybody looks at you and the screen asks `ALLOW?`. To compact, they all crouch and the ball takes the light in. The turn ends with Clawd riding over the crowd.
+- **Chef, a new theme.** Clawd runs the kitchen of a restaurant, and every call is one more layer of a burger: lettuce to read, cheese to edit, a patty for the shell, onion for the web, bacon for an agent, an egg for the rest. It fries in the pan while it is running and jumps to its place when it is done; one that failed is burnt. Subagents are cooks with a stove of their own, and the context is the dial on the hood. When it needs you, an order comes down with `ALLOW?`. To compact, Clawd jumps on a press and squashes the burgers. The turn ends with all of it in one giant burger, first call at the bottom and Clawd on top.
+- **Atlas, finished off.** The dividers used to vanish with every call and lost half their body when they measured the top of the coast. They now stay out for the whole turn, in sight, and stand on their last step while Claude works; so does the quill. Ships sail round the island instead of over it. The sea serpent comes out in front of the circle, which used to cross its face. The words on the scene have a cartouche of their own, `HIC SVNT DRACONES` no longer falls off the view, and Ultracode sets the foot of the chart on fire with engraved flames.
+- For theme authors: `course`, `burns` and `pixels`, and signs that are not a box, in [the theme guide](docs/THEMES.md).
+
 ## 1.20.0
 
 - **Atlas, a new theme**, and the first one on light paper: an old sea chart where every call draws a stretch of an island. Subagents are ships, a sea serpent asks for permission, the map folds to compact, and the end of the turn traces the whole route. It is among the six shown first, and Ink moves to seventh place.

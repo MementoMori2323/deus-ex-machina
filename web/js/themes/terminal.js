@@ -2,42 +2,7 @@
 var TM = { acc: 1, key: '', ask: 'permission' },
   RAMP = ' .,-~:;=!*#$@',
   CODE =
-    'const user=await db.find({id}) if(!ok)return null; for(const t of tests)run(t); git diff --stat export default {} ',
-  // big letters: seven rows of five dots, each row a digit in base 32 (the I is three dots wide)
-  BIG = {
-    A: 'ehhvhhh',
-    D: 'uhhhhhu',
-    E: 'vgguggv',
-    I: '7222227',
-    L: 'ggggggv',
-    M: 'hrllhhh',
-    N: 'hppljjh',
-    O: 'ehhhhhe',
-    P: 'uhhuggg',
-    R: 'uhhukih',
-    S: 'fgge11u',
-    T: 'v444444',
-    W: 'hhhllrh',
-    '?': 'eh12404',
-    '¿': '4048ghe',
-    '>': 'g84248g',
-  };
-// Adds the first n letters of s to the path, in dots of z, and says how many dots the whole of it takes
-function tmBig(c, s, n, x, y, z) {
-  var at = 0,
-    i,
-    r,
-    b,
-    k;
-  for (i = 0; i < s.length; i++) {
-    k = s.charAt(i) === 'I' ? 3 : 5;
-    for (r = 0; r < 7 && i < n; r++)
-      for (b = 0; b < k; b++)
-        if (parseInt(BIG[s.charAt(i)].charAt(r), 32) & (1 << (k - 1 - b))) c.rect(x + (at + b) * z, y + r * z, z, z);
-    at += k + 1;
-  }
-  return at - 1;
-}
+    'const user=await db.find({id}) if(!ok)return null; for(const t of tests)run(t); git diff --stat export default {} ';
 // Thinking: two trees of folders, one on each side. A row for every line of the screen
 function tmTree(ny) {
   var W = ['auth/', 'session', 'if', 'else', '??', 'cache/', 'null', 'user', '!ok', 'tests/', '404', 'token', '...'];
@@ -63,7 +28,7 @@ function tmTree(ny) {
 function tmSign(o, e, tt) {
   var c = o.ctx,
     s = t('signT')[TM.ask] || t('signT').permission,
-    n = tmBig(c, s[0], 0),
+    n = bigText(c, s[0], 0),
     z = Math.min(o.mn * 0.0195, (o.W * 0.86) / Math.max(1, cam.z) / (n + 6)),
     fs = Math.max(12, z * 2),
     w = (n + 6) * z * ramp(e, 0, 0.45),
@@ -78,7 +43,7 @@ function tmSign(o, e, tt) {
   c.fillStyle = '#030503';
   c.beginPath();
   // typed letter by letter
-  tmBig(c, s[0], Math.ceil(s[0].length * ramp(e, 0.4, 0.95)), o.cx - (n * z) / 2, y + 2.5 * z, z);
+  bigText(c, s[0], Math.ceil(s[0].length * ramp(e, 0.4, 0.95)), o.cx - (n * z) / 2, y + 2.5 * z, z);
   c.fill();
   if (e < 0.9) return;
   c.font = '700 ' + fs.toFixed(1) + 'px ui-monospace,Menlo,Consolas,"DejaVu Sans Mono",monospace';
@@ -301,7 +266,7 @@ function terminal(o, tt, dt) {
     y = Math.min(cy + mn * 0.2, H - x * 11);
     c.fillStyle = rg(0.85 * ramp(w[0], 0.3, 0.9));
     c.beginPath();
-    tmBig(c, '>', 1, cx - x * 5.5, y, x);
+    bigText(c, '>', 1, cx - x * 5.5, y, x);
     if (rm || (tt * 0.8) % 1 < 0.55) c.rect(cx + x * 1.5, y, x * 4, x * 7);
     c.fill();
   }

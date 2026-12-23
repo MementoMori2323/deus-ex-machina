@@ -79,7 +79,7 @@ function floor(c, W, H, tt) {
   g.addColorStop(1, 'rgba(255,80,20,' + 0.28 * F + ')');
   c.fillStyle = g;
   c.fillRect(0, H * 0.55, W, H * 0.45);
-  for (j = 0; j < 3; j++) {
+  for (j = 0; j < 3 && !its('burns'); j++) {
     hg = H * (0.24 - 0.06 * j) * F * (0.65 + 0.35 * IN) * (k === 2 ? 1.15 : 1);
     cl = [
       [210, 35, 15],
