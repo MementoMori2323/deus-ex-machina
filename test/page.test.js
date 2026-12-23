@@ -33,12 +33,12 @@ function checkTheme(id, src) {
   const calls = [...src.matchAll(/^theme\('(\w+)', (\{[\s\S]*?\n\})\);/gm)];
   assert.strictEqual(calls.length, 1, id);
   assert.strictEqual(calls[0][1], id, 'the file is called like the theme');
-  const o = vm.runInNewContext('(' + calls[0][2].replace(/(main|ring|chip|body|fin): ([a-z]\w*)/g, "$1: '$2'") + ')');
+  const o = vm.runInNewContext('(' + calls[0][2].replace(/(main|ring|chip|body|fin|spot|seat): ([a-z]\w*)/g, "$1: '$2'") + ')');
   assert.ok(o.es && o.en, id);
   assert.strictEqual(o.states.length, 6, id);
   assert.strictEqual(Object.keys(o.calls).sort().join(''), 'abeorw', id);
   if (o.light !== undefined) assert.match(o.light, /^#[0-9a-f]{6}$/, id + ' light');
-  for (const k of ['main', 'chip', 'body'].concat(o.fin && o.fin !== 'true' ? 'fin' : [])) assert.match(src, new RegExp('^function ' + o[k] + '\\(', 'm'), id + ' ' + k);
+  for (const k of ['main', 'chip', 'body'].concat(o.fin && o.fin !== 'true' ? 'fin' : [], o.spot ? 'spot' : [], o.seat ? 'seat' : [])) assert.match(src, new RegExp('^function ' + o[k] + '\\(', 'm'), id + ' ' + k);
 }
 test('every theme has colours, a drawing and a name in both languages', () => {
   assert.ok(themes().length >= 18);
@@ -61,6 +61,16 @@ test('the theme template is a theme, and clashes with none', () => {
 test('both languages have the same texts', () => {
   const T = vm.runInNewContext(fs.readFileSync(path.join(JS, 'words.js'), 'utf8') + ';T', { localStorage: { getItem: () => 'en' }, navigator: {} });
   assert.deepStrictEqual(Object.keys(T.es).sort(), Object.keys(T.en).sort());
+});
+
+test('the words of the departures board fit in its flaps', () => {
+  const T = vm.runInNewContext(fs.readFileSync(path.join(JS, 'words.js'), 'utf8') + ';T', { localStorage: { getItem: () => 'en' }, navigator: {} });
+  const big = +fs.readFileSync(path.join(JS, 'themes/board.js'), 'utf8').match(/BRB = (\d+)/)[1];
+  for (const l of ['es', 'en']) {
+    const { st, k, crew, run, ok, bad } = T[l].board;
+    assert.deepStrictEqual([st.length, crew.length, Object.keys(k).sort().join('')], [6, 6, 'abeorw'], l);
+    for (const w of [...st, ...Object.values(k), ...crew, run, ok, bad, T[l].signT.permission[0], T[l].signT.api[0]]) assert.ok([...w].length <= big, l + ' ' + w);
+  }
 });
 
 test('on its own, the page says what it is when a link to it is shared', () => {

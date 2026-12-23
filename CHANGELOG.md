@@ -5,6 +5,9 @@ Each version published from `main` becomes a [release](https://github.com/Mement
 ## 1.20.0
 
 - **Atlas, a new theme**, and the first one on light paper: an old sea chart where every call draws a stretch of an island. Subagents are ships, a sea serpent asks for permission, the map folds to compact, and the end of the turn traces the whole route. It is among the six shown first, and Ink moves to seventh place.
+- **Night train, a new theme.** An engine crosses a lagoon at night and every call couples a car behind it, in its color and longer the longer it takes, so the train is the turn. Subagents run on their own tracks, the moon waxes with the context, a giant red signal asks for permission, compacting is a tunnel, and the turn ends at a lit station.
+- **Departures, a new theme.** A split-flap board with the state in letters you can read from across the room, and a row for each subagent and each of the last calls with its time and result. When idle it tells the time.
+- Themes no longer have to be round: they can place the calls and the subagents wherever they want. [The theme guide](docs/THEMES.md) explains how.
 - Themes can now be light: `light` in [the theme guide](docs/THEMES.md).
 - **A failed call is no longer an alert.** It gives the scene a red jolt of about a second and leaves its cross. The full alert is now only for what needs you: a permission, or a turn stopped by an API error. Press `8` to see one in the demo.
 - **Labels keep out of each other's way.** A subagent's label moves round it to the freest side instead of always hanging below, and the bubbles rise where there is room. They no longer cover Claude, the other labels or the words on screen, except for a moment when it is very crowded.

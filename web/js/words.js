@@ -75,6 +75,15 @@ var T = {
     ciOn: 'Cine: sí',
     ciOff: 'Cine: no',
     signT: { permission: ['¿PERMITIR?', 'Responde en Claude Code'], api: ['DETENIDO', 'Míralo en Claude Code'] },
+    board: {
+      head: ['', 'TIEMPO', 'QUÉ', 'ESTADO'],
+      st: ['', 'PENSANDO', '', 'LISTO', '', 'COMPACTANDO'],
+      k: { r: 'LEYENDO', e: 'EDITANDO', b: 'EJECUTANDO', w: 'EN LA WEB', a: 'DELEGANDO', o: 'TRABAJANDO' },
+      crew: ['EN ESPERA', 'PENSANDO', 'EN CURSO', 'LISTO', 'TE NECESITA', 'COMPACTANDO'],
+      run: 'EN CURSO',
+      ok: 'OK',
+      bad: 'FALLÓ',
+    },
     cardT: {
       done: 'Listo',
       permission: 'Necesito tu permiso',
@@ -231,6 +240,15 @@ var T = {
     ciOn: 'Cinema: on',
     ciOff: 'Cinema: off',
     signT: { permission: ['ALLOW?', 'Answer in Claude Code'], api: ['STOPPED', 'Look at it in Claude Code'] },
+    board: {
+      head: ['', 'TIME', 'WHAT', 'STATUS'],
+      st: ['', 'THINKING', '', 'DONE', '', 'COMPACTING'],
+      k: { r: 'READING', e: 'EDITING', b: 'RUNNING', w: 'ON THE WEB', a: 'DELEGATING', o: 'WORKING' },
+      crew: ['WAITING', 'THINKING', 'RUNNING', 'DONE', 'NEEDS YOU', 'COMPACTING'],
+      run: 'RUNNING',
+      ok: 'OK',
+      bad: 'FAILED',
+    },
     cardT: {
       done: 'Done',
       permission: 'Your permission',

@@ -92,6 +92,12 @@ function camera(tt, dt, W, H) {
         y = -(cam.p.y - H / 2) * z * 0.55;
       }
     } else if (st === 4) z = amb ? 1.2 : 1.08;
+    var zoom = its('zoom'); // a theme that fills the view can ask it to lean in less, or not at all
+    if (zoom !== null && zoom !== undefined && !hov) {
+      z = 1 + (z - 1) * zoom;
+      x *= zoom;
+      y *= zoom;
+    }
     var mx = (W / 2) * (z - 1),
       my = (H / 2) * (z - 1);
     x = Math.max(-mx, Math.min(mx, x));

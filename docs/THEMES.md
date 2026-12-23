@@ -33,12 +33,15 @@ To see it with a real session, run `npm start` in this folder instead and open h
 | `ring` | the context ring: `[dash, gap, width, rounded]`, `null` for a brushed one, or a function |
 | `light` | only for a theme on light paper: the color of that paper, as `'#rrggbb'`. The words and the edges of the scene turn to dark ink. Use dark, strong colors in `states` and `calls` |
 | `core` | how much of the scene your Claude takes, as a circle `[x, y, radius]` measured from the centre in short sides (`mn`), so that the labels keep clear of it. `[0, 0, 0.16]` if you leave it out |
+| `spot(s, cx, cy, mn, tt)` | only if your calls don't go on the circle: where call `s` is, as `[x, y, radius]`. The line to Claude, the entrance and the cross of a failed one are then yours to draw |
+| `seat(j, n, cx, cy, mn, tt, p)` | only if your subagents don't orbit: where number `j` of `n` goes, as `[x, y, R, reach]`. `reach` is how many times `R` its drawing takes, so that the label keeps clear |
+| `side`, `zoom` | for a scene that fills the view: how far it goes to each side in short sides (`0.5` if you leave it out), which moves the constellation outwards, and how much the camera leans in, from `1` to `0` for not at all |
 | `halo`, `hot` | how much subagents glow, and how much Ultracode warms the colors |
 | `pic` | leave it out: the picture is added when the theme is accepted |
 
 What `main` gets in `o`: `ctx`, the size `W` and `H`, the centre `cx` and `cy`, the short side `mn`, the color of the moment `col` (and `rg(alpha)` to use it), the weight of each state `w[0]`–`w[5]`, and the last change `pulse`, in seconds.
 
-If your theme puts up a sign when it needs you, leave its box in `o.sign` as `[left, top, right, bottom, margin]`, and `null` when there is none. The ring, the calls and the labels then keep out of it. [Terminal](../web/js/themes/terminal.js) does it.
+If your theme puts up a sign when it needs you, leave its box in `o.sign` as `[left, top, right, bottom, margin]`, and `null` when there is none. The ring, the calls and the labels then keep out of it. [Terminal](../web/js/themes/terminal.js) does it. For themes that leave the circle altogether, look at [Night train](../web/js/themes/train.js) and [Departures](../web/js/themes/board.js).
 
 If your theme restyles the words in `web/css/themes.css`, write sizes as `calc(12 * var(--u))` or in `em`, not in `px`: `--u` grows with the scene, so they stay readable on a large monitor.
 

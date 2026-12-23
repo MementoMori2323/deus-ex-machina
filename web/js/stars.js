@@ -41,7 +41,7 @@ function failDraw(c, cx, cy, mn, tt) {
   c.beginPath();
   c.arc(s.x, s.y, r, 0, 6.283);
   strokes(c, BAD, a, 2.4 * k);
-  // the crack: from the call towards Claude, and splinters around it
+  // splinters around it and, on the circle, the crack from the call towards Claude
   c.beginPath();
   for (q = 0; q < 7; q++) {
     b = q * 0.8976 + rnd(s.n + q) * 0.6;
@@ -51,7 +51,7 @@ function failDraw(c, cx, cy, mn, tt) {
       s.y + Math.sin(b) * r * (1.25 + 0.5 * rnd(s.n * 3 + q)),
     );
   }
-  for (q = 0; q < 8; q++) {
+  for (q = 0; q < 8 && !its('spot'); q++) {
     b = 0.06 + (q / 7) * 0.62;
     r = (q % 2 ? 1 : -1) * (q && q < 7 ? 1 : 0) * mn * (0.006 + 0.012 * rnd(s.n + q * 5));
     c[q ? 'lineTo' : 'moveTo'](
@@ -85,6 +85,7 @@ function wipeDraw(c, cx, cy, mn, tt) {
     gone = [];
     return;
   }
+  if (its('spot')) return; // it takes them away itself
   if (!rm)
     for (q = 0; q < 3; q++) {
       f = (age - q * 0.16) / 1.7;
@@ -137,7 +138,7 @@ function awayDraw(c, cx, cy, mn, tt) {
       x = cx + (s.x - cx) * m,
       y = cy + (s.y - cy) * m;
     f = q;
-    if (a <= 0) return;
+    if (a <= 0 || its('spot')) return;
     if (SKIN) return WORLD[SKIN].chip(c, x, y, 3.9 * k, KC[s.k], a, s);
     c.fillStyle = 'rgba(' + KC[s.k] + ',' + a + ')';
     c.beginPath();
@@ -304,7 +305,8 @@ function starsDraw(c, cx, cy, mn, tt) {
     age,
     z,
     k = Math.max(1, mn / 480),
-    dim = 1 - 0.5 * main.w[0];
+    dim = 1 - 0.5 * main.w[0],
+    spot = its('spot');
   c.lineCap = 'round';
   for (q = 0; q < stars.length; q++) {
     s = stars[q];
@@ -315,6 +317,18 @@ function starsDraw(c, cx, cy, mn, tt) {
     x = s.x = cx + Math.cos(a) * z * e;
     y = s.y = cy + Math.sin(a) * z * e;
     var g = k * (1 + Math.min(1.3, Math.log10(1 + starMs(s) / 1000) * 0.9));
+    if (spot) {
+      px = spot(s, cx, cy, mn, tt);
+      s.x = px[0];
+      s.y = px[1];
+      if (s === hov) {
+        c.beginPath();
+        c.arc(s.x, s.y, px[2], 0, 6.283);
+        strokes(c, '255,255,255', 0.85, 1.5);
+      }
+      WORLD[SKIN].chip(c, s.x, s.y, px[2], KC[s.k], dim, s);
+      continue;
+    }
     if (s === hov) {
       c.lineWidth = 1.5;
       c.strokeStyle = pale(0.85);

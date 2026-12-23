@@ -144,7 +144,7 @@ function skyDemo() {
 function skyAt(n, W, H, cx, cy, mn) {
   var f = Math.floor((n - 1) / 7),
     p = FIGS[f % 6].p[(n - 1) % 7],
-    r = mn * 0.5,
+    r = mn * (its('side') || 0.5), // how far to each side the scene goes
     row = (f >> 1) % 2,
     x = p[0],
     y = p[1],

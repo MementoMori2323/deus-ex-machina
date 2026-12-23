@@ -40,7 +40,7 @@ Everything the scene shows and every setting. For a quick start, see the [README
 
 ![Three subagents orbit Claude, finish, and the scene turns amber to ask for permission](img/subagents.webp)
 
-## The twenty themes
+## The twenty-two themes
 
 Pick one from the pictures under **Theme** (**Show all** brings up the rest), press `T`, or add its name to the URL. **Choose which to show** hides the ones you don't want: they leave the list and `T` skips them.
 
@@ -55,6 +55,8 @@ Pick one from the pictures under **Theme** (**Show all** brings up the rest), pr
 | **Ink** `#ink` | a drop on dark paper | a brush stroke | drops | a red seal |
 | **Terminal** `#terminal` | a spinning ASCII torus | lines of code | little windows | `ALLOW?` in giant letters |
 | **Machina** `#machina` | an eye in a gear train that really meshes | a medal | winged automata | the rings become an eye |
+| **Night train** `#train` | a steam engine crossing a lagoon; the moon waxes with the context | a car behind the engine, longer the longer it takes | railcars on their own tracks | it brakes before a giant red signal |
+| **Departures** `#board` | a split-flap board with the state in giant letters, or the time when idle | a row with its time and result, and a small flap of its color | a row each | the board turns red and asks `ALLOW?` |
 | **Stained glass** `#glass` | the sun of a rose window | a pane lights up | small windows | the whole rose turns red |
 | **Forest** `#forest` | a spirit in a tree that grows during the turn | a leaf | fireflies | two huge eyes open behind the tree |
 | **Arcade** `#arcade` | a pixel ship | an invader to shoot down | allied ships | INSERT COIN |

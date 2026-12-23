@@ -389,3 +389,16 @@ body.amb .stage.light.cine .cm code {
   margin-right: -0.12em;
   font-weight: 600;
 }
+
+/* train: the title cards go over the hills, and leave the engine in sight */
+.stage.train .card13 {
+  top: 39.5%;
+  right: 9%;
+}
+
+/* board: it says everything itself */
+.stage.board .pl,
+.stage.board .bub,
+.stage.board .card13 {
+  visibility: hidden;
+}
