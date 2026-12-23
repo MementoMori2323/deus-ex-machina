@@ -2,6 +2,11 @@
 
 Each version published from `main` becomes a [release](https://github.com/MementoMori2323/deus-ex-machina/releases) with the notes below.
 
+## 1.21.0
+
+- **Clawd is back**, in its room at night, with a hat for each kind of tool. It had been out since 1.18.0. The labels now keep off its face.
+- **Disco, a new theme.** Clawd is at the decks of a club full of little ones. Every call is one more on the dance floor, with the hat of its kind on a tile of its color, and a spotlight on the one that is running. Subagents dance on hanging platforms and the context is the ring around the mirror ball. When it needs you the music stops, everybody looks at you and the screen asks `ALLOW?`. To compact, they all crouch and the ball takes the light in. The turn ends with Clawd riding over the crowd.
+
 ## 1.20.0
 
 - **Atlas, a new theme**, and the first one on light paper: an old sea chart where every call draws a stretch of an island. Subagents are ships, a sea serpent asks for permission, the map folds to compact, and the end of the turn traces the whole route. It is among the six shown first, and Ink moves to seventh place.

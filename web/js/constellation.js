@@ -173,7 +173,7 @@ function skySet(c, L, W, H, cx, cy, mn, tt, out) {
   if (!L.length) return;
   var k = Math.max(1, mn / 620),
     at = {},
-    px = SKIN && /^(arcade|terminal)$/.test(SKINS[SKIN]),
+    px = SKIN && /^(arcade|clawd|disco|terminal)$/.test(SKINS[SKIN]),
     fade = 1 - out;
   L.forEach(function (s) {
     var p = skyAt(s.n, W, H, cx, cy, mn),

@@ -123,10 +123,13 @@ test('the words over the scene grow with it, and only on screens larger than a s
     if (over.test(sel)) assert.doesNotMatch(body, /font(-size)?:\s*([\w-]+ )*[\d.]+px/, sel.trim() + ' has a fixed size: write it with var(--u)');
 });
 
-test('the big sign of Terminal has every letter it needs, in both languages', () => {
+test('the big signs of Terminal and Disco have every letter they need, in both languages, and fit', () => {
   const read = (f) => fs.readFileSync(path.join(JS, f), 'utf8');
-  const { T, BIG } = vm.runInNewContext(read('words.js') + read('themes/terminal.js') + ';({ T, BIG })', { localStorage: { getItem: () => 'en' }, navigator: {}, theme: () => {} });
+  const { T, BIG, bigText } = vm.runInNewContext(read('words.js') + read('draw.js') + ';({ T, BIG, bigText })', { localStorage: { getItem: () => 'en' }, navigator: {} });
+  for (const ch of 'CLAWD') assert.match(BIG[ch] || '', /^[0-9a-v]{7}$/, ch);
   for (const lang of ['es', 'en'])
-    for (const kind of ['permission', 'api'])
+    for (const kind of ['permission', 'api']) {
+      assert.ok(bigText(null, T[lang].signT[kind][0], 0) <= 60, lang + ' ' + kind + ': wider than the screen of Disco');
       for (const ch of T[lang].signT[kind][0]) assert.match(BIG[ch] || '', /^[0-9a-v]{7}$/, lang + ' ' + kind + ': ' + ch);
+    }
 });

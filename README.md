@@ -39,10 +39,10 @@ When it finishes, press `R` to play the turn again, or save it as a video.
 - **A constellation of the session**: every finished turn leaves a star, and seven make a figure. `/clear` takes them away.
 - **Several sessions at once**: the scene follows the latest, or stays on the one you choose.
 - **Desktop alerts** when Claude needs you and you are looking elsewhere (off by default).
-- **Twenty-two themes**, each with its own drawing and movement. Hide the ones you don't like, or [make your own](docs/THEMES.md).
+- **Twenty-four themes**, each with its own drawing and movement. Hide the ones you don't like, or [make your own](docs/THEMES.md).
 - **Replay and video** of the last turn, recorded in your browser.
 
-![The twenty-two themes](docs/img/themes.jpg)
+![The twenty-four themes](docs/img/themes.jpg)
 
 The [reference](docs/REFERENCE.md) covers each part of the scene, the themes, the settings and the keyboard.
 
@@ -64,7 +64,7 @@ The details, including what stays in memory, are in [PRIVACY.md](PRIVACY.md).
 
 Questions and bugs: [open an issue](https://github.com/MementoMori2323/deus-ex-machina/issues). Common problems are in the [reference](docs/REFERENCE.md#troubleshooting). What changed in each version is in the [changelog](CHANGELOG.md), and [CONTRIBUTING.md](CONTRIBUTING.md) explains how to help.
 
-This is an independent project. It is not made or endorsed by Anthropic. Claude and Claude Code belong to Anthropic.
+This is an independent project. It is not made or endorsed by Anthropic. Claude, Claude Code and Clawd, its mascot, belong to Anthropic.
 
 ---
 

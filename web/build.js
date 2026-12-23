@@ -8,10 +8,10 @@ const path = require('path');
 
 const STYLES = ['thumbnails', 'fonts', 'page', 'themes', 'cinema'];
 // They share one scope, so the order matters: what a file needs while loading comes first.
-const BEFORE = ['words', 'state', 'fire', 'scene', 'themes', 'draw'];
+const BEFORE = ['words', 'state', 'fire', 'scene', 'themes', 'draw', 'critter'];
 const AFTER = ['planets', 'labels', 'canvas', 'camera', 'settings', 'constellation', 'stars', 'finale', 'controls', 'loop', 'status', 'comments', 'sessions', 'install', 'live', 'replay', 'video', 'start'];
 // The order they are shown in. A theme file that isn't listed goes last; one that was deleted is skipped.
-const THEMES = ['cyberpunk', 'ocean', 'atlas', 'terminal', 'machina', 'train', 'board', 'ink', 'glass', 'forest', 'arcade', 'storm', 'origami', 'magic',
+const THEMES = ['cyberpunk', 'ocean', 'atlas', 'terminal', 'machina', 'train', 'board', 'clawd', 'disco', 'ink', 'glass', 'forest', 'arcade', 'storm', 'origami', 'magic',
   'silk', 'samurai', 'egypt', 'lab', 'vinyl', 'dragon', 'swarm'];
 
 const read = (...p) => fs.readFileSync(path.join(__dirname, ...p), 'utf8');

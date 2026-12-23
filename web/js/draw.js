@@ -204,6 +204,42 @@ function bits(c, B, x, y, z, ch) {
   });
 }
 // ---- shared by the worlds below ----
+// big letters: seven rows of five dots, each row a digit in base 32 (the I is three dots wide)
+var BIG = {
+  A: 'ehhvhhh',
+  C: 'ehggghe',
+  D: 'uhhhhhu',
+  E: 'vgguggv',
+  I: '7222227',
+  L: 'ggggggv',
+  M: 'hrllhhh',
+  N: 'hppljjh',
+  O: 'ehhhhhe',
+  P: 'uhhuggg',
+  R: 'uhhukih',
+  S: 'fgge11u',
+  T: 'v444444',
+  W: 'hhhllrh',
+  '?': 'eh12404',
+  '¿': '4048ghe',
+  '>': 'g84248g',
+};
+// Adds the first n letters of s to the path, in dots of z, and says how many dots the whole of it takes
+function bigText(c, s, n, x, y, z) {
+  var at = 0,
+    i,
+    r,
+    b,
+    k;
+  for (i = 0; i < s.length; i++) {
+    k = s.charAt(i) === 'I' ? 3 : 5;
+    for (r = 0; r < 7 && i < n; r++)
+      for (b = 0; b < k; b++)
+        if (parseInt(BIG[s.charAt(i)].charAt(r), 32) & (1 << (k - 1 - b))) c.rect(x + (at + b) * z, y + r * z, z, z);
+    at += k + 1;
+  }
+  return at - 1;
+}
 function news(T, f) {
   var m = T.t0;
   stars.forEach(function (s) {
