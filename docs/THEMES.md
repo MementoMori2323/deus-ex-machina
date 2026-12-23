@@ -38,6 +38,7 @@ To see it with a real session, run `npm start` in this folder instead and open h
 | `course(cx, cy, mn)` | only if your scene is seen from above: the half width and half height of the way your subagents go round, as `[x, y]`, in place of the orbit in perspective |
 | `side`, `zoom` | for a scene that fills the view: how far it goes to each side in short sides (`0.5` if you leave it out), which moves the constellation outwards, and how much the camera leans in, from `1` to `0` for not at all |
 | `halo`, `hot` | how much subagents glow, and how much Ultracode warms the colors |
+| `pixels` | `true` if your theme is made of big pixels: each one then takes a whole number of pixels of the screen, and the camera keeps still, since the slightest drift makes some look wider than others |
 | `burns` | `true` if your theme draws its own flames along the foot of the scene for Ultracode |
 | `pic` | leave it out: the picture is added when the theme is accepted |
 

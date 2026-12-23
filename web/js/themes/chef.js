@@ -1206,7 +1206,7 @@ theme('chef', {
   seat: chfSeat,
   core: [0, 0.05, 0.13],
   side: 0.62,
-  zoom: 0.25,
+  pixels: true,
   halo: 0,
   hot: 0.45,
 });

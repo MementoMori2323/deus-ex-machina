@@ -11,6 +11,11 @@ function setRes() {
   var a = Math.max(1, stage.clientWidth * stage.clientHeight),
     b = Math.min(2, Math.max(window.devicePixelRatio || 1, 1.5), Math.sqrt(9e6 / a));
   RS = Math.max(0.75, b * Math.pow(0.8, LV[SKIN] || 0));
+  // big pixels have to fall on whole pixels of the screen, or some come out wider than others
+  if (its('pixels')) {
+    b = window.devicePixelRatio || 1;
+    RS = b / Math.max(1, Math.ceil(b / Math.max(RS, Math.min(b, 1)) - 0.01));
+  }
   smo = 1;
   lvN = lvT = 0;
   lvSkip = 1;
