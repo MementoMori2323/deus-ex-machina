@@ -103,6 +103,16 @@ test('a label goes round its subagent and stays inside the view', () => {
   assert.strictEqual(o.shared([0, 0, 10, 10], [5, 5, 15, 15], 0), 25);
 });
 
+test('the words over the scene grow with it, and only on screens larger than a small laptop', () => {
+  const size = vm.runInNewContext('(' + fs.readFileSync(path.join(JS, 'canvas.js'), 'utf8').match(/function wordSize[\s\S]*?\n}/)[0] + ')', { Math });
+  assert.deepStrictEqual([size(390, 780), size(760, 560), size(1280, 720)], [1, 1, 1]);
+  assert.deepStrictEqual([size(1920, 1080), size(2560, 1440), size(2560, 1080)], [1.5, 2, 1.5]);
+  const css = ['page', 'cinema', 'themes'].map((f) => fs.readFileSync(path.join(WEB, 'css', f + '.css'), 'utf8')).join('\n').replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*\s*\}/g, '');
+  const over = /(^|[\s>])(\.(hud|badge|bub|pl|hint|say|cm|tip|strip|card13|sum)|#team)\b/;
+  for (const [, sel, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g))
+    if (over.test(sel)) assert.doesNotMatch(body, /font(-size)?:\s*([\w-]+ )*[\d.]+px/, sel.trim() + ' has a fixed size: write it with var(--u)');
+});
+
 test('the big sign of Terminal has every letter it needs, in both languages', () => {
   const read = (f) => fs.readFileSync(path.join(JS, f), 'utf8');
   const { T, BIG } = vm.runInNewContext(read('words.js') + read('themes/terminal.js') + ';({ T, BIG })', { localStorage: { getItem: () => 'en' }, navigator: {}, theme: () => {} });

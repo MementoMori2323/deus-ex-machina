@@ -40,6 +40,8 @@ What `main` gets in `o`: `ctx`, the size `W` and `H`, the centre `cx` and `cy`, 
 
 If your theme puts up a sign when it needs you, leave its box in `o.sign` as `[left, top, right, bottom, margin]`, and `null` when there is none. The ring, the calls and the labels then keep out of it. [Terminal](../web/js/themes/terminal.js) does it.
 
+If your theme restyles the words in `web/css/themes.css`, write sizes as `calc(12 * var(--u))` or in `em`, not in `px`: `--u` grows with the scene, so they stay readable on a large monitor.
+
 ## What makes a good one
 
 - **The state reads at a glance.** Someone across the room should tell *thinking* from *needs you*. Test it with `1`–`6`.

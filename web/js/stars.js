@@ -197,7 +197,7 @@ function hitStar(e) {
     x = e.clientX - r.left,
     y = e.clientY - r.top,
     b = null,
-    bd = e.pointerType === 'touch' ? 26 : 18;
+    bd = (e.pointerType === 'touch' ? 26 : 18) * TX;
   stars.concat(planets).forEach(function (s) {
     var v = toView(s),
       d = Math.hypot(v[0] - x, v[1] - y);
@@ -240,8 +240,8 @@ function tipDraw(W, H) {
     w = el.offsetWidth,
     h = el.offsetHeight,
     x = Math.max(8, Math.min(W - w - 8, v[0] - w / 2)),
-    y = v[1] - h - 16;
-  if (y < 8) y = v[1] + 18;
+    y = v[1] - h - 16 * TX;
+  if (y < 8) y = v[1] + 18 * TX;
   el.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
 }
 function addStar(n, code, quiet, label, ms) {

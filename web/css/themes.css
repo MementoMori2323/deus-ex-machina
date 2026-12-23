@@ -128,8 +128,8 @@
   background: rgba(3, 5, 3, 0.85);
   width: max-content;
   max-width: 90%;
-  margin: 10px auto 0;
-  padding: 2px 8px;
+  margin: calc(10 * var(--u)) auto 0;
+  padding: calc(2 * var(--u)) calc(8 * var(--u));
 }
 /* the sign in the scene already says it: below it, only what it is about */
 .stage.terminal .card13.hold {

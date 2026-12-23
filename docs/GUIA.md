@@ -295,7 +295,7 @@ Las etiquetas se cortan a 40 caracteres.
 | Recuento | bajo la escena | Cuántas herramientas de cada tipo lleva el turno |
 | Burbujas | suben desde abajo | Herramientas reales, avisos y palabras de "pensando" |
 | Frase inferior | abajo | Qué está haciendo Claude: `Editando auth.ts`, `Ejecutando los tests`… |
-| Modo ambiente | botón grande bajo la escena, o `A` | Pantalla completa |
+| Modo ambiente | botón grande bajo la escena, o `A` | Pantalla completa. Los textos crecen con el monitor, para leerlos de lejos |
 | Barra de historial | bajo la escena | Los últimos 45 s de estados, con sus colores |
 | Resumen del turno | bajo la escena; a la derecha en modo ambiente | Al terminar: si pasaron los últimos tests (y si cambió algo después), los archivos cambiados con sus líneas y lo que falló sin resolverse. Se queda hasta el siguiente turno. No cuenta los archivos cambiados con comandos de terminal |
 | Resumen de los subagentes | modo ambiente, a la izquierda | Al terminar: lo que hizo cada uno, sus herramientas y su tiempo. Con los comentarios encendidos, también la primera línea de su informe. Hace falta una ventana de más de 900 px de ancho |

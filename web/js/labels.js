@@ -74,7 +74,7 @@ function labels(act, cx, cy, mn, k, tt, dt) {
   function inY(y) {
     return (y - H / 2 - Y) / z + H / 2;
   }
-  V = [inX(6), inY(bar + 6), inX(W - 6), inY(H - bar - 6)];
+  V = [inX(6 * TX), inY(bar + 6 * TX), inX(W - 6 * TX), inY(H - bar - 6 * TX)];
   if (tt - FIXT > 0.3) {
     FIXT = tt;
     FIXED = fixedWords();
@@ -120,7 +120,7 @@ function labels(act, cx, cy, mn, k, tt, dt) {
           });
           u = 0;
           set.concat(fix).forEach(function (b) {
-            u += (5 * shared(B, b, 4)) / size;
+            u += (5 * shared(B, b, 4 * TX)) / size;
           });
           v += u;
           for (s = 0; s < stars.length; s++) if (dips(B, stars[s].x, stars[s].y, 5 * k)) v += 0.14;
@@ -175,26 +175,26 @@ function wayUp(e) {
     to = 0,
     B;
   // in the page Claude's words are at the foot of the picture: it starts above them
-  if (!cm.hidden && !(CINE && isAmb()) && cm.offsetHeight) foot = Math.max(foot, H - cm.offsetTop + 6);
-  up = Math.max(60, Math.min(200, H - foot - h - x0[1] - C[2] * z));
+  if (!cm.hidden && !(CINE && isAmb()) && cm.offsetHeight) foot = Math.max(foot, H - cm.offsetTop + 6 * TX);
+  up = Math.max(60 * TX, Math.min(200 * TX, H - foot - h - x0[1] - C[2] * z));
   FIXED = fixedWords();
   for (j = 0; j < 14; j++) {
-    x = 10 + Math.random() * Math.max(0, W - w - 20);
-    B = [x, H - foot - h - up * 0.85, x + w, H - foot - 14];
+    x = 10 * TX + Math.random() * Math.max(0, W - w - 20 * TX);
+    B = [x, H - foot - h - up * 0.85, x + w, H - foot - 14 * TX];
     v = (2 * dips(B, x0[0], x0[1], C[2] * z)) / h;
     planets.forEach(function (p) {
       if (p.out || !p.box) return;
       var a = toView({ x: p.box[0], y: p.box[1] }),
         b = toView({ x: p.box[2], y: p.box[3] });
-      if (!p.mute) v += shared(B, [a[0], a[1], b[0], b[1]], 10) / (w * h);
+      if (!p.mute) v += shared(B, [a[0], a[1], b[0], b[1]], 10 * TX) / (w * h);
       a = toView(p);
-      v += dips(B, a[0], a[1], p.R * z + 6) / h;
+      v += dips(B, a[0], a[1], p.R * z + 6 * TX) / h;
     });
     FIXED.forEach(function (r) {
-      v += (2 * shared(B, r, 4)) / (w * h);
+      v += (2 * shared(B, r, 4 * TX)) / (w * h);
     });
     WAYS.forEach(function (q) {
-      if (now - q[2] < 1900) v += (1 - (now - q[2]) / 2400) * (x < q[1] + 6 && q[0] < x + w + 6 ? 1 : 0); // still close
+      if (now - q[2] < 1900) v += (1 - (now - q[2]) / 2400) * (x < q[1] + 6 * TX && q[0] < x + w + 6 * TX ? 1 : 0); // still close
     });
     if (v < best) {
       best = v;
@@ -205,5 +205,5 @@ function wayUp(e) {
   e.style.left = to.toFixed(0) + 'px';
   e.style.bottom = foot + 'px';
   e.style.setProperty('--up', -up.toFixed(0) + 'px');
-  e.style.animationDuration = (1.8 + 2.4 * (up / 200)).toFixed(2) + 's'; // a short way up takes less
+  e.style.animationDuration = (1.8 + 2.4 * (up / (200 * TX))).toFixed(2) + 's'; // a short way up takes less
 }
