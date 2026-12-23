@@ -4,12 +4,13 @@ function liveSay(d) {
   var a = d.act,
     x;
   if (d.wait) return t('waitCC');
+  if (broke && (st === 1 || st === 2)) return failSay();
   if (st === 2 && a && a.v !== 'agent') return actText(a) || '';
   if (st === 4 && d.alert) {
     x = d.alert.kind;
-    if (x !== 'tool' && CINE && isAmb()) return ''; // the title card says it, larger
+    if (CINE && isAmb()) return ''; // the title card says it, larger
     if (x === 'permission' && a && a.v === 'ask') return t('doing').ask + '.';
-    return t(x === 'permission' ? 'perm' : x === 'api' ? 'apiF' : 'toolF') + (d.alert.what ? ': ' + d.alert.what : '.');
+    return t(x === 'permission' ? 'perm' : 'apiF') + (d.alert.what ? ': ' + d.alert.what : '.');
   }
   return '';
 }
@@ -218,8 +219,7 @@ function canPush() {
   return ntf && canN() && Notification.permission === 'granted' && (document.hidden || !document.hasFocus());
 }
 function notify(d) {
-  var kind =
-      d.st === 4 && d.alert && d.alert.kind !== 'tool' ? d.alert.kind : d.st === 3 && d.turnMs >= LONG ? 'done' : '',
+  var kind = urgentD(d) ? d.alert.kind : d.st === 3 && d.turnMs >= LONG ? 'done' : '',
     key = (d.sid || '') + ':' + (d.turn || 0) + ':' + kind + (kind && kind !== 'done' ? d.alert.at : ''),
     first = nKey === null;
   if (key === nKey) return;

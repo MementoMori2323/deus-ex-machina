@@ -2,6 +2,22 @@
 
 Each version published from `main` becomes a [release](https://github.com/MementoMori2323/deus-ex-machina/releases) with the notes below.
 
+## 1.20.0
+
+- **Atlas, a new theme**, and the first one on light paper: an old sea chart where every call draws a stretch of an island. Subagents are ships, a sea serpent asks for permission, the map folds to compact, and the end of the turn traces the whole route. It is among the six shown first, and Ink moves to seventh place.
+- **Night train, a new theme.** An engine crosses a lagoon at night and every call couples a car behind it, in its color and longer the longer it takes, so the train is the turn. Subagents run on their own tracks, the moon waxes with the context, a giant red signal asks for permission, compacting is a tunnel, and the turn ends at a lit station.
+- **Departures, a new theme.** A split-flap board with the state in letters you can read from across the room, and a row for each subagent and each of the last calls with its time and result. When idle it tells the time.
+- Themes no longer have to be round: they can place the calls and the subagents wherever they want. [The theme guide](docs/THEMES.md) explains how.
+- Themes can now be light: `light` in [the theme guide](docs/THEMES.md).
+- **A failed call is no longer an alert.** It gives the scene a red jolt of about a second and leaves its cross. The full alert is now only for what needs you: a permission, or a turn stopped by an API error. Press `8` to see one in the demo.
+- **Labels keep out of each other's way.** A subagent's label moves round it to the freest side instead of always hanging below, and the bubbles rise where there is room. They no longer cover Claude, the other labels or the words on screen, except for a moment when it is very crowded.
+- **The words grow with the screen.** On a large monitor the status, the names, the bubbles and the summary stayed as small as on a laptop. In ambient mode they now take the same share of the scene on any monitor: half as big again at 1920×1080, twice as big at 2560×1440. The page and small screens look the same.
+- **Terminal and Forest tell their states apart.** They used to change little more than color. Terminal now asks `ALLOW?` in giant letters that never blink off, waits at a prompt when idle and explores folders while it thinks. In Forest the spirit sleeps at the foot of the tree, fireflies orbit it while it thinks, the sun comes in while it works, and two huge eyes open when it needs you.
+- **Cyberpunk is lighter.** The end of a turn costs about half as much to draw, and waiting or having finished, about a third less. It looks the same.
+- A pending permission stays on screen when another call fails at the same time. Before, the failure replaced the alert and then cleared it.
+- Without `/deus-context`, the permission alert clears when the approved tool ends, as the guide said.
+- Following another session on the same turn number no longer mixes up the stars.
+
 ## 1.19.0
 
 - **Stay on one session.** With several open, choose which one the scene follows: with the buttons under it, a click on a ringed planet, or `P`. Another session that needs your permission still alerts you.

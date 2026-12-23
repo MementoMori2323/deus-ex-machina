@@ -92,6 +92,7 @@ function foBuild(W, H, cx, cy, mn) {
     c.fillStyle = g;
     c.fillRect(0, 0, 256, 64);
   }
+  FO.air = layer(Math.ceil(W / 4), Math.ceil(H / 4));
   FO.f = [];
   for (j = 0; j < 44; j++)
     FO.f.push({
@@ -104,7 +105,9 @@ function foBuild(W, H, cx, cy, mn) {
   FO.e = [];
   for (j = 0; j < 11; j++) {
     x = cx + (j % 2 ? 1 : -1) * mn * (0.46 + (j >> 1) * 0.075);
-    FO.e.push([x, cy + mn * (rnd(j + 4) * 0.6 - 0.28), mn * (0.008 + 0.008 * rnd(j + 8)), j]);
+    y = cy + mn * (rnd(j + 4) * 0.6 - 0.28);
+    if (y < cy - mn * 0.18) y += mn * 0.24; // the corners are for the words
+    FO.e.push([x, y, mn * (0.008 + 0.008 * rnd(j + 8)), j]);
   }
   FO.b = [];
   for (j = 0; j < 70; j++) FO.b.push([rnd(j + 61) * W, H * (0.05 + 0.09 * rnd(j + 71)), rnd(j + 81) * 6.283]);
@@ -117,6 +120,78 @@ function leaf(c, x, y, r, a) {
   c.moveTo(x - X, y - Y);
   c.quadraticCurveTo(x - Y * 0.8, y + X * 0.8, x + X, y + Y);
   c.quadraticCurveTo(x + Y * 0.8, y - X * 0.8, x - X, y - Y);
+}
+// At work: the sun comes in through the branches
+function foRays(c, o, tt, a) {
+  var H = o.H,
+    mn = o.mn,
+    g = c.createLinearGradient(0, 0, 0, H),
+    j,
+    x,
+    s;
+  g.addColorStop(0, o.rg(0.26 * a));
+  g.addColorStop(0.6, o.rg(0.09 * a));
+  g.addColorStop(1, o.rg(0));
+  c.beginPath();
+  for (j = 0; j < 5; j++) {
+    s = mn * (0.05 + 0.05 * rnd(j + 3)) * (1 + 0.25 * Math.sin(tt * 0.6 * sc + j * 2));
+    x = o.cx + mn * (-0.86 + j * 0.3 + 0.03 * Math.sin(tt * 0.3 * sc + j));
+    c.moveTo(x, 0);
+    c.lineTo(x + s, 0);
+    c.lineTo(x + s * 2.6 + mn * 0.52, H);
+    c.lineTo(x + mn * 0.4, H);
+    c.closePath();
+  }
+  c.fillStyle = g;
+  c.fill();
+}
+// Needs you: something big was behind the tree all along, and it is looking
+function foEyes(c, o, tt, age) {
+  var mn = o.mn,
+    w = o.w[4],
+    f = (st === 4 ? ramp(age, 0.15, 0.9) : 1) * w * (0.08 + 0.92 * blink(tt, 5.3)),
+    R = mn * 0.125,
+    y = o.cy - mn * 0.13,
+    look = Math.sin(tt * 0.7 * sc) * R * 0.1;
+  c.globalCompositeOperation = 'source-over';
+  [-1, 1].forEach(function (s) {
+    var x = o.cx + s * mn * 0.27,
+      g = c.createRadialGradient(x, y, 0, x, y, R * 2.4);
+    g.addColorStop(0, o.rg(0.4 * w));
+    g.addColorStop(1, o.rg(0));
+    c.fillStyle = g;
+    c.fillRect(x - R * 2.4, y - R * 2.4, R * 4.8, R * 4.8);
+    if (f < 0.03) return;
+    // an almond, with the inner corner lower: it frowns
+    c.beginPath();
+    c.moveTo(x - s * R * 1.12, y + R * 0.3);
+    c.bezierCurveTo(
+      x - s * R * 0.5,
+      y - R * 0.34 * f,
+      x + s * R * 0.5,
+      y - R * 0.95 * f,
+      x + s * R * 1.12,
+      y - R * 0.3,
+    );
+    c.bezierCurveTo(x + s * R * 0.8, y + R * 0.62 * f, x - s * R * 0.4, y + R * 0.9 * f, x - s * R * 1.12, y + R * 0.3);
+    c.lineWidth = Math.max(1.5, mn * 0.004);
+    c.strokeStyle = '#0a0503';
+    c.stroke();
+    c.save();
+    c.clip();
+    g = c.createRadialGradient(x + look, y, R * 0.1, x, y, R * 1.1);
+    g.addColorStop(0, 'rgb(' + mixTo(o.col, [255, 250, 200], 0.6) + ')');
+    g.addColorStop(0.45, 'rgb(' + ints(o.col) + ')');
+    g.addColorStop(1, 'rgb(' + mixTo(o.col, [90, 20, 0], 0.7) + ')');
+    c.fillStyle = g;
+    c.fillRect(x - R * 1.3, y - R * 1.3, R * 2.6, R * 2.6);
+    c.fillStyle = '#0a0503';
+    c.beginPath();
+    c.ellipse(x + look, y + R * 0.03, R * 0.14, R * 0.66, 0, 0, 6.283);
+    c.fill();
+    c.restore();
+  });
+  c.globalCompositeOperation = 'lighter';
 }
 function forest(o, tt, dt) {
   var c = o.ctx,
@@ -148,7 +223,26 @@ function forest(o, tt, dt) {
   c.lineCap = 'round';
   c.lineJoin = 'round';
   c.drawImage(FO.bg, 0, 0, W, H);
+  // each state has its own light: night at rest, a blue glow, a morning of work, the dark
+  if (w[4] > 0.02) {
+    c.fillStyle = 'rgba(3,3,4,' + 0.6 * w[4] + ')';
+    c.fillRect(0, 0, W, H);
+  }
+  // the light and the mist are soft: they are mixed in a small layer, and drawn once
+  g = FO.air.getContext('2d');
+  g.setTransform(FO.air.width / W, 0, 0, FO.air.height / H, 0, 0);
+  g.globalCompositeOperation = 'source-over';
+  g.fillStyle = '#000';
+  g.fillRect(0, 0, W, H);
+  g.globalCompositeOperation = 'lighter';
+  a = 0.2 * w[1] + 0.2 * w[2] + 0.14 * w[3] + 0.16 * w[5];
+  if (a > 0.01) glowAt(g, cx, cy - mn * 0.08, mn * 0.8, ints(o.col), a);
+  if (w[2] > 0.02) foRays(g, o, tt, w[2]);
+  for (j = 0; j < 3; j++)
+    g.drawImage(FO.mist, -W * 0.3 + Math.sin(wt * 0.05 + j * 2) * W * 0.25, H * (0.5 + j * 0.12), W * 1.6, H * 0.4);
   c.globalCompositeOperation = 'lighter';
+  c.drawImage(FO.air, 0, 0, W, H);
+  if (w[4] > 0.05) foEyes(c, o, tt, age);
   if (w[4] > 0.05)
     FO.e.forEach(function (e) {
       f = Math.min(1, Math.max(0, age * 1.6 - e[3] * 0.13)) * w[4];
@@ -167,8 +261,6 @@ function forest(o, tt, dt) {
       c.fill();
       c.globalCompositeOperation = 'lighter';
     });
-  for (j = 0; j < 3; j++)
-    c.drawImage(FO.mist, -W * 0.3 + Math.sin(wt * 0.05 + j * 2) * W * 0.25, H * (0.5 + j * 0.12), W * 1.6, H * 0.4);
   c.globalCompositeOperation = 'source-over';
   // the tree, joint by joint, so that the wind bends all of it
   var L = [[], [], [], [], [], [], []],
@@ -182,7 +274,8 @@ function forest(o, tt, dt) {
     s.A =
       (p ? p.A : -1.5708) +
       s.a +
-      Math.sin(wt * (0.7 + 0.12 * s.d) + s.d * 0.8 + s.b * 3) * 0.012 * (1 + s.d) * (1 + 1.2 * w[2]);
+      Math.sin(wt * (0.7 + 0.12 * s.d) + s.d * 0.8 + s.b * 3) * 0.012 * (1 + s.d) * (1 + 1.6 * w[2]) +
+      0.02 * w[2] * s.d * 0.5;
     s.x0 = p ? p.x : cx;
     s.y0 = p ? p.y : cy + mn * 0.49;
     s.x = s.x0 + Math.cos(s.A) * s.l * f;
@@ -232,9 +325,9 @@ function forest(o, tt, dt) {
   for (j = 0; j < FO.t.length; j++) {
     s = S[FO.t[j]];
     if (s.f < 0.9) continue;
-    leaf(c, s.x, s.y, mn * (0.0125 + 0.005 * s.b) * (1 + 0.5 * w[3]), s.A + 0.5 * Math.sin(wt * 1.3 + j));
+    leaf(c, s.x, s.y, mn * (0.0125 + 0.005 * s.b) * (1 + 0.5 * w[3] + 0.35 * w[2]), s.A + 0.5 * Math.sin(wt * 1.3 + j));
   }
-  c.fillStyle = rg(0.4 + 0.25 * w[3]);
+  c.fillStyle = rg(0.4 + 0.25 * w[3] + 0.2 * w[2]);
   c.fill();
   c.globalCompositeOperation = 'source-over';
   if (w[3] > 0.05) {
@@ -278,7 +371,7 @@ function forest(o, tt, dt) {
     c.stroke();
   });
   // falling petals and leaves
-  f = (w[3] * 9 + w[5] * 16 + 0.25) * dt * still;
+  f = (w[3] * 9 + w[5] * 16 + w[2] * 9 + 0.25) * dt * still;
   if (Math.random() < f && FO.l.length < 60) {
     s = S[FO.t[(Math.random() * FO.t.length) | 0]];
     if (s.f > 0) FO.l.push([s.x, s.y, Math.random() * 6.283, 0]);
@@ -287,17 +380,25 @@ function forest(o, tt, dt) {
   FO.l = FO.l.filter(function (l) {
     l[3] += dt;
     l[2] += dt * 2;
-    l[0] += (Math.sin(l[2]) * mn * 0.05 + w[5] * (cx - l[0]) * 2) * dt * still;
+    l[0] += (Math.sin(l[2]) * mn * 0.05 + w[5] * (cx - l[0]) * 2 + w[2] * mn * 0.34) * dt * still; // the wind takes them
     l[1] += (mn * 0.06 + w[5] * mn * 0.12) * dt * still;
-    leaf(c, l[0], l[1], mn * 0.0085, l[2]);
-    return l[1] < H && l[3] < 9;
+    leaf(c, l[0], l[1], mn * (0.0085 + 0.004 * w[2]), l[2]);
+    return l[1] < H && l[0] < W + 9 && l[3] < 9;
   });
   c.fillStyle = w[3] > 0.4 ? 'rgba(255,196,214,.8)' : rg(0.75);
   c.fill();
-  // the spirit
+  // at rest and while it thinks the wood goes dark, and the light is the spirit's
+  a = 0.5 * w[0] + 0.38 * w[1];
+  if (a > 0.01) {
+    c.fillStyle = 'rgba(3,7,14,' + a + ')';
+    c.fillRect(0, 0, W, H);
+  }
+  // the spirit. It comes down to sleep at the foot of the tree
   var R = mn * (0.038 + 0.004 * Math.sin(tt * 1.6 * sc) + 0.008 * w[3] + 0.006 * w[4] - 0.006 * w[5]),
-    X = cx + Math.sin(tt * 0.5 * sc) * mn * 0.006 * still,
-    Y = cy + Math.sin(tt * 0.8 * sc) * mn * 0.009 * still;
+    low = ramp(w[0], 0.05, 1),
+    X = cx + Math.sin(tt * 0.5 * sc) * mn * 0.006 * still + low * mn * 0.052,
+    Y = cy + Math.sin(tt * 0.8 * sc) * mn * 0.009 * still * (1 - low) + low * mn * 0.25;
+  R *= 1 + low * (0.12 + 0.05 * Math.sin(tt * 1.1 * sc));
   c.globalCompositeOperation = 'lighter';
   g = c.createRadialGradient(X, Y, 0, X, Y, R * 4.6);
   g.addColorStop(0, rg(0.5));
@@ -324,7 +425,7 @@ function forest(o, tt, dt) {
   g.addColorStop(1, rg(0.75));
   c.fillStyle = g;
   c.fill();
-  q = (0.12 + 0.88 * blink(tt, 4.1)) * (1 - 0.5 * ramp(w[0], 0.3, 0.9)) * (1 - 0.88 * ramp(w[5], 0.3, 0.9));
+  q = (0.12 + 0.88 * blink(tt, 4.1)) * (1 - 0.9 * ramp(w[0], 0.3, 0.9)) * (1 - 0.88 * ramp(w[5], 0.3, 0.9));
   x = Math.sin(Math.floor(tt * 0.5 * sc) * 2.3) * 0.16 * (1 - w[4]);
   a = R * (0.13 + 0.07 * w[4]);
   c.fillStyle = '#0b1010';
@@ -346,8 +447,20 @@ function forest(o, tt, dt) {
     c.arc(cx, cy, R + age * mn * 0.28, 0, 6.283);
     c.stroke();
   }
-  // fireflies: around the tree when it thinks
+  // fireflies: when it thinks they turn around it, in three orbits
   c.globalCompositeOperation = 'lighter';
+  var turn = run('foOrb', 1.15 * mv),
+    tip = tt * 0.12 * mv,
+    big = Math.max(1, mn / 560);
+  if (w[1] > 0.02) {
+    c.beginPath();
+    for (j = 0; j < 3; j++) {
+      a = tip + j * 1.0472;
+      c.moveTo(cx + Math.cos(a) * mn * 0.31, cy + Math.sin(a) * mn * 0.31);
+      c.ellipse(cx, cy, mn * 0.31, mn * 0.1, a, 0, 6.283);
+    }
+    strokes(c, ints(o.col), 0.3 * w[1], 1.3 * big);
+  }
   for (q = 0; q < 2; q++) {
     c.beginPath();
     FO.f.forEach(function (p, i) {
@@ -355,7 +468,15 @@ function forest(o, tt, dt) {
         p.a += dt * mv * (0.5 + (0.4 / p.r) * 0.3);
         x = cx + Math.cos(p.a) * p.r * mn * 1.15;
         y = cy + Math.sin(p.a) * p.r * mn * 0.85;
-        var h = w[1] * 1.6 + w[5] * 2;
+        if (w[1] > w[5]) {
+          var e = turn + i * 0.4283,
+            b = tip + (i % 3) * 1.0472,
+            u = Math.cos(e) * mn * 0.31,
+            v = Math.sin(e) * mn * 0.1;
+          x = cx + u * Math.cos(b) - v * Math.sin(b);
+          y = cy + u * Math.sin(b) + v * Math.cos(b);
+        }
+        var h = w[1] * 5 + w[5] * 2;
         p.x += ((x - p.x) * h + Math.sin(tt * 0.7 + p.q) * 12) * dt * mv;
         p.y += ((y - p.y) * h + Math.cos(tt * 0.9 + p.q * 2) * 9) * dt * mv;
         if (p.x < -5) p.x = W + 4;
@@ -363,8 +484,8 @@ function forest(o, tt, dt) {
         if (p.y < -5) p.y = H + 4;
         if (p.y > H + 5) p.y = -4;
       }
-      if (Math.sin(tt * 1.6 * sc + p.q * 3) < -0.35) return;
-      j = q ? 1.5 : 5;
+      if (w[1] < 0.5 && Math.sin(tt * 1.6 * sc + p.q * 3) < -0.35) return;
+      j = (q ? 1.5 + 0.9 * w[1] : 5 + 3 * w[1]) * big;
       c.moveTo(p.x + j, p.y);
       c.arc(p.x, p.y, j, 0, 6.283);
     });
@@ -374,7 +495,7 @@ function forest(o, tt, dt) {
   c.globalCompositeOperation = 'source-over';
   c.beginPath();
   FO.b.forEach(function (b) {
-    a = Math.sin(wt * 0.9 + b[2]) * 10 + w[2] * 8;
+    a = Math.sin(wt * 0.9 + b[2]) * 10 + w[2] * 24;
     c.moveTo(b[0] - 3, H + 2);
     c.quadraticCurveTo(b[0], H - b[1] * 0.6, b[0] + a, H - b[1]);
     c.quadraticCurveTo(b[0] + 3, H - b[1] * 0.5, b[0] + 4, H + 2);
@@ -534,6 +655,7 @@ theme('forest', {
   ring: vine,
   chip: leafChip,
   body: firefly,
+  core: [0, 0, 0.23],
   halo: 0.42,
   hot: 0.7,
 });

@@ -538,6 +538,7 @@ theme('vinyl', {
   ring: vuRing,
   chip: noteChip,
   body: single,
+  core: [0, 0, 0.29],
   halo: 0.2,
   hot: 0.75,
 });

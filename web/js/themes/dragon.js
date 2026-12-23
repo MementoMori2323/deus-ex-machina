@@ -676,6 +676,7 @@ theme('dragon', {
   ring: scaleRing,
   chip: gemChip,
   body: hatchling,
+  core: [0, 0.05, 0.26],
   halo: 0.18,
   hot: 0.75,
 });

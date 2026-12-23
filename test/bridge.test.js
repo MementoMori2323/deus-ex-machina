@@ -283,6 +283,38 @@ test('permission: instant alert that clears as soon as you answer', async () => 
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });
 
+test('a failed call is not an alert, and never takes a pending permission away', async () => {
+  const b = { session_id: 'f1' }, bash = { tool_name: 'Bash', tool_use_id: 'b', tool_input: { command: 'npm test' } }, read = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: '/a/x.ts' } };
+  const now = async () => { const s = await state(); return [s.st, s.alert && s.alert.kind, s.calls.map((c) => c[0]).join()]; };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  hook({ ...b, hook_event_name: 'PreToolUse', ...read });
+  hook({ ...b, hook_event_name: 'PostToolUseFailure', ...read, error: 'File does not exist' });
+  assert.deepStrictEqual(await now(), [2, null, 'r!'], 'Claude goes on: nothing to attend to');
+  await wait(1700);
+  assert.deepStrictEqual(await now(), [1, null, 'r!']);
+  // two calls at once: one waits for you while the other fails
+  hook({ ...b, hook_event_name: 'PreToolUse', ...bash });
+  hook({ ...b, hook_event_name: 'PreToolUse', ...read, tool_use_id: 'r2' });
+  hook({ ...b, hook_event_name: 'PermissionRequest', ...bash });
+  hook({ ...b, hook_event_name: 'PostToolUseFailure', ...read, tool_use_id: 'r2', error: 'x' });
+  assert.deepStrictEqual(await now(), [4, 'permission', 'r!,b~,r!']);
+  await wait(1700);
+  assert.deepStrictEqual(await now(), [4, 'permission', 'r!,b~,r!'], 'still waiting for you');
+  // the call it was about ends: it was answered, however it went
+  hook({ ...b, hook_event_name: 'PostToolUseFailure', ...bash, error: 'exit 1' });
+  assert.deepStrictEqual(await now(), [2, null, 'r!,b!,r!']);
+  hook({ ...b, hook_event_name: 'PermissionRequest', ...bash });
+  hook({ ...b, hook_event_name: 'PostToolUse', ...bash });
+  assert.deepStrictEqual((await now()).slice(0, 2), [2, null]);
+  // the same for a subagent's call
+  hook({ ...b, hook_event_name: 'PermissionRequest', ...bash, agent_id: 's1' });
+  assert.strictEqual((await now())[0], 4);
+  hook({ ...b, hook_event_name: 'PostToolUse', ...bash, agent_id: 's1' });
+  assert.deepStrictEqual((await now()).slice(0, 2), [2, null]);
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
 test("live comments: Claude's words and tools, never its reasoning", () => {
   const C = require('../bridge/context.js'), f = tmp('feed.jsonl');
   const as = (id, block, extra) => JSON.stringify({ type: 'assistant', uuid: id, message: { model: 'm', content: [block] }, ...extra }) + '\n';

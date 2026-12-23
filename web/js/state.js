@@ -13,6 +13,7 @@ var NAG = 0,
   ultra = false,
   UL = 0,
   FIRE = [255, 105, 40],
+  BAD = [255, 62, 48], // a failed call
   proj = '',
   src = '',
   M = 1.4,

@@ -12,6 +12,55 @@ function kindOf(x) {
             ? 'a'
             : 'o';
 }
+// A call failed. Claude goes on by itself, so it is a jolt and not an alert: the scene turns red for a moment,
+// something breaks where the call is, and the line under the scene says which one it was
+var broke = null, // that call
+  brokeT = -99,
+  BROKE = 2.6; // how long its name stays, in seconds
+function fail(s) {
+  broke = s;
+  brokeT = main.bad = performance.now() / 1000;
+  cam.k = 1;
+  $('ann').textContent = failSay();
+}
+function failSay() {
+  return broke ? t('toolF') + (broke.l ? ': ' + broke.l : '.') : '';
+}
+function failDraw(c, cx, cy, mn, tt) {
+  var f = (tt - brokeT) / 1.1,
+    k = Math.max(1, mn / 480),
+    s = broke,
+    a,
+    b,
+    r,
+    q;
+  if (!s || !s.x || f < 0 || f >= 1) return;
+  a = Math.pow(1 - f, 1.5);
+  r = mn * 0.075 * (rm ? 1 : 1 - Math.pow(1 - f, 3));
+  c.lineCap = 'round';
+  c.beginPath();
+  c.arc(s.x, s.y, r, 0, 6.283);
+  strokes(c, BAD, a, 2.4 * k);
+  // splinters around it and, on the circle, the crack from the call towards Claude
+  c.beginPath();
+  for (q = 0; q < 7; q++) {
+    b = q * 0.8976 + rnd(s.n + q) * 0.6;
+    c.moveTo(s.x + Math.cos(b) * r * 0.75, s.y + Math.sin(b) * r * 0.75);
+    c.lineTo(
+      s.x + Math.cos(b) * r * (1.25 + 0.5 * rnd(s.n * 3 + q)),
+      s.y + Math.sin(b) * r * (1.25 + 0.5 * rnd(s.n * 3 + q)),
+    );
+  }
+  for (q = 0; q < 8 && !its('spot'); q++) {
+    b = 0.06 + (q / 7) * 0.62;
+    r = (q % 2 ? 1 : -1) * (q && q < 7 ? 1 : 0) * mn * (0.006 + 0.012 * rnd(s.n + q * 5));
+    c[q ? 'lineTo' : 'moveTo'](
+      s.x + (cx - s.x) * b - ((cy - s.y) / mn) * r * 2.6,
+      s.y + (cy - s.y) * b + ((cx - s.x) / mn) * r * 2.6,
+    );
+  }
+  strokes(c, BAD, a * 0.9, 1.8 * k);
+}
 // /clear: everything the turn left flies off the scene, and the context ring empties
 var gone = [],
   wipeT = -99;
@@ -21,7 +70,7 @@ function wipe() {
     return s.x;
   });
   stars = [];
-  hov = null;
+  hov = broke = null;
   skyDrop(true);
   main.wipe = wipeT;
   main.hit(wipeT, 0.7);
@@ -36,6 +85,7 @@ function wipeDraw(c, cx, cy, mn, tt) {
     gone = [];
     return;
   }
+  if (its('spot')) return; // it takes them away itself
   if (!rm)
     for (q = 0; q < 3; q++) {
       f = (age - q * 0.16) / 1.7;
@@ -88,7 +138,7 @@ function awayDraw(c, cx, cy, mn, tt) {
       x = cx + (s.x - cx) * m,
       y = cy + (s.y - cy) * m;
     f = q;
-    if (a <= 0) return;
+    if (a <= 0 || its('spot')) return;
     if (SKIN) return WORLD[SKIN].chip(c, x, y, 3.9 * k, KC[s.k], a, s);
     c.fillStyle = 'rgba(' + KC[s.k] + ',' + a + ')';
     c.beginPath();
@@ -107,7 +157,7 @@ function clearStars() {
   }
   stars = [];
   callsN = 0;
-  hov = null;
+  hov = broke = null;
 }
 // The calls of the turn, for the parts of a scene they build; those of the last turn fade instead of vanishing
 function calls(tt, fn) {
@@ -148,7 +198,7 @@ function hitStar(e) {
     x = e.clientX - r.left,
     y = e.clientY - r.top,
     b = null,
-    bd = e.pointerType === 'touch' ? 26 : 18;
+    bd = (e.pointerType === 'touch' ? 26 : 18) * TX;
   stars.concat(planets).forEach(function (s) {
     var v = toView(s),
       d = Math.hypot(v[0] - x, v[1] - y);
@@ -191,8 +241,8 @@ function tipDraw(W, H) {
     w = el.offsetWidth,
     h = el.offsetHeight,
     x = Math.max(8, Math.min(W - w - 8, v[0] - w / 2)),
-    y = v[1] - h - 16;
-  if (y < 8) y = v[1] + 18;
+    y = v[1] - h - 16 * TX;
+  if (y < 8) y = v[1] + 18 * TX;
   el.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
 }
 function addStar(n, code, quiet, label, ms) {
@@ -210,13 +260,14 @@ function addStar(n, code, quiet, label, ms) {
 function starsLive(d) {
   if (!Array.isArray(d.calls)) return;
   var first = turnId === null,
+    id = (d.sid || '') + ':' + d.turn, // two sessions can be on the same turn
     base = (d.callsTotal || 0) - d.calls.length,
     q,
     n,
     s;
-  if (d.turn !== turnId || (d.callsTotal || 0) < callsN) {
+  if (id !== turnId || (d.callsTotal || 0) < callsN) {
     clearStars();
-    turnId = d.turn;
+    turnId = id;
   }
   for (q = 0; q < d.calls.length; q++) {
     n = base + q;
@@ -229,6 +280,7 @@ function starsLive(d) {
     var c = [].concat(d.calls[q]),
       code = String(c[0]);
     if (s) {
+      if (s.f !== '!' && code.charAt(1) === '!') fail(s);
       s.f = code.charAt(1);
       s.ms = +c[2] || 0;
       s.at = performance.now();
@@ -253,7 +305,8 @@ function starsDraw(c, cx, cy, mn, tt) {
     age,
     z,
     k = Math.max(1, mn / 480),
-    dim = 1 - 0.5 * main.w[0];
+    dim = 1 - 0.5 * main.w[0],
+    spot = its('spot');
   c.lineCap = 'round';
   for (q = 0; q < stars.length; q++) {
     s = stars[q];
@@ -264,9 +317,21 @@ function starsDraw(c, cx, cy, mn, tt) {
     x = s.x = cx + Math.cos(a) * z * e;
     y = s.y = cy + Math.sin(a) * z * e;
     var g = k * (1 + Math.min(1.3, Math.log10(1 + starMs(s) / 1000) * 0.9));
+    if (spot) {
+      px = spot(s, cx, cy, mn, tt);
+      s.x = px[0];
+      s.y = px[1];
+      if (s === hov) {
+        c.beginPath();
+        c.arc(s.x, s.y, px[2], 0, 6.283);
+        strokes(c, '255,255,255', 0.85, 1.5);
+      }
+      WORLD[SKIN].chip(c, s.x, s.y, px[2], KC[s.k], dim, s);
+      continue;
+    }
     if (s === hov) {
       c.lineWidth = 1.5;
-      c.strokeStyle = 'rgba(255,255,255,.85)';
+      c.strokeStyle = pale(0.85);
       c.beginPath();
       c.arc(x, y, 11 * g, 0, 6.283);
       c.stroke();
@@ -388,6 +453,15 @@ function fxDraw(tt, W, H) {
   constellation(c, W, H, cx, cy, mn, tt);
   floor(c, W, H, tt);
   CUd += (CU - CUd) * (1 - Math.exp(-fdt * 7.5));
+  c.save();
+  if (main.sign) {
+    // a theme's sign ([left, top, right, bottom, margin]) is in front of the ring and the calls
+    var sg = main.sign;
+    c.beginPath();
+    c.rect(0, 0, W, H);
+    c.rect(sg[0] - sg[4], sg[1] - sg[4], sg[2] - sg[0] + 2 * sg[4], sg[3] - sg[1] + 2 * sg[4]);
+    c.clip('evenodd');
+  }
   if (SKIN) gauge(c, cx, cy, R);
   else {
     c.lineWidth = 3;
@@ -407,6 +481,8 @@ function fxDraw(tt, W, H) {
   finDraw(c, cx, cy, mn, tt);
   awayDraw(c, cx, cy, mn, tt);
   starsDraw(c, cx, cy, mn, tt);
+  c.restore();
+  failDraw(c, cx, cy, mn, tt);
   c.lineCap = 'round';
   crewDraw(c, cx, cy, mn, tt, fdt);
   camera(tt, fdt, W, H);

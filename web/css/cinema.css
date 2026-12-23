@@ -16,11 +16,11 @@ body.amb .stage.cine .cm {
   right: auto;
   bottom: calc(var(--bar) / 2);
   transform: translateY(50%);
-  width: min(1100px, calc(100% - 48px));
+  width: min(calc(1100 * var(--u)), calc(100% - 48px));
   max-width: none;
-  margin-left: calc(min(1100px, 100% - 48px) / -2);
+  margin-left: calc(min(1100 * var(--u), 100% - 48px) / -2);
   text-align: center;
-  font-size: clamp(14px, 2.2vh, 24px);
+  font-size: clamp(14px, 2.2vh, calc(24 * var(--u)));
   line-height: 1.4;
   -webkit-line-clamp: 2;
   text-wrap: balance;
@@ -30,8 +30,8 @@ body.amb .stage.cine .cm:not([hidden]) ~ .say {
   visibility: hidden;
 }
 body.amb .stage.cine .say {
-  left: 24px;
-  right: 24px;
+  left: calc(24 * var(--u));
+  right: calc(24 * var(--u));
   bottom: 0;
   height: var(--bar);
   display: flex;
@@ -83,6 +83,6 @@ body.amb.summed .stage .cm {
 }
 /* with no bands, Claude's words have the foot of the picture to themselves */
 body.amb .stage:not(.cine) .hint {
-  top: 18px;
+  top: calc(18 * var(--u));
   bottom: auto;
 }

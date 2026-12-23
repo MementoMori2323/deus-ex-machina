@@ -63,6 +63,8 @@ function Scene(cv, n, sm) {
     pulse: -9,
     wv: [], // the last waves, so a new one never cuts the one before
     wipe: -99,
+    bad: -99, // when a call last failed
+    hurt: 0, // how much of it still shows, 1 to 0
     fin: -99,
     pa: 0.22,
     sm: sm,
@@ -118,7 +120,7 @@ function Scene(cv, n, sm) {
         p.px = p.x;
         p.py = p.y;
       });
-    o.ctx.fillStyle = '#07080d';
+    o.ctx.fillStyle = paper() || '#07080d';
     o.ctx.fillRect(0, 0, o.W, o.H);
     if (kept) o.ctx.drawImage(kept, 0, 0, o.W, o.H);
     return true;
@@ -170,6 +172,10 @@ function Scene(cv, n, sm) {
       glide(o.cg, i, 3, tc[i], 3.6, dt);
       o.col[i] = o.cg[i];
     }
+    // a failed call turns everything red for a moment, whatever the state
+    a = tt - o.bad;
+    o.hurt = a < 0 || a > 1.2 ? 0 : Math.min(1, a / 0.07) * Math.pow(1 - a / 1.2, 1.6) * (rm ? 0.5 : 1);
+    if (o.hurt) o.col = mix(o.col, BAD, 0.85 * o.hurt);
     o.tr += (tg.trail - o.tr) * (1 - Math.exp(-dt * 1.8));
     if (SKIN) {
       WORLD[SKIN].main(o, tt, dt);

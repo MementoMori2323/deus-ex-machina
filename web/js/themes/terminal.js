@@ -1,8 +1,91 @@
 // Terminal: a grid of characters, redrawn 20 times a second like the real thing. Claude is the spinning torus
-var TM = { acc: 1, key: '' },
+var TM = { acc: 1, key: '', ask: 'permission' },
   RAMP = ' .,-~:;=!*#$@',
   CODE =
-    'const user=await db.find({id}) if(!ok)return null; for(const t of tests)run(t); git diff --stat export default {} ';
+    'const user=await db.find({id}) if(!ok)return null; for(const t of tests)run(t); git diff --stat export default {} ',
+  // big letters: seven rows of five dots, each row a digit in base 32 (the I is three dots wide)
+  BIG = {
+    A: 'ehhvhhh',
+    D: 'uhhhhhu',
+    E: 'vgguggv',
+    I: '7222227',
+    L: 'ggggggv',
+    M: 'hrllhhh',
+    N: 'hppljjh',
+    O: 'ehhhhhe',
+    P: 'uhhuggg',
+    R: 'uhhukih',
+    S: 'fgge11u',
+    T: 'v444444',
+    W: 'hhhllrh',
+    '?': 'eh12404',
+    '¿': '4048ghe',
+    '>': 'g84248g',
+  };
+// Adds the first n letters of s to the path, in dots of z, and says how many dots the whole of it takes
+function tmBig(c, s, n, x, y, z) {
+  var at = 0,
+    i,
+    r,
+    b,
+    k;
+  for (i = 0; i < s.length; i++) {
+    k = s.charAt(i) === 'I' ? 3 : 5;
+    for (r = 0; r < 7 && i < n; r++)
+      for (b = 0; b < k; b++)
+        if (parseInt(BIG[s.charAt(i)].charAt(r), 32) & (1 << (k - 1 - b))) c.rect(x + (at + b) * z, y + r * z, z, z);
+    at += k + 1;
+  }
+  return at - 1;
+}
+// Thinking: two trees of folders, one on each side. A row for every line of the screen
+function tmTree(ny) {
+  var W = ['auth/', 'session', 'if', 'else', '??', 'cache/', 'null', 'user', '!ok', 'tests/', '404', 'token', '...'];
+  return [0, 1].map(function (s) {
+    var L = [],
+      d = 0,
+      j,
+      n;
+    for (j = 0; j < ny; j++) {
+      n = j ? Math.max(0, Math.min(3, d + [1, 1, 0, -1, -2][Math.floor(rnd(j * 3 + s * 77) * 5)])) : 0;
+      if (n > d + 1) n = d + 1;
+      d = n;
+      L.push(
+        '│  │  │  '.slice(0, d * 3) +
+          (rnd(j + s * 31) > 0.7 ? '└─ ' : '├─ ') +
+          W[Math.floor(rnd(j * 5 + s * 13) * W.length)],
+      );
+    }
+    return L;
+  });
+}
+// Needs you: a sign in reverse video, that can be read from the other side of the room
+function tmSign(o, e, tt) {
+  var c = o.ctx,
+    s = t('signT')[TM.ask] || t('signT').permission,
+    n = tmBig(c, s[0], 0),
+    z = Math.min(o.mn * 0.0195, (o.W * 0.86) / Math.max(1, cam.z) / (n + 6)),
+    fs = Math.max(12, z * 2),
+    w = (n + 6) * z * ramp(e, 0, 0.45),
+    h = 11 * z + fs * 1.4,
+    x = o.cx - w / 2,
+    y = o.cy - h / 2;
+  o.sign = [x, y, x + w, y + h, 1.5 * z];
+  c.fillStyle = '#030503';
+  c.fillRect(x - 1.5 * z, y - 1.5 * z, w + 3 * z, h + 3 * z);
+  c.fillStyle = 'rgb(' + ints(o.col) + ')';
+  c.fillRect(x, y, w, h);
+  c.fillStyle = '#030503';
+  c.beginPath();
+  // typed letter by letter
+  tmBig(c, s[0], Math.ceil(s[0].length * ramp(e, 0.4, 0.95)), o.cx - (n * z) / 2, y + 2.5 * z, z);
+  c.fill();
+  if (e < 0.9) return;
+  c.font = '700 ' + fs.toFixed(1) + 'px ui-monospace,Menlo,Consolas,"DejaVu Sans Mono",monospace';
+  n = c.measureText(s[1]).width;
+  c.fillText(s[1], o.cx - n / 2 - fs * 0.4, y + 10.4 * z + fs * 0.6);
+  if (rm || (tt * 1.6) % 1 < 0.6) c.fillRect(o.cx + n / 2, y + 10.4 * z + fs * 0.05, fs * 0.6, fs * 1.1);
+}
 function terminal(o, tt, dt) {
   TM.acc += dt;
   if (TM.acc < 0.048 && !o.fresh && o.W + 'x' + o.H + ':' + o.mn + '@' + o.cv.width === TM.key) return;
@@ -41,6 +124,7 @@ function terminal(o, tt, dt) {
     TM.ny = Math.ceil(H / TM.ch);
     TM.z = new Float32Array(TM.nx * TM.ny);
     TM.l = new Uint8Array(TM.nx * TM.ny);
+    TM.tree = tmTree(TM.ny);
   }
   var nx = TM.nx,
     ny = TM.ny,
@@ -51,13 +135,13 @@ function terminal(o, tt, dt) {
   z.fill(0);
   L.fill(0);
   // donut
-  var A = run('donut', (0.5 + 0.5 * w[1] + 1.1 * w[2] + 1.8 * w[5]) * mv),
-    B = tt * 0.33 * mv,
+  var A = run('donut', (0.3 + 0.7 * w[1] + 1.3 * w[2] + 2 * w[5]) * (1 - w[4]) * mv), // it holds its breath to ask
+    B = run('donutB', 0.33 * (1 - w[4]) * mv),
     cA = Math.cos(A),
     sA = Math.sin(A),
     cB = Math.cos(B),
     sB = Math.sin(B),
-    K = mn * 0.36 * (1 + 0.1 * w[3] - 0.25 * w[5]),
+    K = mn * 0.36 * (1 + 0.1 * w[3] - 0.25 * w[5] - 0.4 * w[0]),
     u,
     p,
     cu,
@@ -92,6 +176,12 @@ function terminal(o, tt, dt) {
   var r0 = mn * 0.2,
     wave = age * mn * 0.5,
     blink = Math.sin(tt * 7 * sc) > 0 ? 1 : 0,
+    room = Math.floor((cx - mn * 0.5) / cw) - 1, // columns free on each side
+    from = Math.ceil((H * 0.3) / hh),
+    long = ny - from - 3,
+    grow = [((tt * 0.16 * mv) % 1) * 1.5, ((tt * 0.16 * mv + 0.45) % 1) * 1.5],
+    T,
+    head,
     s0,
     s1,
     s2,
@@ -102,6 +192,14 @@ function terminal(o, tt, dt) {
     var lane = j % 3 === 1 && w[2] > 0.05 + 0.6 * rnd(j + 9),
       off = Math.floor(rnd(j) * CODE.length),
       spd = 0.5 + rnd(j + 30);
+    // each tree grows downwards, and then goes from the top
+    T = ['', ''];
+    head = [9, 9];
+    if (w[1] > 0.05 + 0.6 * rnd(j + 40) && room > 11 && j >= from && j < from + long)
+      for (q = 0; q < 2; q++) {
+        head[q] = Math.floor(grow[q] * long) - (j - from);
+        if (head[q] >= 0 && head[q] < long * 0.8) T[q] = TM.tree[q][j - from].slice(0, room);
+      }
     for (q = 0; q < nx; q++) {
       i = q + j * nx;
       if (L[i]) {
@@ -131,6 +229,13 @@ function terminal(o, tt, dt) {
         s0 += ' ';
         continue;
       }
+      u = q < nx / 2 ? 0 : 1;
+      ch = T[u].charAt(u ? q - nx + Math.min(room, 24) : q - Math.max(1, room - 20)) || ' ';
+      if (ch !== ' ') {
+        if (head[u] < 7) ((s1 += ch), (s0 += ' '));
+        else ((s0 += ch), (s1 += ' '));
+        continue;
+      }
       if (lane) {
         var at = (q - Math.floor(fr * spd) + off) % CODE.length;
         if (at < 0) at += CODE.length;
@@ -153,13 +258,13 @@ function terminal(o, tt, dt) {
         v = Math.max(v, w[3] * (rnd(i + Math.floor(tt * 1.5 + rnd(i) * 5) * 7) > 0.93 ? 0.9 : 0));
       if (
         w[4] > 0.2 &&
-        blink &&
         j % 2 === 0 &&
         ((Math.abs(Math.abs(x) - mn * 0.45) < cw * 1.2 && Math.abs(y) < mn * 0.36) ||
           (Math.abs(Math.abs(y) - mn * 0.36) < hh * 1 && Math.abs(x) < mn * 0.45))
       ) {
-        s1 += '!';
-        s0 += ' ';
+        // a frame that beats, but never goes out
+        if (blink) ((s1 += '!'), (s0 += ' '));
+        else ((s0 += '!'), (s1 += ' '));
         continue;
       }
       if (v > 0.3) {
@@ -186,10 +291,23 @@ function terminal(o, tt, dt) {
       c.fillText(s1, 0, y);
     }
     if (s2.trim()) {
-      c.fillStyle = rg(1);
+      c.fillStyle = rg(1 - 0.35 * w[0] - 0.5 * w[4]);
       c.fillText(s2, 0, y);
     }
   }
+  if (w[0] > 0.3) {
+    // at rest: the prompt, waiting
+    x = cw * 1.5;
+    y = Math.min(cy + mn * 0.2, H - x * 11);
+    c.fillStyle = rg(0.85 * ramp(w[0], 0.3, 0.9));
+    c.beginPath();
+    tmBig(c, '>', 1, cx - x * 5.5, y, x);
+    if (rm || (tt * 0.8) % 1 < 0.55) c.rect(cx + x * 1.5, y, x * 4, x * 7);
+    c.fill();
+  }
+  if (st === 4) TM.ask = (live && lastD && lastD.alert && lastD.alert.kind) || 'permission';
+  o.sign = null;
+  if (w[4] > 0.05) tmSign(o, w[4], tt);
   if (UL > 0.01) {
     c.globalCompositeOperation = 'lighter';
     fire(o, tt, 0.05, mv, al);
@@ -288,6 +406,7 @@ theme('terminal', {
   ring: [0.8, 0.2, 8, 0],
   chip: charChip,
   body: win,
+  core: [0, 0, 0.23],
   halo: 0.12,
   hot: 0.85,
 });

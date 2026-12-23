@@ -129,14 +129,16 @@ function veil(w, h, k) {
   var x = c.getContext('2d'),
     g,
     y,
-    lines = /cyberpunk|terminal|arcade/.test(SKINS[SKIN]);
+    lines = /cyberpunk|terminal|arcade/.test(SKINS[SKIN]),
+    ink = paper() ? 'rgba(92,58,18,' : 'rgba(0,0,0,', // the same as in the styles
+    much = paper() ? 0.5 : 1;
   function rad(rx, ry, cy, stops) {
     x.save();
     x.translate(w / 2, cy);
     x.scale(rx, ry);
     g = x.createRadialGradient(0, 0, 0, 0, 0, 1);
     stops.forEach(function (s) {
-      g.addColorStop(s[0], 'rgba(0,0,0,' + s[1] + ')');
+      g.addColorStop(s[0], ink + s[1] * much + ')');
     });
     x.fillStyle = g;
     x.fillRect(-w / rx, (-h * 1.5) / ry, (2 * w) / rx, (3 * h) / ry);
@@ -185,7 +187,7 @@ function recFrame(tt) {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.globalAlpha = 1;
   g.shadowColor = 'transparent';
-  g.fillStyle = '#07080d';
+  g.fillStyle = paper() || '#07080d';
   g.fillRect(0, 0, w, h);
   g.setTransform(
     k * cam.z,

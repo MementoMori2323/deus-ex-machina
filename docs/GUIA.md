@@ -208,13 +208,15 @@ Salida típica:
 | Tecla | Acción |
 |---|---|
 | `1`–`6` | Forzar un estado (útil para enseñar cada uno) |
+| `7` | Ver un `/clear` en la demo |
+| `8` | Ver una herramienta que falla en la demo |
 | `Espacio` | Activar/pausar el ciclo de demo |
 | `A` | Modo ambiente (pantalla completa) |
 | `C` | Activar/desactivar el modo cine |
 | `R` | Repetir el último turno (otra vez para cortarlo) |
 | `S` | Activar/desactivar el ahorro (30 fps) |
 | `P` | Fijar la sesión que ves, o volver a seguir la más reciente |
-| `T` | Cambiar de tema (hay 19; en modo ambiente aparecen las miniaturas) |
+| `T` | Cambiar de tema (hay 22; en modo ambiente aparecen las miniaturas) |
 | `Esc` o clic | Salir del modo ambiente |
 
 ---
@@ -227,8 +229,10 @@ Salida típica:
 | 2 | ◎ **Deep focus** — Pensando | violeta | `UserPromptSubmit`, 1,5 s después de `PostToolUse`, `SessionStart` tras compactar | Claude razona. Anillos que respiran y partículas en órbita. |
 | 3 | ≋ **Flow** — Usando herramientas | naranja | `PreToolUse` | Claude lee, busca, edita o ejecuta. Líneas de energía y una burbuja con la llamada real. |
 | 4 | ✓ **Clarity** — Completo | verde agua | `Stop` | El turno terminó. Todo se asienta y un pulso marca el cierre. |
-| 5 | ! **Alert** — Necesita atención | ámbar | `Notification` de permiso, `PermissionRequest`, `PostToolUseFailure` | Claude espera tu permiso o una herramienta falló. Todo vibra en ámbar. |
+| 5 | ! **Alert** — Te necesita | ámbar | `Notification` de permiso, `PermissionRequest`, `StopFailure` | Claude espera tu permiso, o el turno se detuvo por un error de la API. Todo vibra en ámbar hasta que respondes. |
 | 6 | ◉ **Compacting** — Compactando | cian | `PreCompact` | Claude resume su contexto. Todo colapsa hacia un núcleo. |
+
+Una **herramienta que falla** (`PostToolUseFailure`) no es un estado: la escena da una sacudida roja de un segundo, la estrella de esa llamada se rompe y queda como una cruz, y la frase de abajo dice cuál fue. Claude sigue solo, así que no tienes que hacer nada.
 
 ### Variante Ultracode (fuego)
 
@@ -240,7 +244,7 @@ Cuando la sesión tiene **Ultracode** activo, todos los estados pasan a su versi
 | Pensando | Anillos calientes que sueltan chispas en espiral |
 | Herramientas | Chispas disparadas en la dirección del flujo |
 | Subagentes | Planetas y contador de agentes en la cabecera (`· 5 agents`) |
-| Necesita atención | Brasas que suben rápido y llamas que parpadean |
+| Te necesita | Brasas que suben rápido y llamas que parpadean |
 | Completo | Explosión de chispas desde el centro |
 | Compactando | Las brasas caen hacia el núcleo |
 
@@ -291,7 +295,7 @@ Las etiquetas se cortan a 40 caracteres.
 | Recuento | bajo la escena | Cuántas herramientas de cada tipo lleva el turno |
 | Burbujas | suben desde abajo | Herramientas reales, avisos y palabras de "pensando" |
 | Frase inferior | abajo | Qué está haciendo Claude: `Editando auth.ts`, `Ejecutando los tests`… |
-| Modo ambiente | botón grande bajo la escena, o `A` | Pantalla completa |
+| Modo ambiente | botón grande bajo la escena, o `A` | Pantalla completa. Los textos crecen con el monitor, para leerlos de lejos |
 | Barra de historial | bajo la escena | Los últimos 45 s de estados, con sus colores |
 | Resumen del turno | bajo la escena; a la derecha en modo ambiente | Al terminar: si pasaron los últimos tests (y si cambió algo después), los archivos cambiados con sus líneas y lo que falló sin resolverse. Se queda hasta el siguiente turno. No cuenta los archivos cambiados con comandos de terminal |
 | Resumen de los subagentes | modo ambiente, a la izquierda | Al terminar: lo que hizo cada uno, sus herramientas y su tiempo. Con los comentarios encendidos, también la primera línea de su informe. Hace falta una ventana de más de 900 px de ancho |
@@ -304,9 +308,9 @@ Las etiquetas se cortan a 40 caracteres.
 | Comentarios | botón | Lo que Claude va escribiendo mientras trabaja: en modo ambiente, el último sale en la franja negra de abajo, como un subtítulo; en la página, sobre la escena, con todo el turno debajo. La página te pregunta la primera vez y recuerda tu respuesta; hasta que digas que sí, el puente no lee ese texto |
 | Avisos | botón | Notificación del sistema si Claude pide permiso, el turno se detiene por un error de la API o termina uno de 30 s o más. Solo cuando no estás mirando la página. Apagados por defecto |
 | Sesiones abiertas | botones bajo la escena, si hay más de una | Seguir la más reciente o quedarte en una. El punto de color es su estado |
-| Ver los 19 temas | botón bajo los temas | La página enseña seis; este botón saca los demás |
+| Ver los 22 temas | botón bajo los temas | La página enseña seis; este botón saca los demás |
 | Elegir cuáles ver | botón junto a los temas | Oculta los temas que no quieras: salen de la lista y `T` los salta. Se recuerda en ese navegador |
-| Tema | miniaturas, `T`, o el nombre en la URL (`#cyberpunk`, `#ocean`, `#ink`, `#terminal`, `#machina`, `#glass`, `#forest`, `#arcade`, `#storm`, `#origami`, `#magic`, `#silk`, `#samurai`, `#egypt`, `#lab`, `#vinyl`, `#dragon`, `#swarm`) | Cambia el mundo entero, no solo los colores. **Cosmos**: el de siempre. **Cyberpunk**: núcleo hexagonal sobre una ciudad de neón. **Océano**: una medusa entre corrientes. **Tinta**: pinceladas que se secan. **Terminal**: todo con caracteres. **Machina**: autómata barroco con engranajes. **Vitral**: un rosetón que se ilumina pieza a pieza con cada herramienta. **Bosque**: un árbol que crece durante el turno, con una hoja por herramienta. **Arcade**: una nave de 8 bits. **Tormenta**: un huracán con un rayo por herramienta. **Origami**: una grulla que se pliega y se despliega. **Hechicería**: un libro de conjuros entre velas flotantes. **Seda**: una polilla tejedora en una caverna de campanas. **Samurái**: un ronin ante la luna, con un tajo por herramienta. **Egipto**: un ojo de oro en una tumba. **Laboratorio**: algo vivo en un matraz. **Vinilo**: un disco con una pista de color por herramienta. **Dragón**: dormido sobre su tesoro, con una llamarada por herramienta. **Enjambre**: una cara gigante hecha de miles de máquinas. La página recuerda tu elección |
+| Tema | miniaturas, `T`, o el nombre en la URL (`#cyberpunk`, `#ocean`, `#atlas`, `#ink`, `#terminal`, `#machina`, `#train`, `#board`, `#glass`, `#forest`, `#arcade`, `#storm`, `#origami`, `#magic`, `#silk`, `#samurai`, `#egypt`, `#lab`, `#vinyl`, `#dragon`, `#swarm`) | Cambia el mundo entero, no solo los colores. **Cosmos**: el de siempre. **Cyberpunk**: núcleo hexagonal sobre una ciudad de neón. **Océano**: una medusa entre corrientes. **Atlas**: un mapa antiguo en papel claro; cada herramienta dibuja un tramo de una isla que es distinta en cada turno, y una serpiente marina pide permiso. **Tinta**: pinceladas que se secan. **Terminal**: todo con caracteres; si te necesita, lo pregunta con letras gigantes. **Machina**: autómata barroco con engranajes. **Tren nocturno**: una locomotora cruza una laguna y cada herramienta le engancha un vagón de su color, más largo cuanto más tarda; la luna crece con el contexto, un semáforo rojo pide permiso, compactar es un túnel y el turno acaba en la estación. **Panel de salidas**: un tablero de letras que giran, con el estado en grande y una fila por herramienta y por subagente; en reposo da la hora. **Vitral**: un rosetón que se ilumina pieza a pieza con cada herramienta. **Bosque**: un árbol que crece durante el turno, con una hoja por herramienta; la luz del bosque cambia con cada estado. **Arcade**: una nave de 8 bits. **Tormenta**: un huracán con un rayo por herramienta. **Origami**: una grulla que se pliega y se despliega. **Hechicería**: un libro de conjuros entre velas flotantes. **Seda**: una polilla tejedora en una caverna de campanas. **Samurái**: un ronin ante la luna, con un tajo por herramienta. **Egipto**: un ojo de oro en una tumba. **Laboratorio**: algo vivo en un matraz. **Vinilo**: un disco con una pista de color por herramienta. **Dragón**: dormido sobre su tesoro, con una llamarada por herramienta. **Enjambre**: una cara gigante hecha de miles de máquinas. La página recuerda tu elección |
 | Ahorro | botón o `S` | Limita la escena a 30 fps, para gastar menos batería o dejar libre la tarjeta gráfica. Apagado por defecto |
 | Cine | botón o `C` | Cámara que se mueve y se acerca a los subagentes y a los permisos, profundidad y, en modo ambiente, bandas negras, subtítulos y títulos. La cámara se queda quieta si tu sistema pide menos movimiento |
 | ES / EN | arriba a la derecha | Idioma de la interfaz |
@@ -550,7 +554,7 @@ Todas las rutas en `http://127.0.0.1:7777`.
 | `open` | objeto[] | con sesión | Sesiones abiertas: `id`, `name`, `st`, `on` si es la de la escena y `ask` si espera tu permiso |
 | `pin` | sí/no | con sesión | Si la escena está fija en esa sesión |
 | `tool` | texto | solo en ese evento | Burbuja de herramienta |
-| `note` | texto | solo en ese evento | Burbuja de aviso (ámbar) |
+| `note` | texto | solo en ese evento | Burbuja de aviso (ámbar; roja si una herramienta falló) |
 | `say` | texto | solo en ese evento | Frase inferior |
 | `wait` | `true` | sin sesiones | Conectado, pero esperando a Claude Code |
 

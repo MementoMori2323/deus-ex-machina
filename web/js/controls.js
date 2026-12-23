@@ -26,12 +26,38 @@ function demoClear() {
 }
 clB.addEventListener('click', demoClear);
 $('btns').appendChild(clB);
+// and what a failed call looks like
+var faB = document.createElement('button');
+function stumble() {
+  bubble(1, 'Bash · npm test');
+  var s = stars[stars.length - 1];
+  s.f = '~';
+  setTimeout(function () {
+    if (live || stars.indexOf(s) < 0) return;
+    s.f = '!';
+    fail(s);
+    bubble(4);
+  }, 700);
+}
+function demoFail() {
+  if (live) return;
+  setAuto(false);
+  if (st !== 2) setState(2);
+  stumble();
+}
+faB.addEventListener('click', demoFail);
+$('btns').appendChild(faB);
 function labelStates() {
   clB.textContent = '';
   add(clB, 'kbd', '7');
   add(clB, 'span', '⌫', 'g');
   clB.appendChild(document.createTextNode('/clear'));
   add(clB, 'small', t('clearB'));
+  faB.textContent = '';
+  add(faB, 'kbd', '8');
+  add(faB, 'span', '×', 'g');
+  faB.appendChild(document.createTextNode('Stumble'));
+  add(faB, 'small', t('failB'));
   bEls.forEach(function (b, k) {
     b.innerHTML = '';
     var g = document.createElement('span');
@@ -63,7 +89,7 @@ function swapHud(k) {
     r.style.opacity = 1;
   }, 180);
   var now = Date.now();
-  if (now - annT > 1500) {
+  if (now - annT > 1500 || k === 4) {
     annT = now;
     $('ann').textContent = t('ann') + S[k].n + ', ' + t('st')[k];
   }
@@ -162,7 +188,7 @@ function pics(box, main) {
     b.innerHTML = '<i></i><span></span>';
     var pic = NAMES[k].pic; // its place in thumbnails.css; a theme without one gets a plain tile
     if (pic === undefined) b.firstChild.style.backgroundImage = 'none';
-    else b.firstChild.style.backgroundPosition = (100 * pic) / 18 + '% 0';
+    else b.firstChild.style.backgroundPosition = (100 * pic) / 21 + '% 0';
     b.addEventListener('click', function (e) {
       e.stopPropagation();
       if (main && PICK) {
@@ -321,6 +347,7 @@ document.addEventListener('keydown', function (e) {
     setAuto(false);
     setState(+e.key - 1);
   } else if (e.key === '7') demoClear();
+  else if (e.key === '8') demoFail();
   else if (e.key === ' ' && tag !== 'button' && tag !== 'summary') {
     e.preventDefault();
     setAuto(!auto);
@@ -346,7 +373,8 @@ document.addEventListener('keydown', function (e) {
 });
 var badge = $('badge');
 function labelBadge() {
-  $('bt').textContent = t(RP ? (RP.demo ? 'rpE' : 'rpB') : live ? 'live' : 'sim') + (live && !RP && pinOn ? ' · ' + t('sesPin') : '');
+  $('bt').textContent =
+    t(RP ? (RP.demo ? 'rpE' : 'rpB') : live ? 'live' : 'sim') + (live && !RP && pinOn ? ' · ' + t('sesPin') : '');
   badge.classList.toggle('on', live && !RP);
 }
 function setLive(v) {
@@ -438,9 +466,9 @@ function bubble(kd, txt) {
   }
   if (nb >= 6 || document.hidden) return;
   var e = document.createElement('div');
-  e.className = 'bub' + (kd === 1 ? ' t' : kd === 2 ? ' a' : '');
+  e.className = 'bub' + ['', ' t', ' a', '', ' f'][kd];
   e.textContent = txt
-    ? kd === 2
+    ? kd === 2 || kd === 4
       ? txt
       : '› ' + txt
     : kd === 1
@@ -449,11 +477,13 @@ function bubble(kd, txt) {
         ? pick(t('alerts'))
         : kd === 3
           ? pick(t('packs'))
-          : pick(words);
-  e.style.left = 8 + Math.random() * 62 + '%';
+          : kd === 4
+            ? t('failT')
+            : pick(words);
   e.style.borderColor = main.rg(0.5);
   e.style.background = main.rg(0.12);
   stage.appendChild(e);
+  wayUp(e);
   nb++;
   setTimeout(function () {
     e.remove();

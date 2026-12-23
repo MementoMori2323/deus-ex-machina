@@ -677,6 +677,7 @@ theme('magic', {
   ring: runeRing,
   chip: vial,
   body: owl,
+  core: [0, 0, 0.18],
   halo: 0.25,
   hot: 0.75,
 });

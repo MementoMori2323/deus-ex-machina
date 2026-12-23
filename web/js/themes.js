@@ -13,12 +13,16 @@ var SKINS = ['cosmos'],
   WORLD = [null],
   NAMES = [{ es: 'Cosmos', en: 'Cosmos', pic: 0 }];
 // main draws the scene; ring the context gauge (or [dash, gap, width, round] for a plain one); chip a tool call;
-// body a subagent; halo and hot say how much the subagent glows and how much Ultracode warms the colours
+// body a subagent; spot and seat, for a theme that doesn't use the circles, where each call and each subagent go; light, for a theme on paper, its colour; halo and hot say how much the subagent glows and how much Ultracode warms the colours
 function theme(id, o) {
   SKINS.push(id);
   PAL.push({ s: o.states, k: o.calls });
   WORLD.push(o);
   NAMES.push(o);
+}
+// What the theme on screen brings, if it brings it
+function its(what) {
+  return SKIN ? WORLD[SKIN][what] : null;
 }
 function setSkin(k) {
   k = ((k % SKINS.length) + SKINS.length) % SKINS.length;
@@ -31,11 +35,13 @@ function setSkin(k) {
   SKINS.forEach(function (n, q) {
     stage.classList.toggle(n, q === k);
   });
+  stage.classList.toggle('light', !!paper());
+  main.sign = null;
   try {
     localStorage.setItem('ca-skin', SKINS[k]);
   } catch (e) {}
   main.ctx.globalCompositeOperation = 'source-over';
-  main.ctx.fillStyle = '#07080d';
+  main.ctx.fillStyle = paper() || '#07080d';
   main.ctx.fillRect(0, 0, main.W, main.H);
   main.fresh = true;
   main.pulse = performance.now() / 1000;

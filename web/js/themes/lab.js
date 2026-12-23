@@ -611,6 +611,7 @@ theme('lab', {
   ring: tubeRing,
   chip: moleculeChip,
   body: microbe,
+  core: [0, 0.05, 0.24],
   halo: 0.24,
   hot: 0.75,
 });

@@ -106,6 +106,11 @@ function cyBuild(W, H, cx, cy, mn) {
       if (L < mn * 0.5 && L > mn * 0.1) CY.hc.push([cx + x, cy + y0, L, rnd(j * 20 + q)]);
     }
   CY.hr = w * 0.88;
+  CY.air = layer(Math.ceil(W / 8), Math.ceil(H / 8));
+  CY.hs = Math.ceil((CY.hr * 2 + 4) * d);
+  CY.hx = layer(CY.hs * 3, CY.hs);
+  CY.fl = back(W, H - CY.hy + 1);
+  CY.ik = '';
   CY.rain = [];
   for (j = 0; j < 150; j++) CY.rain.push([Math.random(), Math.random(), j % 3]);
 }
@@ -118,7 +123,17 @@ function cyCol(d, z) {
   var n = finK.length;
   return n ? KC[finK[Math.max(0, Math.min(n - 1, Math.floor((d + (z - 0.5) * 0.12) * n)))]] : S[3].rgb.join();
 }
-function cyGlow(c, W, cx, hy, fh, fa) {
+// The glow is soft: it is mixed in a small layer, and drawn once
+function cyGlow(o, W, cx, hy, fh, fa) {
+  var c = CY.air.getContext('2d'),
+    top = hy - CY.sh * 1.05,
+    H = CY.sh * 1.05 + fh * 0.8,
+    m = o.ctx,
+    far = 0; // how much of the width is lit, from the centre
+  c.setTransform(CY.air.width / W, 0, 0, CY.air.height / H, 0, (-top * CY.air.height) / H);
+  c.globalCompositeOperation = 'source-over';
+  c.fillStyle = '#000';
+  c.fillRect(0, top, W, H);
   c.globalCompositeOperation = 'lighter';
   for (var j = -5; j <= 5; j++) {
     var d = Math.abs(j) / 5,
@@ -127,6 +142,7 @@ function cyGlow(c, W, cx, hy, fh, fa) {
       r = W * 0.13,
       v;
     if (a < 0.01) continue;
+    far = Math.max(far, Math.min(1, d + 0.26));
     v = puff(cyCol(d, 0.5));
     c.globalAlpha = a * 0.42;
     c.drawImage(v, x - r, hy - CY.sh * 1.05, r * 2, CY.sh * 2.1);
@@ -134,7 +150,50 @@ function cyGlow(c, W, cx, hy, fh, fa) {
     c.drawImage(v, 0, 32, 64, 32, x - r * 0.9, hy, r * 1.8, fh * 0.8);
   }
   c.globalAlpha = 1;
-  c.globalCompositeOperation = 'source-over';
+  if (!far) return;
+  m.globalCompositeOperation = 'lighter';
+  v = CY.air;
+  m.drawImage(v, (v.width / 2) * (1 - far), 0, v.width * far, v.height, cx - (W / 2) * far, top, W * far, H);
+  m.globalCompositeOperation = 'source-over';
+}
+// The lines of the floor that run to the horizon never move, and a cell of the honeycomb is always the same:
+// both are drawn once, and again only when the color changes
+function cyInk(o, hy, fh, al) {
+  var k = ints(o.col) + '|' + al,
+    d = res(),
+    n = CY.hs,
+    c,
+    j,
+    g;
+  if (CY.ik === k) return;
+  CY.ik = k;
+  c = CY.fl.getContext('2d');
+  c.clearRect(0, 0, o.W, fh + 1);
+  c.strokeStyle = cyFloor(c, o, 0, fh, al, 1);
+  c.beginPath();
+  for (j = -22; j <= 22; j++) {
+    c.moveTo(o.cx + j * o.W * 0.028, 0);
+    c.lineTo(o.cx + j * o.W * 0.16, fh);
+  }
+  c.stroke();
+  c = CY.hx.getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, n * 3, n);
+  for (j = 0; j < 3; j++) {
+    c.setTransform(d, 0, 0, d, (j + 0.5) * n, n / 2);
+    c.beginPath();
+    hex(c, 0, 0, CY.hr, 0);
+    strokes(c, ints(o.col), [0.13, 0.34, 0.8][j] * al, 1.2);
+    c.fillStyle = o.rg([0, 0.05, 0.18][j]);
+    c.fill();
+  }
+}
+function cyFloor(c, o, y, fh, al, pw) {
+  var g = c.createLinearGradient(0, y, 0, y + fh);
+  g.addColorStop(0, o.rg(0.08 * pw));
+  g.addColorStop(0.25, o.rg(0.34 * al * pw));
+  g.addColorStop(1, o.rg(0.62 * al * pw));
+  return g;
 }
 function cyLit(c, hy, fa, tt) {
   var B = {},
@@ -295,31 +354,22 @@ function cyber(o, tt, dt) {
   c.fillStyle = g;
   c.fillRect(0, hy - H * 0.34, W, H * 0.34);
   var lit = fa > FIN && fa < 8.2 && finO > 0;
-  if (lit) cyGlow(c, W, cx, hy, fh, fa);
+  if (lit) cyGlow(o, W, cx, hy, fh, fa);
   c.globalAlpha = 0.12 + 0.88 * pw;
   c.drawImage(CY.sky, 0, hy - CY.sh, W, CY.sh);
   c.globalAlpha = 1;
   if (lit) cyLit(c, hy, fa, tt);
   // floor
   CY.g += dt * mv * (0.35 + 0.7 * w[1] + 2.6 * w[2] + 0.4 * w[4] - 3.2 * w[5]);
-  g = c.createLinearGradient(0, hy, 0, H);
-  g.addColorStop(0, rg(0.08 * pw));
-  g.addColorStop(0.25, rg(0.34 * al * pw));
-  g.addColorStop(1, rg(0.62 * al * pw));
-  c.strokeStyle = g;
-  c.lineWidth = 1;
-  c.beginPath();
-  for (j = -22; j <= 22; j++) {
-    c.moveTo(cx + j * W * 0.028, hy);
-    c.lineTo(cx + j * W * 0.16, H);
-  }
+  cyInk(o, hy, fh, al);
+  c.globalAlpha = pw;
+  c.drawImage(CY.fl, 0, Math.round(hy * res()) / res(), CY.fl.width / res(), CY.fl.height / res());
+  c.globalAlpha = 1;
+  c.fillStyle = cyFloor(c, o, hy, fh, al, pw);
   for (j = 0; j < 14; j++) {
     f = ((((j + CY.g) % 14) + 14) % 14) / 14;
-    y = hy + fh * Math.pow(f, 2.3);
-    c.moveTo(0, y);
-    c.lineTo(W, y);
+    c.fillRect(0, hy + fh * Math.pow(f, 2.3) - 0.5, W, 1);
   }
-  c.stroke();
   c.fillStyle = rg(0.55 * al * pw);
   c.fillRect(0, hy, W, 1);
   c.globalCompositeOperation = 'lighter';
@@ -387,29 +437,27 @@ function cyber(o, tt, dt) {
     for (q = 1; q < 3; q++) c.fillRect(T.p[q][0] - 2, T.p[q][1] - 2, 4, 4);
   }
   // honeycomb: a wave on every change of state, and it stays lit when the turn is done
-  var B = [[], [], []],
-    wave = age * mn * 0.42;
-  if (age < 1.7 || w[3] > 0.04) {
+  var wave = age * mn * 0.42,
+    z = CY.hs;
+  r = res();
+  if (age < 1.7 || w[3] > 0.04)
     CY.hc.forEach(function (h) {
       var b = Math.max(0, 1 - Math.abs(h[2] - wave) / (mn * 0.075)) * Math.max(0, 1 - age / 1.7) * o.pa * 1.5;
       b = Math.max(b, w[3] * (0.06 + 0.2 * Math.max(0, Math.sin(tt * 1.3 * sc + h[3] * 40))));
-      if (b > 0.04) B[b > 0.45 ? 2 : b > 0.18 ? 1 : 0].push(h);
+      if (b < 0.04) return;
+      b = b > 0.45 ? 2 : b > 0.18 ? 1 : 0;
+      c.drawImage(
+        CY.hx,
+        b * z,
+        0,
+        z,
+        z,
+        Math.round(h[0] * r - z / 2) / r,
+        Math.round(h[1] * r - z / 2) / r,
+        z / r,
+        z / r,
+      );
     });
-    B.forEach(function (L, z) {
-      if (!L.length) return;
-      c.beginPath();
-      L.forEach(function (h) {
-        hex(c, h[0], h[1], CY.hr, 0);
-      });
-      c.lineWidth = 1.2;
-      c.strokeStyle = rg([0.13, 0.34, 0.8][z] * al);
-      c.stroke();
-      if (z) {
-        c.fillStyle = rg([0, 0.05, 0.18][z]);
-        c.fill();
-      }
-    });
-  }
   // core rings
   var blink = 0.55 + 0.45 * (Math.sin(tt * 7 * sc) > 0 ? 1 : 0);
   for (j = 0; j < 5; j++) {

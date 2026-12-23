@@ -516,6 +516,7 @@ theme('swarm', {
   ring: plugRing,
   chip: lensChip,
   body: sentry,
+  core: [0, 0, 0.26],
   halo: 0.26,
   hot: 0.8,
 });

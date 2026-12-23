@@ -94,14 +94,16 @@ function crewDraw(c, cx, cy, mn, tt, dt) {
       Y = Math.sin(a) * r * sq;
     return [cx + X * ct - Y * sn, cy - (isAmb() ? mn * 0.045 : 0) + X * sn + Y * ct];
   }
+  var seat = its('seat'), // a theme can seat them somewhere else than in orbit
+    home = claudeAt(cx, cy, mn);
   c.lineWidth = 1;
-  c.strokeStyle = 'rgba(255,255,255,.10)';
-  for (j = 0; j < (two ? 2 : 1); j++) {
+  c.strokeStyle = pale(paper() ? 0.2 : 0.1);
+  for (j = 0; j < (two ? 2 : 1) && !seat; j++) {
     c.beginPath();
     c.ellipse(cx, cy - (isAmb() ? mn * 0.045 : 0), rad[j], rad[j] * sq, tl, 0, 6.283);
     c.stroke();
   }
-  if (D3)
+  if (D3 && !seat)
     planets.sort(function (a, b) {
       return (a.dz || 0) < (b.dz || 0) ? 1 : -1;
     }); // far ones first (the loop runs backwards)
@@ -135,15 +137,24 @@ function crewDraw(c, cx, cy, mn, tt, dt) {
     a = p.off + orb - 2.2;
     r = p.r * e;
     g = at(r, a);
+    p.dz = Math.sin(a);
+    if (seat) {
+      // it comes out of Claude to its place, and goes back when it is done
+      if (j >= 0 || !p.to) p.to = seat(Math.max(0, j), Math.max(1, n), cx, cy, mn, tt, p);
+      p.at3 = p.at3 || p.to.slice();
+      for (f = 0; f < 3; f++) p.at3[f] += (p.to[f] - p.at3[f]) * (rm ? 1 : Math.min(1, dt * 3));
+      g = [home[0] + (p.at3[0] - home[0]) * e, home[1] + (p.at3[1] - home[1]) * e];
+      p.dz = 0;
+    }
     x = p.x = g[0];
     y = p.y = g[1];
-    p.dz = Math.sin(a);
     var ds = D3 ? 1 + 0.34 * p.dz : 1;
     for (j = 0; j < 3; j++) p.col[j] += (S[d.st].rgb[j] - p.col[j]) * Math.min(1, dt * 4);
     col = (p.col[0] | 0) + ',' + (p.col[1] | 0) + ',' + (p.col[2] | 0);
     R = k * (8 + Math.min(6, Math.log(1 + d.n) * 2.2)) * (0.5 + 0.5 * e) * ds * (D3 ? 1.15 : 1);
+    if (seat) R = p.at3[2] * (0.5 + 0.5 * e);
     c.lineCap = 'round';
-    for (j = 0; j < 14 && !p.out; j++) {
+    for (j = 0; j < 14 && !p.out && !seat; j++) {
       c.lineWidth = 2 * k * (1 - j / 14);
       c.strokeStyle = 'rgba(' + col + ',' + 0.32 * (1 - j / 14) + ')';
       g = at(r, a - (j + 1) * 0.045 - R / r);
@@ -153,7 +164,7 @@ function crewDraw(c, cx, cy, mn, tt, dt) {
       c.lineTo(f[0], f[1]);
       c.stroke();
     }
-    if (e < 1) {
+    if (e < 1 && !seat) {
       c.lineWidth = 1.5 * k;
       c.strokeStyle = 'rgba(' + col + ',' + 0.7 * (1 - e) + ')';
       c.beginPath();
@@ -201,13 +212,13 @@ function crewDraw(c, cx, cy, mn, tt, dt) {
     }
     if (hov === p) {
       c.lineWidth = 1.5;
-      c.strokeStyle = 'rgba(255,255,255,.85)';
+      c.strokeStyle = pale(0.85);
       c.beginPath();
       c.arc(x, y, R + 10 * k, 0, 6.283);
       c.stroke();
     }
     var cs = d.calls || [];
-    for (j = 0; j < cs.length; j++) {
+    for (j = 0; j < cs.length && !seat; j++) {
       var on = cs[j].charAt(1) === '~',
         m = (d.n - cs.length + j) * 2.399 + tt * 0.35 * sc,
         mr = R + (7 + ((d.n - cs.length + j) % 2) * 4) * k,
@@ -221,18 +232,11 @@ function crewDraw(c, cx, cy, mn, tt, dt) {
       c.arc(mx, my, (on ? 2.6 + 0.8 * Math.sin(tt * 8) : 1.9) * k, 0, 6.283);
       c.fill();
     }
-    var lw = p.el.offsetWidth || 132,
-      ly = y + R + 13 * k,
-      lx = Math.max(4, Math.min(cx * 2 - lw - 4, x - lw / 2));
-    p.el.style.transform =
-      'translate(' +
-      lx.toFixed(1) +
-      'px,' +
-      ly.toFixed(1) +
-      'px)' +
-      (D3 ? ' scale(' + (0.92 + 0.1 * p.dz).toFixed(3) + ')' : '');
-    if (!p.out && D3) p.el.style.opacity = (0.82 + 0.18 * p.dz).toFixed(2);
+    p.R = R * ((seat && p.to[3]) || 1); // how far its drawing reaches
+    p.ls = D3 && !seat ? 0.92 + 0.1 * p.dz : 1;
+    p.lo = D3 && !seat ? 0.82 + 0.18 * p.dz : 1;
   }
+  labels(act, cx, cy, mn, k, tt, dt);
 }
 // demo crew
 var ag = [

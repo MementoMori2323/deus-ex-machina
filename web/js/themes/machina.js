@@ -803,6 +803,7 @@ theme('machina', {
   ring: dial,
   chip: coin,
   body: seraph,
+  core: [0, 0, 0.19],
   halo: 0.26,
   hot: 0.8,
 });

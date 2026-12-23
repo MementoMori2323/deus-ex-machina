@@ -500,6 +500,7 @@ theme('glass', {
   ring: [0.84, 0.16, 8, 0],
   chip: quarry,
   body: lancet,
+  core: [0, 0, 0.27],
   halo: 0.3,
   hot: 0.7,
 });

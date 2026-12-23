@@ -617,6 +617,7 @@ theme('samurai', {
   ring: bladeRing,
   chip: shuriken,
   body: lantern,
+  core: [0, 0.06, 0.2],
   halo: 0.36,
   hot: 0.7,
 });

@@ -296,7 +296,7 @@ function sess(p) {
 }
 function later(s, ms, fn) { clearTimeout(s.timer); s.timer = setTimeout(() => { s.timer = null; fn(); }, ms); }
 function setSt(s, st) { clearTimeout(s.timer); s.timer = null; s.st = st; s.alert = null; }
-// kind: permission, tool or api. what: the tool call or error it is about
+// Only for what needs you. kind: permission or api. what: the tool call or error it is about
 function setAlert(s, kind, what) { setSt(s, ST.ALERT); s.alert = { kind, what: what || '', at: Date.now() }; }
 // Claude Code has no "permission granted" event, but it hides the status line while a
 // prompt is open and runs it again as soon as you answer: that is the signal.
@@ -310,6 +310,13 @@ function answered(s) {
   if (c) c.t0 = Date.now(); // the wait for you is not the tool's time
   setSt(s, ST.TOOL);
 }
+// The call that was waiting for you has ended, well or badly, so you answered: for when the status line doesn't tell.
+// Any other call that ends meanwhile leaves the alert where it is.
+function settled(s, p) {
+  const a = s.alert;
+  if (a && a.kind === 'permission' && a.what === toolLabel(p.tool_name, p.tool_input)) setSt(s, ST.TOOL);
+}
+const rest = (s) => later(s, 1500, () => { if (s.st === ST.TOOL) { s.st = ST.THINK; broadcast(); } });
 // ---------- subagents ----------
 function newSub(s, id, name, type) {
   if (s.subs.length >= 32) return null;
@@ -418,6 +425,7 @@ function handle(p, env) {
       break;
     case 'PostToolUse':
       sumCall(s, p, false);
+      settled(s, p);
       if (fromSub) { subCallEnd(s, p, ''); break; }
       callEnd(s, p, '');
       if (AGENT_TOOLS.has(p.tool_name)) {
@@ -426,19 +434,18 @@ function handle(p, env) {
         if (sub && p.tool_response && p.tool_response.status === 'async_launched') { sub.bg = true; s.reports.add(sub.tid); }
         if (sub && !sub.bg) finishSub(s, sub);
       }
-      later(s, 1500, () => { if (s.st === ST.TOOL) { s.st = ST.THINK; broadcast(); } });
+      rest(s);
       break;
-    case 'PostToolUseFailure': {
+    case 'PostToolUseFailure': // Claude goes on by itself: the page marks the call, and nothing waits for you
       sumCall(s, p, true);
+      settled(s, p);
       if (fromSub) { subCallEnd(s, p, '!'); break; }
       callEnd(s, p, '!');
       if (AGENT_TOOLS.has(p.tool_name)) finishSub(s, s.subs.find((x) => x.tid && x.tid === p.tool_use_id));
       out.tool = toolLabel(p.tool_name, p.tool_input);
       out.note = String(p.error || 'Tool error').split('\n')[0].slice(0, 32);
-      setAlert(s, 'tool', out.tool);
-      later(s, 2500, () => { if (s.st === ST.ALERT) { s.st = ST.THINK; broadcast(); } });
+      rest(s);
       break;
-    }
     case 'PermissionRequest':
       setAlert(s, 'permission', toolLabel(p.tool_name, p.tool_input));
       if (p.agent_id) { const sub = subFor(s, p, true); if (sub) sub.st = ST.ALERT; }

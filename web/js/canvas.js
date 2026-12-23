@@ -8,6 +8,12 @@ fx.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none;z-index:1
 var camEl = $('cam');
 camEl.appendChild(fx);
 camEl.appendChild(agEl);
+// The words over the scene grow with it, so they read the same from the sofa on any monitor. They are drawn for 1280x720
+// and never get smaller than that
+var TX = 1;
+function wordSize(w, h) {
+  return Math.max(1, Math.min(w / 1280, h / 720));
+}
 // Sharpness adapts to the machine: full resolution when it keeps up, fewer pixels when it doesn't
 function sized() {
   fitAll();
@@ -16,6 +22,8 @@ function fitAll(anew) {
   setRes();
   hw = hcv.width = hcv.parentNode.clientWidth;
   hcv.height = 12;
+  TX = wordSize(stage.clientWidth, stage.clientHeight);
+  stage.style.setProperty('--u', TX.toFixed(3) + 'px');
   if (!main.fit(anew === true)) return;
   main.fresh = true;
   var r = { width: stage.clientWidth, height: stage.clientHeight },
