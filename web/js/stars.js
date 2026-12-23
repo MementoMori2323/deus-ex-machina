@@ -354,7 +354,7 @@ function starsDraw(c, cx, cy, mn, tt) {
     }
     if (s.f === '!') {
       c.lineWidth = 2.2 * k;
-      c.strokeStyle = 'rgba(255,92,70,' + dim + ')';
+      c.strokeStyle = 'rgba(' + (paper() ? '178,32,16,' : '255,92,70,') + dim + ')';
       z = 4.2 * g;
       c.beginPath();
       c.moveTo(x - z, y - z);
@@ -454,9 +454,9 @@ function fxDraw(tt, W, H) {
   floor(c, W, H, tt);
   CUd += (CU - CUd) * (1 - Math.exp(-fdt * 7.5));
   c.save();
-  if (main.sign) {
+  var sg = main.sign;
+  if (sg && !sg[5]) {
     // a theme's sign ([left, top, right, bottom, margin]) is in front of the ring and the calls
-    var sg = main.sign;
     c.beginPath();
     c.rect(0, 0, W, H);
     c.rect(sg[0] - sg[4], sg[1] - sg[4], sg[2] - sg[0] + 2 * sg[4], sg[3] - sg[1] + 2 * sg[4]);
@@ -482,6 +482,13 @@ function fxDraw(tt, W, H) {
   awayDraw(c, cx, cy, mn, tt);
   starsDraw(c, cx, cy, mn, tt);
   c.restore();
+  if (sg && sg[5]) {
+    // it is no box: the theme draws it again here, to rub out what it has in front
+    c.save();
+    c.globalCompositeOperation = 'destination-out';
+    sg[5](c);
+    c.restore();
+  }
   failDraw(c, cx, cy, mn, tt);
   c.lineCap = 'round';
   crewDraw(c, cx, cy, mn, tt, fdt);

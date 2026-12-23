@@ -1,6 +1,6 @@
 // Atlas: an explorer's map on old paper. Claude is the compass rose, and every call draws a stretch of an island
 // that is different each turn
-var ATL = { sd: 5.3, key: '', bg: null, fold: null, nd: -1.57, nv: 0, qx: 0, qy: 0, step: 0, held: 0 },
+var ATL = { sd: 5.3, key: '', bg: null, fold: null, nd: -1.57, nv: 0, qx: 0, qy: 0, ql: 1, step: 0, held: 0 },
   ATN = 24, // stretches of coast in one lap of the island
   ATS = 8, // points in each
   ATI = '58,38,18', // the ink
@@ -607,56 +607,74 @@ function atlNeedle(c, r, y) {
   c.lineTo(0, y + r * 0.085);
   c.closePath();
 }
-// Thinking: a pair of dividers walks around the coast, measuring
-function atlDividers(c, o, a, col) {
+// A pair of dividers walks around the coast while Claude thinks, measuring. The rest of the turn it stands on its last
+// step, so that it does not come and go with every call. The hinge is always towards the compass, in sight
+// on: how much it is thinking
+function atlDividers(c, o, a, on, col) {
   var mn = o.mn,
     u = ATL.step,
     n = Math.floor(u),
     f = ramp(u - n, 0.1, 0.9),
     dl = 0.46,
-    r = mn * 0.305,
+    r = mn * 0.335,
+    leg = mn * 0.176,
+    k = Math.max(1, mn / 560),
+    A,
+    B,
+    T,
     j,
     q,
     b,
-    k = Math.max(1, mn / 560);
-  function on(z) {
+    x,
+    y;
+  function at(z) {
     return [o.cx + Math.cos(z) * r, o.cy + Math.sin(z) * r];
   }
   // the steps already taken
   c.lineCap = 'round';
   for (j = 0; j < 11; j++) {
     b = (n - j) * dl;
-    q = Math.max(0, 1 - (j + f) / 11);
+    q = Math.max(0, 1 - (j + f) / 11) * (0.4 + 0.6 * on);
     c.beginPath();
     c.arc(o.cx, o.cy, r, b - dl, b);
     c.setLineDash([mn * 0.007, mn * 0.011]);
     strokes(c, col, 0.85 * a * q, 1.7 * k);
     c.setLineDash([]);
-    b = on(b);
+    b = at(b);
     c.beginPath();
     c.arc(b[0], b[1], mn * 0.0052, 0, 6.283);
     c.fillStyle = 'rgba(' + col + ',' + a * q + ')';
     c.fill();
   }
-  var A = on(n * dl), // the leg that stands
-    B = on((n - 1 + 2 * f) * dl), // the one that swings
-    up = mn * 0.21,
-    T;
-  B[1] -= Math.sin(f * 3.1416) * mn * 0.035;
-  T = [(A[0] + B[0]) / 2 + mn * 0.012 * Math.sin(u * 3.14), (A[1] + B[1]) / 2 - up];
+  A = at(n * dl); // the leg that stands
+  B = at((n - 1 + 2 * f) * dl); // the one that swings
+  // both are as long: they close as one passes the other
+  x = (A[0] + B[0]) / 2 - o.cx;
+  y = (A[1] + B[1]) / 2 - o.cy;
+  q = Math.hypot(x, y) || 1;
+  b = Math.hypot(A[0] - B[0], A[1] - B[1]) / 2;
+  b = 1 - Math.sqrt(Math.max(0, leg * leg - b * b)) / q;
+  T = [o.cx + x * b, o.cy + y * b];
+  x /= q;
+  y /= q;
+  b = Math.sin(f * 3.1416) * 0.1; // off the paper
+  B = [B[0] + (T[0] - B[0]) * b, B[1] + (T[1] - B[1]) * b];
   c.globalAlpha = a;
-  [
-    [A, 0],
-    [B, 1],
-  ].forEach(function (g) {
-    var F = g[0],
-      dx = F[0] - T[0],
+  // its shadow on the chart
+  c.beginPath();
+  [A, B].forEach(function (F) {
+    c.moveTo(T[0] + mn * 0.014, T[1] + mn * 0.02);
+    c.lineTo(F[0] + mn * 0.002, F[1] + mn * 0.003);
+  });
+  strokes(c, '70,42,12', 0.17, mn * 0.013);
+  [A, B].forEach(function (F, i) {
+    var dx = F[0] - T[0],
       dy = F[1] - T[1],
       l = Math.hypot(dx, dy) || 1,
       nx = (-dy / l) * mn * 0.0085,
       ny = (dx / l) * mn * 0.0085,
-      mx = T[0] + dx * 0.62,
-      my = T[1] + dy * 0.62;
+      mx = T[0] + dx * 0.6,
+      my = T[1] + dy * 0.6;
     c.beginPath();
     c.moveTo(mx, my);
     c.lineTo(F[0], F[1]);
@@ -667,31 +685,38 @@ function atlDividers(c, o, a, col) {
     c.lineTo(mx + nx, my + ny);
     c.lineTo(T[0] + nx * 0.7, T[1] + ny * 0.7);
     c.closePath();
-    c.fillStyle = g[1] ? '#e2b453' : '#c08f34';
+    c.fillStyle = i ? '#e2b453' : '#c08f34';
     c.fill();
     strokes(c, ATI, 0.95, 1.2 * k);
   });
+  c.save();
+  c.translate(T[0], T[1]);
+  c.rotate(Math.atan2(y, x) - 1.5708);
+  c.beginPath();
+  c.rect(-mn * 0.005, -mn * 0.04, mn * 0.01, mn * 0.026);
+  c.fillStyle = '#c08f34';
+  c.fill();
+  strokes(c, ATI, 0.95, 1.2 * k);
+  c.restore();
   c.beginPath();
   c.arc(T[0], T[1], mn * 0.0175, 0, 6.283);
   c.fillStyle = '#e2b453';
   c.fill();
   strokes(c, ATI, 0.95, 1.4 * k);
   c.beginPath();
-  c.rect(T[0] - mn * 0.005, T[1] - mn * 0.042, mn * 0.01, mn * 0.026);
-  c.fillStyle = '#c08f34';
-  c.fill();
-  strokes(c, ATI, 0.95, 1.2 * k);
+  c.arc(T[0], T[1], mn * 0.0055, 0, 6.283);
+  strokes(c, ATI, 0.8, 1.1 * k);
   c.globalAlpha = 1;
 }
 // At work: the quill
-// lean: -1 to the left, 1 to the right
+// lean: to the left below zero, to the right above it
 function atlQuill(c, x, y, L, col, a, lean) {
   var j;
   c.save();
   c.globalAlpha = a;
   c.translate(x, y);
   c.save();
-  c.rotate(-1.5708 + 0.85 * lean);
+  c.rotate(-1.5708 + 0.5 * lean + 0.35 * Math.max(-1, Math.min(1, lean)));
   c.fillStyle = 'rgba(70,42,12,.16)';
   c.beginPath();
   c.ellipse(L * 0.62, L * 0.08, L * 0.42, L * 0.07, 0, 0, 6.283);
@@ -859,15 +884,18 @@ function atlBeast(c, o, up, tt, col) {
   // the neck and the head, to the right
   var hx = 0.525 + 0.012 * sway,
     hy = -0.125 + 0.01 * Math.sin(tt * 2.3 * sc),
-    B = [
-      [0.6, 0.44],
-      [0.46, 0.24],
-      [0.86, 0.14],
-      [0.8 + 0.01 * sway, -0.12],
-      [0.72, -0.36],
-      [hx + 0.06, -0.33],
-      [hx - 0.01, hy],
-    ];
+    hl = 0.235 * (0.8 + 0.2 * ramp(sx, 0.6, 1)), // on a narrow page the head is smaller, and keeps off Claude
+    B;
+  hx = Math.max(hx * sx, 0.155 + hl * 1.1 + 0.012 * sway);
+  B = [
+    [0.6 * sx, 0.44],
+    [0.46 * sx, 0.24],
+    [0.86 * sx, 0.14],
+    [(0.8 + 0.01 * sway) * sx, -0.12],
+    [0.72 * sx, -0.36],
+    [hx + 0.06 * sx, -0.33],
+    [hx - 0.01, hy],
+  ];
   sea(0.31, function () {
     var P = [];
     for (var i = 0; i <= 26; i++) {
@@ -877,15 +905,16 @@ function atlBeast(c, o, up, tt, col) {
         S = S.slice(1).map(function (p, z) {
           return [S[z][0] + (p[0] - S[z][0]) * t, S[z][1] + (p[1] - S[z][1]) * t];
         });
-      P.push([S[0][0] * mn * sx, S[0][1] * mn]);
+      P.push([S[0][0] * mn, S[0][1] * mn]);
     }
     body(P, 0.064, 0.036, true); // the crest behind, the belly towards the island
-    c.translate(hx * mn * sx, hy * mn);
+    c.translate(hx * mn, hy * mn);
     c.rotate(-0.2 + 0.05 * sway);
-    atlHead(c, mn * 0.235, tt, col, skin, k);
+    atlHead(c, mn * hl, tt, col, skin, k);
   });
   foam(0.585, 0.315, 0.105);
   c.restore();
+  return [o.cx + (hx - hl * 1.1) * mn, o.cy - 0.42 * mn, o.cx + 0.9 * sx * mn, o.cy + 0.31 * mn, 0]; // from the snout to the neck
 }
 // It faces left; h is how long it is
 function atlHead(c, h, tt, col, skin, k) {
@@ -927,6 +956,20 @@ function atlHead(c, h, tt, col, skin, k) {
   c.moveTo(0.05 * h, -0.09 * h);
   c.lineTo(0.4 * h, -0.33 * h);
   strokes(c, ATI, 1, 1.8 * k);
+  // inside the mouth
+  c.beginPath();
+  c.moveTo(0.02 * h, 0.12 * h);
+  c.lineTo(-0.3 * h, 0.03 * h);
+  c.lineTo(-0.94 * h, 0);
+  c.quadraticCurveTo(
+    -0.66 * h,
+    0.13 * h,
+    (-0.16 - 0.72 * Math.cos(jaw) + 0.1 * Math.sin(jaw)) * h,
+    (0.08 + 0.72 * Math.sin(jaw) + 0.1 * Math.cos(jaw)) * h,
+  );
+  c.closePath();
+  c.fillStyle = 'rgb(' + mixTo(col, [40, 8, 6], 0.72) + ')';
+  c.fill();
   // the lower jaw, with the tongue
   c.save();
   c.translate(-0.16 * h, 0.08 * h);
@@ -1146,30 +1189,42 @@ function atlas(o, tt, dt) {
     true,
   );
   atlLand(c, o, stars, f, tt, w[3]);
-  if (w[1] > 0.02) {
-    ATL.step += dt * (0.9 + 0.5 * M) * 0.62 * mv;
-    atlDividers(c, o, ramp(w[1], 0.02, 0.7), col);
-  }
+  // the dividers are out for as long as the turn lasts; when it stops thinking they end the step and stand
+  a = dt * (0.9 + 0.5 * M) * 0.62 * mv;
+  q = Math.ceil(ATL.step) * 0.46 + 1.12;
+  q = Math.atan2(Math.sin(q), Math.cos(q));
+  // when the monster comes out they walk to the top, away from it and from the card
+  if (w[4] > 0.3 && Math.abs(q) > 0.24) ATL.step -= 2.5 * a * Math.sign(q);
+  else ATL.step = w[1] > 0.4 ? ATL.step + a : Math.min(Math.ceil(ATL.step), ATL.step + a);
+  a = 1 - w[0] - w[3];
+  if (a > 0.02) atlDividers(c, o, ramp(a, 0.02, 0.7), w[1], col);
+  o.sign = null;
   if (w[4] > 0.01) {
-    atlBeast(c, o, ramp(w[4], 0, 0.95), tt, col);
+    var up = ramp(w[4], 0, 0.95);
+    o.sign = atlBeast(c, o, up, tt, col);
+    // it comes out in front of the circle: that is drawn later, so it is rubbed out where the monster is
+    o.sign.push(function (d) {
+      atlBeast(d, o, up, tt, col);
+    });
     atlWords(
       c,
       cx,
       cy,
-      mn * 0.352,
-      2.2,
+      mn * 0.338,
+      W < mn * 1.3 ? -2.25 : -2.5, // clear of the card and of the monster
       'HIC SVNT DRACONES',
-      mn * 0.034,
+      mn * (W < mn * 1.3 ? 0.028 : 0.031),
       mixTo(col, [60, 10, 0], 0.4),
       ramp(w[4], 0.4, 1),
-      true,
     );
   }
   if (w[5] < 0.4) atlRose(c, cx, cy, ATL.r, ATL.rot, ATL.nd, col, tt); // folded, it is drawn on top
-  // the quill follows the shore as it is drawn, and writes on while the call lasts
-  if (w[2] > 0.02) {
+  // the quill follows the shore as it is drawn, and writes on while the call lasts. Between two calls it waits there
+  q = w[2] + (last ? w[1] : 0);
+  if (q > 0.02) {
     x = 0.33;
     y = 0.02;
+    p = [x, y];
     if (last) {
       f = tt - last.t0;
       p = f < 0.9 && last.n < ATN ? atlEdge(atlIsle(stars), ((last.n % ATN) + ramp(f, 0, 0.9)) * ATS) : atlSpot(last.n);
@@ -1177,17 +1232,20 @@ function atlas(o, tt, dt) {
       x = p[0] + a * 0.011 * Math.sin(tt * 13 * mv) + 0.02 * (1 - a);
       y = p[1] + a * 0.005 * Math.sin(tt * 21 * mv) - 0.03 * (1 - a);
     }
-    f = w[2] < 0.1 ? 1 : 1 - Math.exp(-dt * 10);
+    f = q < 0.1 ? 1 : 1 - Math.exp(-dt * 10);
     ATL.qx += (x - ATL.qx) * f;
     ATL.qy += (y - ATL.qy) * f;
+    // it leans outwards: off the compass when it writes below, and into view when it writes at the top
+    a = (p[0] < 0 ? -1 : 1) * (1 + 1.4 * ramp(p[1], -0.04, 0.12) + 1.3 * ramp(-p[1], 0.04, 0.2));
+    ATL.ql += (a - ATL.ql) * (q < 0.1 ? 1 : 1 - Math.exp(-dt * 5));
     atlQuill(
       c,
       cx + ATL.qx * mn,
       cy + ATL.qy * mn,
       mn * 0.23,
       col,
-      ramp(w[2], 0.02, 0.6),
-      Math.max(-1, Math.min(1, ATL.qx * 9)) + 0.09 * Math.sin(tt * 6 * mv),
+      ramp(q, 0.02, 0.6),
+      ATL.ql + 0.09 * Math.sin(tt * 6 * mv) * w[2],
     );
   }
   shock(c, o, age, 0.12);
@@ -1197,21 +1255,59 @@ function atlas(o, tt, dt) {
   }
   atlBurn(o, tt, dt);
 }
-// Ultracode burns the edge of the sheet
+// Ultracode burns the sheet from the foot of the view, with the flames of an engraving
 function atlBurn(o, tt, dt) {
   var c = o.ctx,
-    r = o.H * 0.075 * UL,
-    x;
+    mn = o.mn,
+    k = Math.max(1, mn / 560),
+    foot = inSight()[1],
+    F = 0,
+    n = Math.ceil(o.W / (mn * 0.052)),
+    s = o.W / n,
+    j,
+    q,
+    x,
+    h,
+    b,
+    z;
   if (UL < 0.01) return;
-  c.beginPath();
-  c.moveTo(0, o.H);
-  for (x = 0; x <= o.W + 12; x += 12)
-    c.lineTo(x, o.H - r * (0.45 + 0.55 * rnd(Math.floor(x / 12) + 5) + 0.12 * Math.sin(x * 0.02 + tt * 0.6)));
-  c.lineTo(o.W, o.H);
-  c.closePath();
-  c.fillStyle = 'rgba(36,16,6,' + 0.85 * UL + ')';
-  c.fill();
-  strokes(c, '255,120,30', 0.8 * UL, 2.5 * Math.max(1, o.mn / 560));
+  for (j = 0; j < 6; j++) F += o.w[j] * FF[j] * UL;
+  // the paper goes brown, then black
+  [
+    [0.042, '120,66,18', 0.35],
+    [0.026, '36,16,6', 0.9],
+  ].forEach(function (g, i) {
+    c.beginPath();
+    c.moveTo(0, o.H);
+    for (x = 0; x <= o.W + 12; x += 12)
+      c.lineTo(
+        x,
+        foot - mn * g[0] * UL * (0.5 + 0.5 * rnd(Math.floor(x / 12) + 5) + 0.14 * Math.sin(x * 0.02 + tt * 0.6)),
+      );
+    c.lineTo(o.W, o.H);
+    c.closePath();
+    c.fillStyle = 'rgba(' + g[1] + ',' + g[2] * UL + ')';
+    c.fill();
+    if (i) strokes(c, '255,120,30', 0.85 * UL, 2.2 * k);
+  });
+  // the flames, one inside another
+  c.lineJoin = 'round';
+  for (q = 0; q < 3; q++) {
+    c.beginPath();
+    for (j = -1; j <= n; j++) {
+      x = (j + 0.5 + 0.5 * (rnd(j + 40) - 0.5)) * s;
+      h = 0.5 + 0.3 * Math.sin(tt * 3.1 * sc + j * 2.4) + 0.2 * Math.sin(tt * 5.3 * sc + j * 4.1);
+      h = mn * 0.15 * F * (0.3 + 0.7 * rnd(j + 80)) * (0.55 + 0.45 * h) * (1 - 0.3 * q);
+      b = s * (0.62 - 0.17 * q);
+      z = s * 0.5 * Math.sin(tt * 2.3 * sc + j * 1.7) * (1 - 0.25 * q);
+      c.moveTo(x - b, foot + 2);
+      c.bezierCurveTo(x - b * 1.15, foot - h * 0.42, x - b * 0.1 - z * 0.4, foot - h * 0.5, x + z, foot - h);
+      c.bezierCurveTo(x + z * 0.5 + b * 0.35, foot - h * 0.62, x + b * 1.15, foot - h * 0.4, x + b, foot + 2);
+    }
+    c.fillStyle = 'rgba(' + ['214,70,26', '242,140,40', '255,214,112'][q] + ',' + 0.95 * UL + ')';
+    c.fill();
+    if (q < 2) strokes(c, ATI, (q ? 0.35 : 0.85) * UL, (q ? 0.9 : 1.4) * k);
+  }
   fire(o, tt, dt, sc, 0.95);
 }
 // Compacting: the sheet folds like a screen, and breathes while it is shut
@@ -1282,13 +1378,18 @@ function atlFold(o, e, tt, kept) {
 }
 
 // ---------- on the scene ----------
+// The ships sail round the island and never over it. On a wide view they go out through the sides of the circle
+function atlCourse(cx, cy, mn) {
+  var band = Math.max(0, (cy - inSight()[2]) / mn);
+  return [mn * Math.max(0.36, Math.min(0.58, cx / mn / 1.05 - 0.09)), mn * Math.max(0.31, Math.min(0.5, band - 0.05))];
+}
 // A subagent: a ship under sail
 function atlShip(c, x, y, R, k, col, d, tt, ph, a) {
   var s = R * 1.25,
     on = d.st === 2,
     puff_ =
       0.24 + (on ? 0.1 * Math.sin(tt * 5 * sc + ph) + 0.1 : d.st === 3 ? -0.12 : 0.04 * Math.sin(tt * 1.6 * sc + ph)),
-    turn = Math.max(-1, Math.min(1, -Math.sin(a) * 5)); // it comes about at both ends of its course
+    turn = Math.max(-1, Math.min(1, -Math.sin(a) * 14)); // it comes about at both ends of its course
   if (Math.abs(turn) < 0.25) turn = turn < 0 ? -0.25 : 0.25;
   c.save();
   c.translate(x, y + Math.sin(tt * 2 * sc + ph) * s * 0.07);
@@ -1547,6 +1648,7 @@ theme('atlas', {
   en: 'Atlas',
   pic: 19,
   light: '#e8dbbb',
+  burns: true,
   // idle, thinking, tools, done, needs you, compacting
   states: [
     [104, 80, 48],
@@ -1563,6 +1665,7 @@ theme('atlas', {
   ring: atlScale,
   chip: atlSeal,
   body: atlShip,
+  course: atlCourse,
   halo: 0,
   hot: 0.5,
 });

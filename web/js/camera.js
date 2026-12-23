@@ -126,6 +126,17 @@ function camera(tt, dt, W, H) {
       : 'translate(' + cam.X.toFixed(2) + 'px,' + cam.Y.toFixed(2) + 'px) scale(' + cam.z.toFixed(4) + ')';
   if (camEl.style.transform !== m) camEl.style.transform = m;
 }
+// What can be seen of the scene between the black bands: where it starts and where it ends, from top to bottom, and
+// where it starts when the camera leans in a little
+function inSight() {
+  var H = main.H,
+    b = CINE && isAmb() ? Math.max(34, Math.min(window.innerHeight * 0.085, 104 * TX)) : 0; // --bar, in page.css
+  return [
+    (b - H / 2 - (cam.Y || 0)) / cam.z + H / 2,
+    (H / 2 - b - (cam.Y || 0)) / cam.z + H / 2,
+    (b - H / 2) / (b ? 1.12 : 1.08) + H / 2,
+  ];
+}
 function toView(p) {
   return [
     main.W / 2 + (p.x - main.W / 2) * cam.z + (cam.X || 0),

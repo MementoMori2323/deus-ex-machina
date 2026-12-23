@@ -33,12 +33,12 @@ function checkTheme(id, src) {
   const calls = [...src.matchAll(/^theme\('(\w+)', (\{[\s\S]*?\n\})\);/gm)];
   assert.strictEqual(calls.length, 1, id);
   assert.strictEqual(calls[0][1], id, 'the file is called like the theme');
-  const o = vm.runInNewContext('(' + calls[0][2].replace(/(main|ring|chip|body|fin|spot|seat): ([a-z]\w*)/g, "$1: '$2'") + ')');
+  const o = vm.runInNewContext('(' + calls[0][2].replace(/(main|ring|chip|body|fin|spot|seat|course): ([a-z]\w*)/g, "$1: '$2'") + ')');
   assert.ok(o.es && o.en, id);
   assert.strictEqual(o.states.length, 6, id);
   assert.strictEqual(Object.keys(o.calls).sort().join(''), 'abeorw', id);
   if (o.light !== undefined) assert.match(o.light, /^#[0-9a-f]{6}$/, id + ' light');
-  for (const k of ['main', 'chip', 'body'].concat(o.fin && o.fin !== 'true' ? 'fin' : [], o.spot ? 'spot' : [], o.seat ? 'seat' : [])) assert.match(src, new RegExp('^function ' + o[k] + '\\(', 'm'), id + ' ' + k);
+  for (const k of ['main', 'chip', 'body'].concat(o.fin && o.fin !== 'true' ? 'fin' : [], o.spot ? 'spot' : [], o.seat ? 'seat' : [], o.course ? 'course' : [])) assert.match(src, new RegExp('^function ' + o[k] + '\\(', 'm'), id + ' ' + k);
 }
 test('every theme has colours, a drawing and a name in both languages', () => {
   assert.ok(themes().length >= 18);

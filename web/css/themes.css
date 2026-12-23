@@ -388,6 +388,26 @@ body.amb .stage.light.cine .cm code {
   letter-spacing: 0.12em;
   margin-right: -0.12em;
   font-weight: 600;
+  text-shadow: none;
+}
+/* the words go in a cartouche, like the title of an old map: over the island they could not be read */
+.stage.atlas .card13 {
+  width: fit-content;
+  max-width: 92%;
+  margin: 0 auto;
+  padding: calc(7 * var(--u)) calc(26 * var(--u)) calc(11 * var(--u));
+  background: rgba(247, 239, 217, 0.94);
+  border: calc(1.6 * var(--u)) solid #3a2612;
+  outline: calc(1 * var(--u)) solid rgba(58, 38, 18, 0.6);
+  outline-offset: calc(-5 * var(--u));
+  box-shadow: calc(3 * var(--u)) calc(5 * var(--u)) 0 rgba(70, 42, 12, 0.22);
+}
+.stage.atlas .card13 small {
+  margin-top: calc(4 * var(--u));
+  text-shadow: none;
+}
+.stage.atlas .card13 small:empty {
+  display: none;
 }
 
 /* train: the title cards go over the hills, and leave the engine in sight */
