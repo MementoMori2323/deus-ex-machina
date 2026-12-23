@@ -833,7 +833,7 @@ body.amb.rec {
 .pics i {
   display: block;
   aspect-ratio: 16/9;
-  background: #07080d var(--pics) 0 0/2400% 100%;
+  background: #07080d var(--pics) 0 0/2500% 100%;
   opacity: 0.8;
 }
 .pics button:hover i,

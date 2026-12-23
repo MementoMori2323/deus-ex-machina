@@ -134,3 +134,48 @@ function critterHat(c, k, b, s, ac) {
       [-1, -3.4, 2, 1.4],
     ]);
 }
+// ---- and what the themes with many of them share ----
+function block(c, col, x, y, w, h) {
+  c.fillStyle = col;
+  c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
+// one of the others, in its own colour. clay: how much of Clawd's it keeps
+function kid(c, x, y, s, q, rgb, clay) {
+  return critter(
+    c,
+    x + (q.x || 0) * s,
+    y - (q.y || 0) * s,
+    s,
+    q,
+    'rgb(' + mixTo(rgb, [225, 130, 95], clay === undefined ? 0.25 : clay) + ')',
+    'rgb(' + mixTo(rgb, [30, 14, 24], 0.5) + ')',
+    'rgb(' + mixTo(rgb, [255, 255, 255], 0.45) + ')',
+  );
+}
+function zzz(c, x, y, tt, a) {
+  for (var j = 0; j < 3; j++) {
+    var f = (tt * 0.26 * sc + j / 3) % 1;
+    c.beginPath();
+    pixText(c, 'Z', Math.round(x + f * 14 + 2 * Math.sin(f * 7)), Math.round(y - f * 30), f > 0.5 ? 2 : 1);
+    c.fillStyle = 'rgba(235,232,255,' + Math.sin(f * 3.14) * a + ')';
+    c.fill();
+  }
+}
+// Seats for the subagents at both sides of the scene; over it when the screen is tall and narrow. [x, y, R] in short sides
+function bySides(j, n, cy, mn) {
+  var half = main.W / mn / 2,
+    side = j % 2 ? 1 : -1,
+    i = j >> 1,
+    rows = Math.ceil(n / 2),
+    x,
+    y;
+  if (half < 0.66 && cy / mn > 0.8) {
+    if (i % 2) side = -side; // the words of the page are at the top left
+    x = n === 1 ? 0 : side * Math.min(0.29, half - 0.14);
+    y = -0.54 - i * 0.22;
+  } else {
+    x = side * (Math.min(0.75, half - 0.12) - (i > 3 ? 0.17 : 0));
+    y = rows < 2 ? 0.01 : rows < 3 ? -0.17 + i * 0.24 : rows < 4 ? -0.25 + i * 0.2 : -0.215 + (i % 4) * 0.15;
+  }
+  return [x, y, 0.05 * (n > 6 ? 0.8 : 1)];
+}

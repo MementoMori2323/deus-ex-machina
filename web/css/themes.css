@@ -423,39 +423,39 @@ body.amb .stage.light.cine .cm code {
   visibility: hidden;
 }
 
-/* clawd, disco: pixels and round neon */
-.stage:is(.clawd, .disco) .hud,
-.stage:is(.clawd, .disco) .pl,
-.stage:is(.clawd, .disco) .badge,
-.stage:is(.clawd, .disco) .cm,
-.stage:is(.clawd, .disco) .say,
-.stage:is(.clawd, .disco) .bub,
-.stage:is(.clawd, .disco) .card13 b,
-.stage:is(.clawd, .disco) .card13 small,
-.stage:is(.clawd, .disco) .hud .nm {
+/* clawd, disco, chef: pixels and round neon */
+.stage:is(.clawd, .disco, .chef) .hud,
+.stage:is(.clawd, .disco, .chef) .pl,
+.stage:is(.clawd, .disco, .chef) .badge,
+.stage:is(.clawd, .disco, .chef) .cm,
+.stage:is(.clawd, .disco, .chef) .say,
+.stage:is(.clawd, .disco, .chef) .bub,
+.stage:is(.clawd, .disco, .chef) .card13 b,
+.stage:is(.clawd, .disco, .chef) .card13 small,
+.stage:is(.clawd, .disco, .chef) .hud .nm {
   font-family: var(--f-mono) !important;
   letter-spacing: 0;
 }
-.stage:is(.clawd, .disco) .badge,
-.stage:is(.clawd, .disco) .bub {
+.stage:is(.clawd, .disco, .chef) .badge,
+.stage:is(.clawd, .disco, .chef) .bub {
   border-radius: 4px;
 }
-.stage:is(.clawd, .disco) .card13 b {
+.stage:is(.clawd, .disco, .chef) .card13 b {
   font-weight: 800;
   margin: 0;
   text-transform: none;
   color: #fff1dc;
   text-shadow: 4px 4px 0 #a9553a;
 }
-/* the screen of the club already asks: below it, only what it is about */
-.stage.disco .card13.hold {
+/* the screen of the club and the order in the kitchen already ask: below them, only what it is about */
+.stage:is(.disco, .chef) .card13.hold {
   top: 69%;
 }
-.stage.disco .card13.hold b {
+.stage:is(.disco, .chef) .card13.hold b {
   display: none;
 }
-/* and the dance floor is loud: the words get a dark plate of their own */
-.stage.disco .card13 {
+/* and the dance floor is loud, and so are the burgers: the words get a dark plate of their own */
+.stage:is(.disco, .chef) .card13 {
   width: fit-content;
   max-width: 90%;
   margin: 0 auto;
@@ -463,6 +463,9 @@ body.amb .stage.light.cine .cm code {
   border-radius: 4px;
   background: rgba(10, 6, 20, 0.78);
 }
-.stage.disco .card13.hold:has(small:empty) {
+.stage.chef .card13 {
+  top: 69%;
+}
+.stage:is(.disco, .chef) .card13.hold:has(small:empty) {
   visibility: hidden;
 }

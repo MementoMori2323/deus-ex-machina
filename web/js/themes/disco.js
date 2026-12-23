@@ -23,10 +23,6 @@ DSC_SEATS.sort(function (a, b) {
   }
   return far(a) - far(b);
 });
-function dscBox(c, col, x, y, w, h) {
-  c.fillStyle = col;
-  c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
-}
 // where a point of the floor is: f from 0 to 1 across it, y in pixels
 function dscAcross(f, y) {
   var G = DSC,
@@ -77,43 +73,43 @@ function dscBuild(cw, ch, cx, cy, u) {
   s = G.fy[0];
   for (y = 0; y < s; y += 4) {
     j = ramp(y / s, 0.1, 1);
-    dscBox(c, 'rgb(' + mixTo([9, 7, 18], [31, 19, 48], j) + ')', 0, y, cw, 4);
+    block(c, 'rgb(' + mixTo([9, 7, 18], [31, 19, 48], j) + ')', 0, y, cw, 4);
   }
   // panels on the wall
   for (x = (cx % 22) - 22; x < cw; x += 22) {
-    dscBox(c, 'rgba(0,0,0,.28)', x, 0, 1, s);
-    dscBox(c, 'rgba(170,130,255,.05)', x + 1, 0, 1, s);
-    for (y = cy % 30; y < s; y += 30) dscBox(c, 'rgba(0,0,0,.22)', x, y, 22, 1);
+    block(c, 'rgba(0,0,0,.28)', x, 0, 1, s);
+    block(c, 'rgba(170,130,255,.05)', x + 1, 0, 1, s);
+    for (y = cy % 30; y < s; y += 30) block(c, 'rgba(0,0,0,.22)', x, y, 22, 1);
   }
-  dscBox(c, '#07050d', 0, s, cw, ch - s);
-  for (y = s; y < ch; y += 3) dscBox(c, 'rgba(150,110,230,' + 0.07 * (1 - (y - s) / (ch - s)) + ')', 0, y, cw, 1);
-  dscBox(c, '#2b1e40', 0, s - 1, cw, 1);
+  block(c, '#07050d', 0, s, cw, ch - s);
+  for (y = s; y < ch; y += 3) block(c, 'rgba(150,110,230,' + 0.07 * (1 - (y - s) / (ch - s)) + ')', 0, y, cw, 1);
+  block(c, '#2b1e40', 0, s - 1, cw, 1);
   // the truss the lights hang from
   y = G.truss;
-  for (x = (cx % 60) - 60; x < cw; x += 60) dscBox(c, '#120e1c', x, 0, 1, y);
-  dscBox(c, '#2c2738', 0, y, cw, 1);
-  dscBox(c, '#201c2b', 0, y + 6, cw, 1);
-  for (x = -6; x < cw; x += 6) for (j = 0; j < 6; j++) dscBox(c, '#1b1725', x + ((x / 6) % 2 ? j : 5 - j), y + j, 1, 1);
-  dscBox(c, '#3a3448', cx, y + 6, 1, G.ball[1] - y);
+  for (x = (cx % 60) - 60; x < cw; x += 60) block(c, '#120e1c', x, 0, 1, y);
+  block(c, '#2c2738', 0, y, cw, 1);
+  block(c, '#201c2b', 0, y + 6, cw, 1);
+  for (x = -6; x < cw; x += 6) for (j = 0; j < 6; j++) block(c, '#1b1725', x + ((x / 6) % 2 ? j : 5 - j), y + j, 1, 1);
+  block(c, '#3a3448', cx, y + 6, 1, G.ball[1] - y);
   // the screen
   x = G.wall;
-  dscBox(c, '#040308', x.x - 3, x.y - 3, x.w + 6, x.h + 6);
-  dscBox(c, '#2a2338', x.x - 3, x.y - 3, x.w + 6, 1);
-  dscBox(c, '#1a1526', x.x - 3, x.y + x.h + 2, x.w + 6, 1);
+  block(c, '#040308', x.x - 3, x.y - 3, x.w + 6, x.h + 6);
+  block(c, '#2a2338', x.x - 3, x.y - 3, x.w + 6, 1);
+  block(c, '#1a1526', x.x - 3, x.y + x.h + 2, x.w + 6, 1);
   G.net = layer(x.w, x.h); // the dark lines between its lights
   c = G.net.getContext('2d');
-  for (j = 0; j < 62; j++) dscBox(c, '#07050c', (j + 1) * p - 1, 0, 1, x.h);
-  for (j = 0; j < 11; j++) dscBox(c, '#07050c', 0, (j + 1) * p - 1, x.w, 1);
+  for (j = 0; j < 62; j++) block(c, '#07050c', (j + 1) * p - 1, 0, 1, x.h);
+  for (j = 0; j < 11; j++) block(c, '#07050c', 0, (j + 1) * p - 1, x.w, 1);
   c = G.bg.getContext('2d');
   // the speakers
   G.sp.forEach(function (X) {
     var w = Math.round(u * 0.155),
       h = G.fy[0] + 2 - G.top;
-    dscBox(c, '#0b0911', X - w / 2, G.top, w, h);
-    dscBox(c, '#2b2539', X - w / 2, G.top, w, 1);
-    dscBox(c, '#1b1726', X - w / 2, G.top, 1, h);
-    dscBox(c, '#050409', X + w / 2 - 1, G.top, 1, h);
-    dscBox(c, '#050409', X - w / 2, G.top + h * 0.34, w, 1);
+    block(c, '#0b0911', X - w / 2, G.top, w, h);
+    block(c, '#2b2539', X - w / 2, G.top, w, 1);
+    block(c, '#1b1726', X - w / 2, G.top, 1, h);
+    block(c, '#050409', X + w / 2 - 1, G.top, 1, h);
+    block(c, '#050409', X - w / 2, G.top + h * 0.34, w, 1);
   });
 }
 // ---------- how they dance ----------
@@ -179,18 +175,6 @@ function dscMoves(m, n, tt, B) {
   }
   return q;
 }
-function dscKid(c, x, y, s, q, rgb, clay) {
-  return critter(
-    c,
-    x + (q.x || 0) * s,
-    y - (q.y || 0) * s,
-    s,
-    q,
-    'rgb(' + mixTo(rgb, [225, 130, 95], clay === undefined ? 0.25 : clay) + ')',
-    'rgb(' + mixTo(rgb, [30, 14, 24], 0.5) + ')',
-    'rgb(' + mixTo(rgb, [255, 255, 255], 0.45) + ')',
-  );
-}
 // each one notices a change a little before or after the others
 function dscMood(n, tt) {
   return tt - DSC.mt > 0.4 * rnd(n + 77) * (DSC.m === 4 ? 0.3 : 1) ? DSC.m : DSC.m0;
@@ -254,13 +238,13 @@ function dscBall(c, w, tt, turn, ac, glow) {
   for (j = -R; j < R; j += 3) {
     r = Math.sqrt(Math.max(0, R * R - (j + 1) * (j + 1)));
     n = Math.max(6, Math.round((r * 6.283) / 3.4));
-    dscBox(c, '#14111d', x - r, y + j, 2 * r, 3);
+    block(c, '#14111d', x - r, y + j, 2 * r, 3);
     for (q = 0; q < n; q++) {
       a = (q / n) * 6.283 + turn;
       if (Math.cos(a) < 0.12) continue;
       v = 0.2 + 0.4 * Math.max(0, Math.cos(a + 0.7) * (0.55 - j / R / 2)) + 0.75 * Math.pow(rnd(q * 7 + j + R + 3), 5);
       v += 0.5 * Math.pow(Math.max(0, Math.sin(tt * 1.7 * sc + q * 2.4 + j)), 14);
-      dscBox(
+      block(
         c,
         'rgb(' + mixTo(mixTo(ac, [235, 235, 255], 0.55), [18, 14, 28], 1 - Math.min(1, v * (0.55 + 0.6 * glow))) + ')',
         x + Math.sin(a) * r - 1,
@@ -355,8 +339,8 @@ function dscBeams(c, w, tt, E, ac) {
 function dscLamps(c, ac) {
   for (var j = 0; j < 6; j++) {
     var x = DSC.cx + (j - 2.5) * Math.min(0.27 * DSC.u, DSC.cw / 6.4);
-    dscBox(c, '#0c0a13', x - 3, DSC.truss + 3, 6, 5);
-    dscBox(c, 'rgb(' + mixTo(ac, [255, 255, 255], 0.5) + ')', x - 1, DSC.truss + 7, 3, 1);
+    block(c, '#0c0a13', x - 3, DSC.truss + 3, 6, 5);
+    block(c, 'rgb(' + mixTo(ac, [255, 255, 255], 0.5) + ')', x - 1, DSC.truss + 7, 3, 1);
   }
 }
 // ---------- the screen ----------
@@ -424,7 +408,7 @@ function dscShow(c, m, tt, B, ac) {
     for (j = 0; j < 11; j++) put('255,255,255', 25 + j, j < 4 ? 4 + j : 10 - j, 1, 3);
   } else if (m === 4) {
     d = 0.86 + 0.14 * Math.sin(tt * 4.4 * sc);
-    dscBox(c, 'rgb(' + mixTo([20, 4, 8], ac.split(',').map(Number), d) + ')', x, y, G.w, G.h);
+    block(c, 'rgb(' + mixTo([20, 4, 8], ac.split(',').map(Number), d) + ')', x, y, G.w, G.h);
     dscAsk(c, 1);
   } else
     for (j = 0; j < 62; j++) {
@@ -453,7 +437,7 @@ function dscWall(c, tt, B, ac, go, alert) {
   c.beginPath();
   c.rect(DSC.cx - e, G.y, 2 * e, G.h);
   c.clip();
-  if (go < 1) dscBox(c, '#040308', DSC.cx - e, G.y, 2 * e, G.h);
+  if (go < 1) block(c, '#040308', DSC.cx - e, G.y, 2 * e, G.h);
   dscShow(c, DSC.m, tt, B, ac);
   c.restore();
   c.globalAlpha = 1 - 0.7 * alert;
@@ -490,17 +474,8 @@ function dscSpeakers(c, B, E, ac, tt) {
     var m = dscMood(q + 300, tt),
       p = dscMoves(m, 301, tt, B); // the same steps, in the mirror
     if (q) p = Object.assign(p, { x: -(p.x || 0), al: p.ar, ar: p.al, ex: -(p.ex || 0) });
-    dscKid(c, X, G.top, G.s, p, [236, 150, 112], 0.4);
+    kid(c, X, G.top, G.s, p, [236, 150, 112], 0.4);
   });
-}
-function dscZ(c, x, y, tt, a) {
-  for (var j = 0; j < 3; j++) {
-    var f = (tt * 0.26 * sc + j / 3) % 1;
-    c.beginPath();
-    pixText(c, 'Z', Math.round(x + f * 14 + 2 * Math.sin(f * 7)), Math.round(y - f * 30), f > 0.5 ? 2 : 1);
-    c.fillStyle = 'rgba(235,232,255,' + Math.sin(f * 3.14) * a + ')';
-    c.fill();
-  }
 }
 // Clawd. If it isn't at the decks, it is over the crowd: [x, y, turn]
 function dscClawd(c, w, tt, B, go, ac, out) {
@@ -567,13 +542,13 @@ function dscClawd(c, w, tt, B, go, ac, out) {
   }
   b = critter(c, x, y, s, P, UL > 0.5 && st !== 4 ? '#ef6f3a' : '#d97757', '#a9553a', '#ec9a7c');
   // its headphones; one ear is free while it looks for the next record
-  dscBox(c, '#17131f', b.l + 0.6 * s, b.t - 1.1 * s, b.w - 1.2 * s, 1.1 * s);
-  dscBox(c, '#17131f', b.l - 0.8 * s, b.t - 0.4 * s, 1.6 * s, 1.6 * s);
-  dscBox(c, '#17131f', b.l + b.w - 0.8 * s, b.t - 0.4 * s, 1.6 * s, 1.6 * s);
-  dscBox(c, 'rgb(' + ac + ')', b.l - 1.3 * s, b.t + 0.8 * s, 1.7 * s, 2.6 * s);
-  dscBox(c, 'rgb(' + ac + ')', b.l + b.w - 0.4 * s, b.t + (0.8 - 0.9 * w[1]) * s, 1.7 * s, 2.6 * s);
+  block(c, '#17131f', b.l + 0.6 * s, b.t - 1.1 * s, b.w - 1.2 * s, 1.1 * s);
+  block(c, '#17131f', b.l - 0.8 * s, b.t - 0.4 * s, 1.6 * s, 1.6 * s);
+  block(c, '#17131f', b.l + b.w - 0.8 * s, b.t - 0.4 * s, 1.6 * s, 1.6 * s);
+  block(c, 'rgb(' + ac + ')', b.l - 1.3 * s, b.t + 0.8 * s, 1.7 * s, 2.6 * s);
+  block(c, 'rgb(' + ac + ')', b.l + b.w - 0.4 * s, b.t + (0.8 - 0.9 * w[1]) * s, 1.7 * s, 2.6 * s);
   if (out) c.restore();
-  else if (m === 0) dscZ(c, b.l + b.w + 3, b.t - 3, tt, w[0]);
+  else if (m === 0) zzz(c, b.l + b.w + 3, b.t - 3, tt, w[0]);
   else if (m === 1) {
     // the sleeves go by, one every two beats
     var k = 'rebwao'.charAt(((Math.floor(B / 2) % 6) + 6) % 6),
@@ -585,8 +560,8 @@ function dscClawd(c, w, tt, B, go, ac, out) {
     c.arc(X + 1.9 * s, Y + 1.9 * s, 1.75 * s, 0, 6.283);
     c.fillStyle = '#0c0a12';
     c.fill();
-    dscBox(c, 'rgb(' + KC[k] + ')', X - 1.2 * s, Y, 4 * s, 4 * s);
-    dscBox(c, 'rgb(' + mixTo(KC[k], [20, 10, 30], 0.45) + ')', X - 1.2 * s, Y + 3.2 * s, 4 * s, 0.8 * s);
+    block(c, 'rgb(' + KC[k] + ')', X - 1.2 * s, Y, 4 * s, 4 * s);
+    block(c, 'rgb(' + mixTo(KC[k], [20, 10, 30], 0.45) + ')', X - 1.2 * s, Y + 3.2 * s, 4 * s, 0.8 * s);
     rays(c, X + 0.8 * s, Y + 1.6 * s, 1.2 * s, 0, 'rgba(255,255,255,.85)', 1);
     c.globalAlpha = 1;
   }
@@ -603,9 +578,9 @@ function dscDesk(c, w, tt, B, E, ac) {
     a;
   // the needle dragged across the record, when it stops
   if (G.m === 4 && age < 0.5 && !rm) turn += Math.sin(age * 26) * 1.4 * (1 - age / 0.5);
-  dscBox(c, '#0d0a15', G.cx - hw, y, 2 * hw, h);
-  dscBox(c, '#221b30', G.cx - hw, y, 2 * hw, 3);
-  dscBox(c, 'rgb(' + mixTo(ac, [20, 14, 30], 0.25) + ')', G.cx - hw, y + 3, 2 * hw, 1);
+  block(c, '#0d0a15', G.cx - hw, y, 2 * hw, h);
+  block(c, '#221b30', G.cx - hw, y, 2 * hw, 3);
+  block(c, 'rgb(' + mixTo(ac, [20, 14, 30], 0.25) + ')', G.cx - hw, y + 3, 2 * hw, 1);
   // the decks
   [-1, 1].forEach(function (q) {
     var x = G.cx + q * hw * 0.62,
@@ -618,16 +593,16 @@ function dscDesk(c, w, tt, B, E, ac) {
     c.strokeStyle = 'rgba(' + ac + ',.45)';
     c.stroke();
     a = turn * q + q;
-    dscBox(c, 'rgba(255,255,255,.75)', x + Math.cos(a) * r * 0.66 - 1, y + Math.sin(a) * r * 0.19, 2, 1);
-    dscBox(c, 'rgb(' + ac + ')', x - 2, y - 1, 4, 2);
+    block(c, 'rgba(255,255,255,.75)', x + Math.cos(a) * r * 0.66 - 1, y + Math.sin(a) * r * 0.19, 2, 1);
+    block(c, 'rgb(' + ac + ')', x - 2, y - 1, 4, 2);
   });
   for (j = 0; j < 5; j++)
-    dscBox(c, (Math.floor(B * 2 + j * 1.7) + j) % 3 ? '#3b334d' : 'rgb(' + ac + ')', G.cx - 8 + j * 4, y, 2, 1);
+    block(c, (Math.floor(B * 2 + j * 1.7) + j) % 3 ? '#3b334d' : 'rgb(' + ac + ')', G.cx - 8 + j * 4, y, 2, 1);
   // its front: lights that jump with the music, and a mark of rays
   for (j = 0; j < 12; j++) {
     a = Math.round((0.2 + 0.8 * E * Math.abs(Math.sin(B * 3.14159 + j * 1.3)) * (0.5 + 0.5 * rnd(j))) * (h - 10));
     [-1, 1].forEach(function (q) {
-      dscBox(
+      block(
         c,
         'rgba(' + ac + ',' + (0.3 + 0.5 * E) + ')',
         G.cx + q * (13 + j * ((hw - 17) / 12)) - 1,
@@ -700,25 +675,25 @@ function dscPeople(c, L, tt, ac) {
       b,
       j,
       a;
-    if (p[5] >= 1) dscBox(c, 'rgba(4,2,10,.45)', p[1] - 7 * s, p[4], 14 * s, 1);
+    if (p[5] >= 1) block(c, 'rgba(4,2,10,.45)', p[1] - 7 * s, p[4], 14 * s, 1);
     if (bad && p[5] >= 1) {
       // it fell, with its feet in the air
       c.save();
       c.translate(Math.round(p[1]), Math.round(p[4]));
       c.scale(1, -1);
-      dscKid(c, 0, 9 * s, s, { eye: 'x', al: -1, ar: -1, step: rm ? undefined : tt * 3 }, [214, 84, 74]);
+      kid(c, 0, 9 * s, s, { eye: 'x', al: -1, ar: -1, step: rm ? undefined : tt * 3 }, [214, 84, 74]);
       c.restore();
       for (j = -2; j < 3; j++) {
-        dscBox(c, 'rgb(255,80,62)', p[1] + (j - 0.5) * s, p[4] + (j - 14.5) * s, s, s);
-        dscBox(c, 'rgb(255,80,62)', p[1] + (j - 0.5) * s, p[4] + (-j - 14.5) * s, s, s);
+        block(c, 'rgb(255,80,62)', p[1] + (j - 0.5) * s, p[4] + (j - 14.5) * s, s, s);
+        block(c, 'rgb(255,80,62)', p[1] + (j - 0.5) * s, p[4] + (-j - 14.5) * s, s, s);
       }
       for (j = 0; j < 3; j++) {
         a = tt * 3 * sc + j * 2.094;
-        dscBox(c, '#ffe58f', p[1] + Math.cos(a) * 8 * s, p[4] - 10.5 * s + Math.sin(a) * 1.6 * s, s, s);
+        block(c, '#ffe58f', p[1] + Math.cos(a) * 8 * s, p[4] - 10.5 * s + Math.sin(a) * 1.6 * s, s, s);
       }
       return;
     }
-    b = dscKid(c, p[1], p[2], s, p[3], KC[S.k]);
+    b = kid(c, p[1], p[2], s, p[3], KC[S.k]);
     critterHat(c, S.k, b, s, ac);
   });
 }
@@ -795,7 +770,7 @@ function dscPaper(c, w, tt, dt, drop) {
     p[1] += p[3] * dt;
     if (p[1] > G.cy + 0.44 * G.u) return false;
     q = Math.sin(tt * 7 + p[5]) > 0;
-    dscBox(c, 'rgba(' + p[4] + ',' + (0.3 + 0.7 * w[3]) + ')', p[0], p[1], q ? 2 : 1, q ? 1 : 2);
+    block(c, 'rgba(' + p[4] + ',' + (0.3 + 0.7 * w[3]) + ')', p[0], p[1], q ? 2 : 1, q ? 1 : 2);
     return true;
   });
 }
@@ -878,8 +853,8 @@ function dscMain(o, tt, dt) {
       var x = G.cx + s * (0.64 + j * 0.085) * G.u,
         f = 0.12 + 0.12 * w[1] + 0.5 * E * Math.pow(0.5 + 0.5 * Math.cos((B - j * 0.25) * 6.283 * 0.5), 3) + 0.4 * w[4];
       if (x < 2 || x > cw - 2) return;
-      dscBox(c, 'rgba(' + ac + ',' + f * 0.22 + ')', x - 2, G.truss + 14, 6, G.fy[0] - G.truss - 22);
-      dscBox(
+      block(c, 'rgba(' + ac + ',' + f * 0.22 + ')', x - 2, G.truss + 14, 6, G.fy[0] - G.truss - 22);
+      block(
         c,
         'rgba(' + mixTo(ac, [255, 255, 255], 0.3) + ',' + Math.min(1, f + 0.1) + ')',
         x,
@@ -928,7 +903,7 @@ function dscMain(o, tt, dt) {
       q = (run('dscP', 0.5 * sc) + rnd(j)) % 1;
       a = rnd(j + 30) * 6.283 + q * 3;
       age = (1 - q) * (1 - q) * G.u * 0.75;
-      dscBox(
+      block(
         c,
         'rgba(' + (stars.length ? KC[stars[j % stars.length].k] : ac) + ',' + q * w[5] + ')',
         G.ball[0] + Math.cos(a) * age,
@@ -939,7 +914,7 @@ function dscMain(o, tt, dt) {
     }
   c.globalCompositeOperation = 'source-over';
   // idle, the lights are low; when it needs you, all of them are red
-  if (w[0] > 0.02) dscBox(c, 'rgba(5,4,16,' + 0.2 * w[0] + ')', 0, 0, cw, ch);
+  if (w[0] > 0.02) block(c, 'rgba(5,4,16,' + 0.2 * w[0] + ')', 0, 0, cw, ch);
   if (w[0] > 0.02) {
     c.globalCompositeOperation = 'lighter';
     dscBeam(c, G.cx + 0.13 * G.u, G.truss + 7, G.cx, G.fy[2], 0.24 * G.u, '255,196,130', 0.3 * w[0]);
@@ -948,7 +923,7 @@ function dscMain(o, tt, dt) {
   }
   if (w[4] > 0.02) {
     c.globalCompositeOperation = 'multiply';
-    dscBox(c, 'rgb(255,' + Math.round(255 - 95 * w[4]) + ',' + Math.round(255 - 95 * w[4]) + ')', 0, 0, cw, ch);
+    block(c, 'rgb(255,' + Math.round(255 - 95 * w[4]) + ',' + Math.round(255 - 95 * w[4]) + ')', 0, 0, cw, ch);
     c.globalCompositeOperation = 'source-over';
   }
   dscBacks(c, w, tt, B, E, ac, surf);
@@ -977,23 +952,9 @@ function dscSpot(s, cx, cy) {
 function dscChip() {}
 // Platforms that hang from the ceiling, at both sides; over the stage when the screen is tall and narrow
 function dscSeat(j, n, cx, cy, mn, tt, p) {
-  var half = main.W / mn / 2,
-    side = j % 2 ? 1 : -1,
-    i = j >> 1,
-    rows = Math.ceil(n / 2),
-    R = 0.05 * (n > 6 ? 0.8 : 1),
-    swing = 0.006 * Math.sin(tt * 0.9 * sc + p.sq * 2.1),
-    x,
-    y;
-  if (half < 0.66 && cy / mn > 0.8) {
-    if (i % 2) side = -side; // the words of the page are at the top left
-    x = n === 1 ? 0 : side * Math.min(0.29, half - 0.14);
-    y = -0.54 - i * 0.22;
-  } else {
-    x = side * (Math.min(0.75, half - 0.12) - (i > 3 ? 0.17 : 0));
-    y = rows < 2 ? 0.01 : rows < 3 ? -0.17 + i * 0.24 : rows < 4 ? -0.25 + i * 0.2 : -0.215 + (i % 4) * 0.15;
-  }
-  return [cx + (x + swing) * mn, cy + y * mn, R * mn, 1.45];
+  var P = bySides(j, n, cy, mn),
+    swing = 0.006 * Math.sin(tt * 0.9 * sc + p.sq * 2.1);
+  return [cx + (P[0] + swing) * mn, cy + P[1] * mn, P[2] * mn, 1.45];
 }
 function dscBody(c, x, y, R, k, col, d, tt, ph) {
   var G = DSC,
@@ -1012,8 +973,8 @@ function dscBody(c, x, y, R, k, col, d, tt, ph) {
   c.scale(G.z * f, G.z * f);
   // the cables, up to the truss or out of sight
   j = Math.min(y / G.z, Math.max(12 * s, y / G.z - G.truss - 7)) / f;
-  dscBox(c, 'rgba(150,140,180,.35)', -w + 1, foot - j, 1, j);
-  dscBox(c, 'rgba(150,140,180,.35)', w - 2, foot - j, 1, j);
+  block(c, 'rgba(150,140,180,.35)', -w + 1, foot - j, 1, j);
+  block(c, 'rgba(150,140,180,.35)', w - 2, foot - j, 1, j);
   c.globalCompositeOperation = 'lighter';
   glowAt(c, 0, foot + 3, 11 * s, col, d.st === 0 ? 0.15 : 0.4);
   c.globalCompositeOperation = 'source-over';
@@ -1024,16 +985,16 @@ function dscBody(c, x, y, R, k, col, d, tt, ph) {
     strokes(c, col, 0.85, s * 0.5);
   }
   if (d.st === 4) q.y = rm ? 0 : Math.abs(Math.sin(tt * 6)) * 2;
-  b = dscKid(c, 0, foot, s, q, col);
+  b = kid(c, 0, foot, s, q, col);
   if (d.st === 4) {
-    dscBox(c, 'rgb(' + col + ')', -s, b.t - 8 * s, 2 * s, 4 * s);
-    dscBox(c, 'rgb(' + col + ')', -s, b.t - 3 * s, 2 * s, 2 * s);
+    block(c, 'rgb(' + col + ')', -s, b.t - 8 * s, 2 * s, 4 * s);
+    block(c, 'rgb(' + col + ')', -s, b.t - 3 * s, 2 * s, 2 * s);
   }
-  dscBox(c, '#1a1526', -w, foot, 2 * w, 2 * s);
-  dscBox(c, 'rgb(' + col + ')', -w, foot, 2 * w, 1);
+  block(c, '#1a1526', -w, foot, 2 * w, 2 * s);
+  block(c, 'rgb(' + col + ')', -w, foot, 2 * w, 1);
   // its calls are the lights of the platform
   for (j = 0; j < L.length; j++)
-    dscBox(
+    block(
       c,
       L[j].charAt(1) === '!'
         ? 'rgb(255,80,62)'
