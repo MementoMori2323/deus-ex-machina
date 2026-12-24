@@ -460,7 +460,7 @@ La página reduce partículas sola si detecta caídas de fotogramas. También pu
 - **La repetición vive en memoria.** El puente guarda los pasos del último turno (estados, nombres de archivos y comandos, y los comentarios de Claude si los tienes encendidos), nunca tus mensajes ni la salida de las herramientas, y se borran al cerrarlo.
 - **Sin datos externos.** La página no carga nada de otros servidores (las tipografías van dentro) y no hay analítica.
 - **Tus prompts no se muestran ni se guardan.** El puente recibe el payload del hook, pero solo usa el tipo de evento, la herramienta y sus argumentos resumidos (nombre de archivo, patrón, dominio…). Nada se escribe en disco.
-- **Protección frente a webs maliciosas.** El puente rechaza (`403`) cualquier `POST /hook` que venga de un origen web que no sea `localhost`/`127.0.0.1`, para que otra página abierta en tu navegador no pueda falsear estados. Tampoco responde a peticiones dirigidas a un dominio ajeno, para que una web no pueda leer tu actividad haciendo que su dominio apunte a tu equipo.
+- **Protección frente a webs maliciosas.** El puente rechaza (`403`) lo que le mande cualquier página que no sea la suya, también las de otros programas en `localhost`, para que no puedan falsear estados ni encender los comentarios. Tampoco responde a peticiones dirigidas a un dominio ajeno, para que una web no pueda leer tu actividad haciendo que su dominio apunte a tu equipo.
 - **No puede alterar a Claude.** El hook no escribe en stdout, siempre sale con código 0 y tiene límites de tiempo cortos: no puede bloquear, aprobar ni denegar acciones.
 - **Lectura del transcript.** El puente lee el final del archivo `.jsonl` de la sesión y se queda solo con cifras: tokens, modelo, ventana de contexto, versión y si Ultracode está activo. Lo que escribe Claude solo lo extrae si enciendes **Comentarios**, y al apagarlos lo borra. Más en [PRIVACY.md](../PRIVACY.md).
 
@@ -583,7 +583,7 @@ Los tests arrancan el puente en un puerto aleatorio, le envían eventos reales a
 1. que sin sesiones responde `wait: true`;
 2. el ciclo completo: inicio → pensando → subagente → herramienta del subagente → permiso → compactación (con caída del contexto) → fin → cierre de sesión;
 3. que `/events` emite por SSE y que la página se sirve en modo puente;
-4. que rechaza `POST` desde orígenes web ajenos;
+4. que solo acepta peticiones de su propia página, no de otras webs;
 5. que el hook sale limpio aunque el puente esté caído;
 6. que `/deus` (`scripts/open.js`) arranca el puente si está caído y devuelve la URL.
 

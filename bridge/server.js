@@ -593,10 +593,12 @@ function okHost(req) {
   } catch (e) { return false; }
 }
 
+// Only the bridge's own page, not another site nor another program's page on localhost.
+// Browsers leave Origin out of some requests (an <img>, for one) but still say where they come from.
 function okOrigin(req) {
-  const o = req.headers.origin;
-  if (!o) return true; // hooks (curl/node) send no Origin
-  try { const h = new URL(o).hostname; return h === '127.0.0.1' || h === 'localhost'; } catch (e) { return false; }
+  const o = req.headers.origin, from = req.headers['sec-fetch-site'];
+  if (from && from !== 'same-origin' && from !== 'none') return false;
+  return !o || o.toLowerCase() === 'http://' + req.headers.host.toLowerCase(); // hooks send neither
 }
 
 // The hook runs with the session's environment; the bridge may outlive it or serve several sessions.
@@ -629,6 +631,7 @@ function serve(req, res) {
     return;
   }
   if (req.method === 'GET' && url === '/events') {
+    if (!okOrigin(req)) { res.writeHead(403); return res.end(); } // opening it can turn Comments on
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
     res.write('retry: 3000\n\n');
     res.words = words;

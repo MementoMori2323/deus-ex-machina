@@ -94,9 +94,15 @@ test('only answers to its own address, not to a domain pointed at it', async () 
   for (const h of ['127.0.0.1:' + PORT, 'localhost:' + PORT, 'LOCALHOST', '[::1]:' + PORT]) assert.strictEqual(await ask(h, '/state'), 200, h);
 });
 
-test('rejects hook posts from foreign web origins', async () => {
-  const r = await fetch(base + '/hook', { method: 'POST', headers: { origin: 'https://evil.example' }, body: '{}' });
-  assert.strictEqual(r.status, 403);
+test('only its own page can post or listen, not another site or another page on localhost', async () => {
+  const ask = (method, p, headers) => new Promise((ok, no) => {
+    const r = http.request({ host: '127.0.0.1', port: PORT, path: p, method, headers }, (res) => { ok(res.statusCode); res.destroy(); });
+    r.on('error', no); r.end(method === 'POST' ? '{}' : undefined);
+  });
+  const foreign = [{ origin: 'https://evil.example' }, { origin: 'null' }, { origin: 'http://127.0.0.1:3000' }, { origin: 'http://localhost:' + PORT }, { 'sec-fetch-site': 'cross-site' }, { 'sec-fetch-site': 'same-site' }];
+  for (const h of foreign) for (const [m, p] of [['POST', '/hook'], ['POST', '/pin'], ['GET', '/events?comments=1']]) assert.strictEqual(await ask(m, p, h), 403, p + JSON.stringify(h));
+  for (const h of [{ origin: base, 'sec-fetch-site': 'same-origin' }, { 'sec-fetch-site': 'none' }]) assert.strictEqual(await ask('GET', '/events', h), 200);
+  assert.strictEqual(await ask('POST', '/pin', { origin: base }), 204);
 });
 
 test('an event with the wrong types never stops the bridge', async () => {
