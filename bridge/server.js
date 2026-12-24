@@ -387,7 +387,7 @@ function keepAsking(s) {
 }
 function close(s, is) {
   s.asks = s.asks.filter((a) => !is(a));
-  if (s.alert && s.alert.kind === 'permission' && is(s.alert)) setSt(s, ST.TOOL);
+  if (s.alert && s.alert.kind === 'permission' && is(s.alert)) { setSt(s, ST.TOOL); rest(s); } // Claude can be thinking while a subagent asks
   keepAsking(s);
 }
 // The call that was waiting for you has ended, well or badly, so you answered: for when the status line doesn't tell.
@@ -542,7 +542,10 @@ function handle(raw, env, sent) {
   const fromSub = p.agent_id && /ToolUse/.test(ev);
   if (!s.turn && !p.agent_id && /^(Pre|Post)ToolUse/.test(ev) && !late(at, s.endAt)) adopt(s, p, ev, at);
   if (/^(Stop|StopFailure|Interrupt)$/.test(ev)) {
-    if (late(at, s.askedAt)) return; // the end of a turn that another one has already followed
+    if (late(at, s.askedAt)) { // the end of a turn that another one has already followed
+      if (ev === 'Interrupt') { s.subs.filter((x) => !x.bg && x.t0 < s.askedAt).forEach((x) => finishSub(s, x)); if (s.st === ST.TOOL && !running(s)) setSt(s, ST.THINK); broadcast(); }
+      return;
+    }
     s.endAt = at;
   }
 

@@ -1106,6 +1106,22 @@ test('a subagent stops asking when its transcript grows, which is only looked at
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });
 
+test('Esc ends the subagents that were asking even if the next prompt gets here first', async () => {
+  const b = { session_id: 'escsub' }, a = { agent_id: 'e1' }, run = { tool_name: 'Bash', tool_input: { command: 'npm test' } };
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  hook({ ...b, hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_use_id: 'ag', tool_input: { description: 'look' } });
+  hook({ ...b, hook_event_name: 'SubagentStart', ...a });
+  hook({ ...b, hook_event_name: 'PreToolUse', ...a, tool_use_id: 't', ...run });
+  hook({ ...b, hook_event_name: 'PermissionRequest', ...a, ...run });
+  await new Promise((r) => setTimeout(r, 50));
+  const at = Date.now(); await new Promise((r) => setTimeout(r, 20));
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'y' });
+  await raw('/hook', { ...b, hook_event_name: 'Interrupt' }, { at });
+  const s = await state();
+  assert.deepStrictEqual([s.st, s.alert, s.turnOn, s.turn, s.crew.find((c) => !c.ses).st], [1, null, true, 2, 3]);
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
 test('a call that reports after the turn ended does not hold the scene', async () => {
   const b = { session_id: 'late' }, read = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: '/a/x.ts' } };
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
