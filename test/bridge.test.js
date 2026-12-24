@@ -763,6 +763,21 @@ test('a call that never reports does not keep the scene working', async () => {
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });
 
+test('when the session on the scene ends, the one that takes its place is followed at once', async () => {
+  const f = tmp(''), a = { session_id: 'stay', transcript_path: f }, ac = new AbortController();
+  const res = await ask('/events?comments=1', { signal: ac.signal }), rd = res.body.getReader();
+  let out = '';
+  (async () => { try { for (;;) out += Buffer.from((await rd.read()).value).toString(); } catch (e) { /* closed */ } })();
+  hook({ ...a, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  hook({ session_id: 'leave', hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  hook({ session_id: 'leave', hook_event_name: 'SessionEnd' });
+  fs.appendFileSync(f, JSON.stringify({ type: 'assistant', uuid: 'a', message: { content: [{ type: 'text', text: 'Still working.' }] } }) + '\n');
+  await new Promise((r) => setTimeout(r, 900));
+  ac.abort();
+  assert.match(out, /Still working/);
+  hook({ ...a, hook_event_name: 'SessionEnd' });
+});
+
 test('a call that reports after the turn ended does not hold the scene', async () => {
   const b = { session_id: 'late' }, read = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: '/a/x.ts' } };
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });

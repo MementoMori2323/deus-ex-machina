@@ -326,7 +326,10 @@ function forget(s) {
   ended.set(s.id, now);
   clearTimeout(s.timer);
   sessions.delete(s.id);
-  if (lastPrimary === s.id) lastPrimary = null;
+  if (lastPrimary === s.id) {
+    lastPrimary = null;
+    for (const x of sessions.values()) if (!lastPrimary || x.ts > sessions.get(lastPrimary).ts) lastPrimary = x.id;
+  }
   if (pinned === s.id) pinned = null;
 }
 function sweep() {
