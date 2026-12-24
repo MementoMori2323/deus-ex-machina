@@ -371,21 +371,14 @@ function answered(s) {
   if (c) c.t0 = Date.now(); // the wait for you is not the tool's time
   setSt(s, ST.TOOL);
 }
-// The question is still open. Without a transcript to look in, only for a moment: a call that starts later than that
-// comes after your answer, and one that starts at once was made together with the one that asks.
+// The question is still open. One of a subagent, until it goes on or ends (see subCall). Without a transcript to look in,
+// only for a moment: a call that starts later than that comes after your answer, and one that starts at once was made
+// together with the one that asks.
 function asked(s) {
   const a = s.alert, of = s.st === ST.ALERT && a && a.call && (a.agent ? s.subs.find((x) => x.id === a.agent) : s);
   return of ? of.calls.find((c) => c.id === a.call && c.st === '~' && !c.over) : null;
 }
-const asking = (s) => !!asked(s) && (s.tells || Date.now() - s.alert.at < 1000);
-// You said no to a subagent: no hook tells, but the result is in its own transcript.
-function subTold(s) {
-  const a = s.alert, c = a && a.agent && s.file && /^[\w-]+$/.test(a.agent) && asked(s);
-  if (!c || !C.hasResult(path.join(s.file.replace(/\.jsonl$/, ''), 'subagents', 'agent-' + a.agent + '.jsonl'), c.id)) return false;
-  c.st = ''; s.subs.find((x) => x.id === a.agent).st = ST.THINK;
-  setSt(s, ST.TOOL);
-  return true;
-}
+const asking = (s) => !!asked(s) && (s.tells || !!s.alert.agent || Date.now() - s.alert.at < 1000);
 // The call that was waiting for you has ended, well or badly, so you answered: for when the status line doesn't tell.
 // Any other call that ends meanwhile leaves the alert where it is.
 function settled(s, p) {
@@ -442,6 +435,7 @@ function subFor(s, p, create) {
 function subCall(s, p) {
   const sub = subFor(s, p, true);
   if (!sub) return;
+  if (s.alert && s.alert.agent === sub.id && Date.now() - s.alert.at > 1000) setSt(s, ST.TOOL); // it goes on: you answered
   if (p.tool_name === 'SubagentHandback') { report(sub, p.tool_input && p.tool_input.message); return; } // how it delivers its report
   const k = KIND[p.tool_name] || 'o';
   sub.st = ST.TOOL; sub.act = activity(p.tool_name, p.tool_input); sub.n++;
@@ -671,10 +665,7 @@ function openNow(prim) {
 // Reads again what changed: the session on the scene, and those with a call going, which may be over
 function look() {
   let news = false;
-  for (const s of sessions.values()) {
-    if (s.id === lastPrimary || s.calls.some((c) => c.st === '~')) news = refresh(s) || news;
-    news = subTold(s) || news;
-  }
+  for (const s of sessions.values()) if (s.id === lastPrimary || s.calls.some((c) => c.st === '~')) news = refresh(s) || news;
   return news;
 }
 function snapshot(extra) {

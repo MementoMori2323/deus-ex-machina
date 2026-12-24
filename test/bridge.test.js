@@ -983,8 +983,8 @@ test('an event sealed as the bridge was starting is sent again, once', async () 
   assert.strictEqual(await run(204), 1);
 });
 
-test('a permission stays in sight while others start, and goes when you say no, also to a subagent', async () => {
-  const file = tmp(''), dir = path.join(file.replace(/\.jsonl$/, ''), 'subagents'), b = { session_id: 'perm', transcript_path: file }, call = (id, name = 'WebFetch') => ({ tool_name: name, tool_use_id: id, tool_input: { url: 'https://' + id + '.dev/', file_path: id } });
+test('a permission stays in sight while others start, and goes when you say no', async () => {
+  const file = tmp(''), b = { session_id: 'perm', transcript_path: file }, call = (id, name = 'WebFetch') => ({ tool_name: name, tool_use_id: id, tool_input: { url: 'https://' + id + '.dev/', file_path: id } });
   const no = (f, id) => fs.appendFileSync(f, JSON.stringify({ type: 'user', message: { content: [{ type: 'tool_result', content: 'no', is_error: true, tool_use_id: id }] } }) + '\n');
   const { tool_use_id, ...asks } = call('one'); // Claude Code doesn't say which call it is about
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
@@ -996,19 +996,19 @@ test('a permission stays in sight while others start, and goes when you say no, 
   no(file, 'one');
   s = await state();
   assert.deepStrictEqual([s.st, s.alert], [2, null]);
-  // the same in a subagent, whose calls are in a transcript of its own
-  fs.mkdirSync(dir, { recursive: true });
-  const sub = path.join(dir, 'agent-a7.jsonl'), a = { agent_id: 'a7', agent_type: 'Explore' }, { tool_use_id: x, ...asks2 } = call('three');
+  // a subagent keeps its calls in a file the bridge doesn't open: you said no once it goes on
+  const a = { agent_id: 'a7', agent_type: 'Explore' }, { tool_use_id: x, ...asks2 } = call('three');
   hook({ ...b, hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_use_id: 'ag', tool_input: { description: 'look' } });
   hook({ ...b, hook_event_name: 'SubagentStart', ...a });
   hook({ ...b, hook_event_name: 'PreToolUse', ...a, ...call('three') });
   hook({ ...b, hook_event_name: 'PermissionRequest', ...a, ...asks2 });
-  no(sub, 'other');
+  await new Promise((r) => setTimeout(r, 1100));
+  hook({ ...b, hook_event_name: 'PreToolUse', ...call('four', 'Read') });
   s = await state();
   assert.deepStrictEqual([s.st, s.crew.find((c) => !c.ses).st], [4, 4]);
-  no(sub, 'three');
+  hook({ ...b, hook_event_name: 'PreToolUse', ...a, ...call('five', 'Read') });
   s = await state();
-  assert.deepStrictEqual([s.st, s.alert, s.crew.find((c) => !c.ses).st], [2, null, 1]);
+  assert.deepStrictEqual([s.st, s.alert, s.crew.find((c) => !c.ses).st], [2, null, 2]);
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });
 
