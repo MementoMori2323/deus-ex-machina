@@ -439,7 +439,7 @@ Puedes pulsar **Cancelar**. El puente solo escucha en `127.0.0.1` (tu propia má
 
 ### La escena sigue en ámbar después de responder a un permiso
 
-**Si dijiste que no**, se quita sola: al momento o, si lo pedía un subagente, con lo siguiente que haga.
+**Si dijiste que no**, se quita sola al momento. Si no se quita, es que hay otro permiso esperando.
 
 **Si dijiste que sí**, Claude Code no avisa. El puente lo nota gracias a la status line, así que necesitas `/deus-context` (solo terminal) y que tu status line no use `refreshInterval`. Sin eso, el ámbar dura hasta que termina la herramienta.
 
@@ -466,7 +466,7 @@ La página reduce partículas sola si detecta caídas de fotogramas. También pu
 - **Tu clave.** El puente solo habla con quien tiene tu clave, que se crea sola en `~/.claude/deus-ex-machina/bridge.key` y que otros usuarios del equipo no pueden leer. El hook cifra cada evento con ella (AES-256-GCM), así que un programa que ocupe el puerto no puede leer nada, y cada evento vale una sola vez. La página recibe otra clave, derivada de la primera, con la que puede mirar y elegir la sesión, pero no enviar ni descifrar eventos. Qué protege y qué no: [SECURITY.md](../SECURITY.md).
 - **Protección frente a webs maliciosas.** El puente rechaza (`403`) lo que le mande cualquier página que no sea la suya, también las de otros programas en `localhost`, para que no puedan falsear estados ni encender los comentarios. Tampoco responde a peticiones dirigidas a un dominio ajeno, para que una web no pueda leer tu actividad haciendo que su dominio apunte a tu equipo.
 - **No puede alterar a Claude.** El hook no escribe en stdout, siempre sale con código 0 y tiene límites de tiempo cortos: no puede bloquear, aprobar ni denegar acciones.
-- **Lectura del transcript.** El puente lee el final del archivo `.jsonl` de la sesión y se queda solo con cifras: tokens, modelo, ventana de contexto, versión y si Ultracode está activo. Mientras hay una herramienta en marcha, busca además si su resultado ya está en las últimas líneas, para saber que terminó cuando ningún hook lo dice; el resultado no lo guarda. No abre las transcripciones de los subagentes. Lo que escribe Claude solo lo extrae si enciendes **Comentarios**, y al apagarlos lo borra. Más en [PRIVACY.md](../PRIVACY.md).
+- **Lectura del transcript.** El puente lee el final del archivo `.jsonl` de la sesión y se queda solo con cifras: tokens, modelo, ventana de contexto, versión y si Ultracode está activo. Mientras hay una herramienta en marcha, busca además si su resultado ya está en las últimas líneas, para saber que terminó cuando ningún hook lo dice; el resultado no lo guarda. De la de un subagente solo mira el tamaño mientras espera un permiso: si crece, es que ya respondiste. No la abre. Lo que escribe Claude solo lo extrae si enciendes **Comentarios**, y al apagarlos lo borra. Más en [PRIVACY.md](../PRIVACY.md).
 
 > Ojo en demos: las burbujas muestran nombres de archivos, comandos y búsquedas reales. Si vas a compartir pantalla, trabaja en un proyecto que puedas enseñar.
 
@@ -637,7 +637,6 @@ Cada tema es un archivo de `web/js/themes` que llama a `theme()` con su nombre, 
 - **Cada cambio se prueba en Windows, macOS y Linux** con tests automáticos. En WSL aún no está comprobado.
 - **Sin `/deus-context`, la ventana de contexto se deduce:** los tokens son los reales, pero la ventana sale del modelo, tus ajustes y el entorno. No ve `--autocompact`, los ajustes administrados por tu organización ni las ampliaciones puntuales que hace Claude Code.
 - **Solo se ve una sesión principal** (la más reciente o la que fijes); las demás aparecen como planetas con anillo, hasta 8 planetas en total.
-- **Varios permisos a la vez:** se ve el último que se pidió, y al responderlo el ámbar puede quitarse aunque quede otro pendiente. En Claude Code los tienes todos.
 - **Eventos recientes:** algunos hooks (ver [sección 11](#algunos-estados-no-aparecen-nunca)) dependen de la versión de Claude Code.
 - **El tiempo de "pensar" no se mide directamente:** Claude Code no emite un evento al empezar a escribir la respuesta, así que *Pensando* cubre todo el tiempo entre herramientas.
 

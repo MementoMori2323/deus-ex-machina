@@ -30,7 +30,7 @@ Everything the scene shows and every setting. For a quick start, see the [README
 - **Failed calls**: a jolt, not an alert, because there is nothing for you to do. The full alert is only for a permission or a turn stopped by an API error. Press `8` to see one in the demo.
 - **Star details**: hover or tap a star, or use `←` `→`, to see the call, how long it took and whether it failed. Slower calls are bigger.
 - **Desktop alerts** (off by default, *Alerts* button): when Claude needs your permission, the turn stops on an API error, or a turn of 30 s or more finishes. Only when the page isn't in front of you. The tab title and icon always show the state.
-- **Permission alerts** show at once and clear when you answer. If you say yes, clearing right away needs `/deus-context`; without it, amber lasts until the tool ends. Another call that starts, ends or fails meanwhile doesn't take the alert away. With several waiting at once you see the last one, and answering it can clear the amber with another still open.
+- **Permission alerts** show at once and clear when you answer. If you say yes, clearing right away needs `/deus-context`; without it, amber lasts until the tool ends. Another call that starts, ends or fails meanwhile doesn't take the alert away. With several waiting at once, it stays until you have answered them all.
 - **Light on your machine**: as sharp and as fast as your screen allows (60 fps at rest, and 30 after a minute without anything happening). If a theme can't hold 30 fps on your machine, it loses sharpness step by step until it can or reaches the minimum. The **Saver** button (`S`) caps it at 30 fps, for laptops on battery. Only the theme on screen does any work. Three of the hooks run in the background so Claude doesn't wait for them.
 - **Cinema mode**: a camera that drifts, leans in on new subagents and closes in on whatever needs your permission, with depth, letterbox, subtitles and title cards in ambient mode. Turn it off with `C` or the **Cinema** button; it holds still if your system asks for reduced motion.
 - **Readable from afar**: in ambient mode the words grow with the monitor, so they take the same share of the screen at 1080p and at 4K.
@@ -125,7 +125,7 @@ Add the hooks to `~/.claude/settings.json` (replace the path):
 
 **After an update** — start Claude Code again and type `/deus` once. It replaces the bridge that was still running from before.
 
-**The scene stays amber after you answer a permission** — if you said no, it clears by itself: at once, or when a subagent was asking, with the next thing it does. If you said yes, Claude Code doesn't tell until the tool ends, so run `/deus-context` in the terminal to have it clear right away.
+**The scene stays amber after you answer a permission** — if you said no, it clears by itself at once. If it doesn't, another one is waiting. If you said yes, Claude Code doesn't tell until the tool ends, so run `/deus-context` in the terminal to have it clear right away.
 
 **A session you closed is still there** — it leaves a few seconds after its process ends. Versions of Claude Code that don't say which process is theirs take 30 minutes.
 
