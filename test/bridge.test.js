@@ -1049,6 +1049,21 @@ test('a turn counts after a very short one, though its prompt is slower than its
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });
 
+test('a turn starts though the calls of the last one look newer, as when the clock is set back', async () => {
+  const b = { session_id: 'back' }, call = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: 'a' } };
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  await new Promise((r) => setTimeout(r, 400));
+  hook({ ...b, hook_event_name: 'PreToolUse', ...call });
+  hook({ ...b, hook_event_name: 'PostToolUse', ...call });
+  const now = Date.now(), t = (ms) => ({ at: now - ms });
+  await raw('/hook', { ...b, hook_event_name: 'Stop' }, t(250));
+  assert.strictEqual((await state()).st, 3);
+  await raw('/hook', { ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' }, t(200));
+  const s = await state();
+  assert.deepStrictEqual([s.st, s.turnOn, s.turn], [1, true, 2]);
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
 test('a call that reports after the turn ended does not hold the scene', async () => {
   const b = { session_id: 'late' }, read = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: '/a/x.ts' } };
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });

@@ -543,7 +543,7 @@ function handle(raw, env, sent) {
         break;
       }
       turnStart(s, at);
-      if (s.calls.length) break; // already at work
+      if (s.calls.length && s.st !== ST.DONE && s.st !== ST.IDLE) break; // already at work
       setSt(s, ST.THINK);
       s.act = null;
       break;
