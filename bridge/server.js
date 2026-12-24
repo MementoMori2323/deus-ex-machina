@@ -171,11 +171,13 @@ const KIND = { Read: 'r', Grep: 'r', Glob: 'r', LSP: 'r', NotebookRead: 'r', Edi
   Bash: 'b', PowerShell: 'b', BashOutput: 'b', KillShell: 'b', Monitor: 'b', WebSearch: 'w', WebFetch: 'w', Task: 'a', Agent: 'a' };
 const MAX_CALLS = 48;
 function callStart(s, p) {
+  s.callAt = Date.now();
   s.calls.push({ id: p.tool_use_id, name: p.tool_name, k: KIND[p.tool_name] || 'o', st: '~', label: toolLabel(p.tool_name, p.tool_input), t0: Date.now(), ms: null });
   s.callsTotal++;
   if (s.calls.length > MAX_CALLS) s.calls.shift();
 }
 function callEnd(s, p, st) {
+  s.callAt = Date.now();
   const c = s.calls.find((x) => x.id === p.tool_use_id && x.st === '~');
   if (c) { c.st = st; c.ms = Date.now() - c.t0; }
 }
@@ -338,7 +340,7 @@ setInterval(safe(() => { if (sweep()) broadcast(); }), 2000).unref();
 function sess(p) {
   const id = String(p.session_id || 'default');
   let s = sessions.get(id);
-  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, past: [], starN: 0, starTurn: 0, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], team: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, act: null, alert: null, feed: null, subTally: {}, sum: newSum(), endBy: null, waiting: false, reports: new Set(), endAt: 0, pid: 0, goneAt: 0, timer: null }; sessions.set(id, s); }
+  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, past: [], starN: 0, starTurn: 0, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], team: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, act: null, alert: null, feed: null, subTally: {}, sum: newSum(), endBy: null, waiting: false, reports: new Set(), endAt: 0, callAt: 0, pid: 0, goneAt: 0, timer: null }; sessions.set(id, s); }
   if (p.cwd) s.proj = base(p.cwd);
   return s;
 }
@@ -364,8 +366,10 @@ function settled(s, p) {
   const a = s.alert;
   if (a && a.kind === 'permission' && a.what === toolLabel(p.tool_name, p.tool_input)) setSt(s, ST.TOOL);
 }
-// Another call is still going. One that asked for permission doesn't count: if you said no, no hook tells it ended.
-const running = (s) => s.calls.some((c) => c.st === '~' && !c.asked);
+// Another call is still going. Those that may never tell don't count (mute): one that asked for permission, as no hook
+// says you answered no, and one from before a pause, as Claude only goes on once all its calls are over.
+const running = (s) => s.calls.some((c) => c.st === '~' && !c.mute);
+function pause(s) { if (Date.now() - s.callAt > 1500) s.calls.forEach((c) => { if (c.st === '~') c.mute = true; }); }
 // PostToolUse runs in the background, so it can land after the turn ended: then it must not touch the timer that ends the scene.
 const rest = (s) => s.st === ST.TOOL && !s.waiting && later(s, 1500, () => { if (s.st === ST.TOOL && !running(s)) { s.st = ST.THINK; broadcast(); } });
 // ---------- subagents ----------
@@ -493,6 +497,7 @@ function handle(raw, env, sent) {
     case 'PreToolUse':
       if (fromSub) { subCall(s, p); break; }
       resume(s); // Claude can go on by itself
+      pause(s);
       callStart(s, p);
       s.act = activity(p.tool_name, p.tool_input);
       out.tool = toolLabel(p.tool_name, p.tool_input);
@@ -527,7 +532,7 @@ function handle(raw, env, sent) {
       break;
     case 'PermissionRequest':
       setAlert(s, 'permission', toolLabel(p.tool_name, p.tool_input));
-      { const c = !p.agent_id && s.calls.findLast((x) => x.st === '~' && x.label === s.alert.what); if (c) c.asked = true; }
+      { const c = !p.agent_id && s.calls.findLast((x) => x.st === '~' && x.label === s.alert.what); if (c) c.mute = true; }
       if (p.agent_id) { const sub = subFor(s, p, true); if (sub) sub.st = ST.ALERT; }
       out.note = s.alert.what.slice(0, 32);
       break;

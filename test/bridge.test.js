@@ -751,6 +751,18 @@ test('stopping Claude with a message waiting: the new turn is not lost', async (
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });
 
+test('a call that never reports does not keep the scene working', async () => {
+  const b = { session_id: 'mute' }, call = (id) => ({ tool_name: 'Bash', tool_use_id: id, tool_input: { command: id } }), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  hook({ ...b, hook_event_name: 'PreToolUse', ...call('blocked') }); // by a rule or another hook: nothing says it ended
+  await wait(1600);
+  hook({ ...b, hook_event_name: 'PreToolUse', ...call('next') });
+  hook({ ...b, hook_event_name: 'PostToolUse', ...call('next') });
+  await wait(1700);
+  assert.strictEqual((await state()).st, 1);
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
 test('a call that reports after the turn ended does not hold the scene', async () => {
   const b = { session_id: 'late' }, read = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: '/a/x.ts' } };
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
