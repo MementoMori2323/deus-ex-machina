@@ -514,7 +514,7 @@ function handle(raw, env, sent) {
       if (NOTE_RE.test(p.prompt) && s.turn) {
         const id = /<tool-use-id>([^<]+)</.exec(p.prompt);
         if (id) s.reports.delete(id[1]);
-        if (late(at, s.endAt)) break; // Claude has already answered it
+        if (late(at, s.endAt)) { if (s.waiting && !s.reports.size) finishTurn(s); break; } // Claude has already answered it
         resume(s);
         setSt(s, ST.THINK);
         break;
@@ -597,6 +597,8 @@ function handle(raw, env, sent) {
       break;
     }
     case 'Stop':
+      // Claude already has the result of the call and its subagent is still at work: it is in the background, though the hook of its launch is late
+      for (const c of s.calls) if (c.over && atWork(s, c)) { s.subs.find((x) => x.tid === c.id).bg = true; s.reports.add(c.id); }
       if (s.reports.size) { endSubs(s); waitSubs(s); } else finishTurn(s);
       break;
     case 'PreCompact':

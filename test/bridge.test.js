@@ -905,6 +905,27 @@ test('the transcript tells when a call is over, for those no hook reports and th
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });
 
+test('a background subagent whose launch is reported after Claude stops is waited for', async () => {
+  const file = tmp(''), b = { session_id: 'bg2', transcript_path: file }, pause = (ms = 20) => new Promise((r) => setTimeout(r, ms)), call = { tool_name: 'Agent', tool_use_id: 'g', tool_input: { description: 'look around' } };
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  hook({ ...b, hook_event_name: 'PreToolUse', ...call });
+  hook({ ...b, hook_event_name: 'SubagentStart', agent_id: 'ag' });
+  const at = Date.now();
+  fs.writeFileSync(file, JSON.stringify({ type: 'user', message: { content: [{ tool_use_id: 'g', type: 'tool_result', content: 'launched' }] } }) + '\n');
+  await state(); await pause(1600); // the transcript has told, its hook still hasn't
+  hook({ ...b, hook_event_name: 'Stop' });
+  let s = await state();
+  assert.deepStrictEqual([s.st, s.turnOn, s.crew.filter((c) => !c.ses).map((c) => c.st)], [2, true, [1]]);
+  await raw('/hook', { ...b, hook_event_name: 'PostToolUse', ...call, tool_response: { status: 'async_launched' } }, { at });
+  hook({ ...b, hook_event_name: 'SubagentStop', agent_id: 'ag' });
+  const note = Date.now(); await pause();
+  hook({ ...b, hook_event_name: 'Stop' });
+  await raw('/hook', { ...b, hook_event_name: 'UserPromptSubmit', prompt: '<task-notification>\n<tool-use-id>g</tool-use-id>' }, { at: note });
+  s = await state();
+  assert.deepStrictEqual([s.st, s.turn, s.turnOn, s.endBy], [3, 1, false, 'done'], 'and once it has reported and Claude has answered, it is done');
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
 test('a call that reports after the turn ended does not hold the scene', async () => {
   const b = { session_id: 'late' }, read = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: '/a/x.ts' } };
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
