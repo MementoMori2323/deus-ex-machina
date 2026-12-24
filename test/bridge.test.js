@@ -778,6 +778,20 @@ test('when the session on the scene ends, the one that takes its place is follow
   hook({ ...a, hook_event_name: 'SessionEnd' });
 });
 
+test('setting the clock back does not make it ignore your turns', () => {
+  const r = spawnSync(process.execPath, ['-e', `
+    const now = Date.now; let back = 0;
+    Date.now = () => now() - back;
+    const B = require('./bridge/server'), b = { session_id: 'c' }, out = [];
+    const send = (ev, x) => { B.handle({ ...b, hook_event_name: ev, prompt: 'x', ...x }, {}, Date.now()); const s = B.snapshot(); out.push([s.st, s.turn, s.calls.length]); };
+    const call = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: 'a' } };
+    send('UserPromptSubmit'); send('PreToolUse', call); send('PostToolUse', call);
+    back = 3600e3; // in the middle of the turn
+    send('Stop'); send('UserPromptSubmit'); send('Stop');
+    console.log(JSON.stringify(out)); process.exit();`], { cwd: ROOT, env: { ...env, DEUS_PORT: String(+PORT + 9000) }, encoding: 'utf8' });
+  assert.deepStrictEqual(JSON.parse(r.stdout || '0'), [[1, 1, 0], [2, 1, 1], [2, 1, 1], [3, 1, 1], [1, 2, 0], [3, 2, 0]], r.stderr);
+});
+
 test('a call that reports after the turn ended does not hold the scene', async () => {
   const b = { session_id: 'late' }, read = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: '/a/x.ts' } };
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });

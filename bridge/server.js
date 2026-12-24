@@ -292,7 +292,7 @@ function tapeNow() {
 }
 // at: when the prompt was sent. Its hook runs in the background, so the first calls can get here before it: they stay.
 function turnStart(s, at) {
-  s.waiting = false; s.reports.clear(); s.adopted = false; s.turn++; s.sum = newSum(); s.endBy = null; s.calls = s.calls.filter((c) => c.t0 > at); s.callsTotal = s.calls.length; s.subTally = {}; s.team = s.subs.filter((x) => x.st !== ST.DONE); s.turnAt = at; s.turnEnd = null;
+  s.waiting = false; s.reports.clear(); s.adopted = false; s.turn++; s.sum = newSum(); s.endBy = null; s.calls = s.calls.filter((c) => late(at, c.t0)); s.callsTotal = s.calls.length; s.subTally = {}; s.team = s.subs.filter((x) => x.st !== ST.DONE); s.turnAt = at; s.turnEnd = null;
 }
 // A call from a session with no turn: the bridge started, or forgot the session, while Claude was at work. The turn is
 // followed from here. What it did before is not looked up: that would mean keeping activity on disk or reading the chat.
@@ -448,11 +448,13 @@ function clean(p) {
   return r;
 }
 
+// Launched before something that got here first. A hook lives 2.5 s at most: when it looks like more, the clock was set back.
+const late = (at, t) => at < t && t - at < 10000;
 function handle(raw, env, sent) {
   const p = clean(raw), ev = p.hook_event_name;
   if (!ev) return;
-  const now = Date.now(), at = sent <= now && now - sent < 10000 ? sent : now; // when it was launched: a hook lives 2.5 s at most
-  if (at < ended.get(p.session_id || 'default')) return;
+  const now = Date.now(), at = sent <= now && now - sent < 10000 ? sent : now; // when it was launched
+  if (late(at, ended.get(p.session_id || 'default'))) return;
   const s = sess(p);
   s.ts = now;
   if (ev === 'SessionStart' && p.source === 'clear' && cleared && cleared.cwd === p.cwd && s.ts - cleared.at < 10000) pin(s.id);
@@ -473,7 +475,7 @@ function handle(raw, env, sent) {
   const fromSub = p.agent_id && /ToolUse/.test(ev);
   if (!s.turn && !p.agent_id && /^(Pre|Post)ToolUse/.test(ev)) adopt(s, p, ev, at);
   if (/^(Stop|StopFailure|Interrupt)$/.test(ev)) {
-    if (at < s.turnAt) return; // the end of a turn that another one has already followed
+    if (late(at, s.turnAt)) return; // the end of a turn that another one has already followed
     s.endAt = at;
   }
 
@@ -490,8 +492,8 @@ function handle(raw, env, sent) {
         setSt(s, ST.THINK);
         break;
       }
-      if (s.endAt > at) break; // so late that its turn is already over
-      if (s.adopted && at < s.turnAt) { s.turnAt = at; s.adopted = false; break; } // the prompt of the turn it is following
+      if (late(at, s.endAt)) break; // so late that its turn is already over
+      if (s.adopted && late(at, s.turnAt)) { s.turnAt = at; s.adopted = false; break; } // the prompt of the turn it is following
       turnStart(s, at);
       if (s.calls.length) break; // already at work
       setSt(s, ST.THINK);
