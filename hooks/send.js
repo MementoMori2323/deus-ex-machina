@@ -15,7 +15,8 @@ const E = process.env;
 // Settings that decide what counts as a full context (see bridge/context.js)
 const ENV = {
   window: E.DEUS_CONTEXT_WINDOW, auto: E.CLAUDE_CODE_AUTO_COMPACT_WINDOW, no1m: E.CLAUDE_CODE_DISABLE_1M_CONTEXT,
-  remote: E.CLAUDE_CODE_REMOTE, noAuto: E.DISABLE_AUTO_COMPACT || E.DISABLE_COMPACT, project: E.CLAUDE_PROJECT_DIR, config: E.CLAUDE_CONFIG_DIR };
+  remote: E.CLAUDE_CODE_REMOTE, noAuto: E.DISABLE_AUTO_COMPACT || E.DISABLE_COMPACT, project: E.CLAUDE_PROJECT_DIR, config: E.CLAUDE_CONFIG_DIR,
+  pid: E.CLAUDE_PID }; // Claude Code's own process: when it is gone, so is the session
 // When the event happened: hooks that run in the background can reach the bridge in another order
 const AT = Math.round(Date.now() - process.uptime() * 1000);
 const done = () => process.exit(0);

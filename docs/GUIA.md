@@ -572,7 +572,7 @@ curl -H "x-deus-key: $(node scripts/open.js key)" http://127.0.0.1:7777/state
 ### Ciclo de vida de una sesión en el puente
 
 - Se crea con el primer evento que llega con su `session_id`.
-- Se elimina con `SessionEnd` o tras 30 minutos sin eventos.
+- Se elimina con `SessionEnd` o, si cierras la terminal de golpe, unos segundos después de que desaparezca el proceso de Claude Code. Mientras siga abierto se queda, aunque lleve horas esperando un permiso. En versiones de Claude Code que no dicen cuál es su proceso (`CLAUDE_PID`), se elimina tras 30 minutos sin eventos.
 - Si el puente arranca con un turno a medias, lo sigue desde la siguiente herramienta. Lo anterior no se recupera: haría falta guardar tu actividad en disco o leer la conversación.
 - `Stop` → *Completo*, y 12 s después → *Reposo* si no pasó nada más.
 - `PostToolUse` → *Pensando* 1,5 s después si no queda otra herramienta en marcha.

@@ -11,6 +11,7 @@ Deus Ex Machina runs entirely on your computer. It has no servers, no accounts a
 | Claude Code's hook events: your prompt, tool calls and their results | to know the state and name each tool call | short labels such as `Edit · auth.ts` or `Bash · npm test`, how long each call took, whether it failed, the outcome of test runs and the lines changed per file |
 | The session's transcript, a file Claude Code keeps on your computer | the context ring and Ultracode | token counts, the model, the context window, the Claude Code version and whether Ultracode is on |
 | The same transcript, **only while a page with Comments on is open** | to show what Claude writes | the comments of the current turn and those in the last recorded turn, and the first line of what each subagent reported |
+| The number of Claude Code's process, which it gives its hooks | to know when you closed a session | the number, while the session is open |
 | Claude Code's settings files | the auto-compact window | nothing else in them is used |
 | Names of subagents, from the session's local files | to label each one | the name |
 
@@ -42,7 +43,7 @@ Nothing, unless you run `/deus-context`. That command edits `statusLine` in Clau
 
 Deus Ex Machina funciona por completo en tu equipo. No tiene servidores, cuentas ni analítica, y no envía nada por internet.
 
-- **Qué lee:** los eventos de Claude Code (tu mensaje, las herramientas y sus resultados) y, de los archivos locales de la sesión, las cifras que necesita: tokens, modelo, ventana de contexto y si Ultracode está activo.
+- **Qué lee:** los eventos de Claude Code (tu mensaje, las herramientas y sus resultados) y, de los archivos locales de la sesión, las cifras que necesita: tokens, modelo, ventana de contexto y si Ultracode está activo. También el número del proceso de Claude Code, para saber cuándo cerraste una sesión.
 - **Qué conserva:** etiquetas cortas como `Edit · auth.ts`, duraciones, fallos, resultado de los tests y líneas cambiadas. Solo en memoria: se borra al cerrar el puente.
 - **Tu clave:** lo único que guarda en disco es `~/.claude/deus-ex-machina/bridge.key`, una clave al azar para que el puente solo hable contigo. No dice nada de ti y no se envía a ningún sitio.
 - **Comentarios de Claude:** tú decides. La página te pregunta la primera vez y recuerda tu respuesta. Hasta que digas que sí, el puente no extrae ese texto, y al apagarlos borra lo que había leído, también de la repetición. Incluye la primera línea de lo que informó cada subagente.

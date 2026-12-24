@@ -13,7 +13,7 @@ const CFG = fs.mkdtempSync(path.join(os.tmpdir(), 'deus-cfg-'));
 process.env.HOME = process.env.USERPROFILE = CFG; // the key of the tests, never yours
 const K = require('../bridge/key');
 K.load();
-const env = { ...process.env, CLAUDE_CONFIG_DIR: CFG, CLAUDE_CODE_AUTO_COMPACT_WINDOW: '', CLAUDE_CODE_DISABLE_1M_CONTEXT: '', DISABLE_AUTO_COMPACT: '', CLAUDE_CODE_REMOTE: '', DISABLE_COMPACT: '', CLAUDE_PROJECT_DIR: '', DEUS_CONTEXT_WINDOW: '', DEUS_PORT: PORT, DEUS_QUIET: '1', DEUS_NO_AUTOSTART: '1' };
+const env = { ...process.env, CLAUDE_CONFIG_DIR: CFG, CLAUDE_CODE_AUTO_COMPACT_WINDOW: '', CLAUDE_CODE_DISABLE_1M_CONTEXT: '', DISABLE_AUTO_COMPACT: '', CLAUDE_CODE_REMOTE: '', DISABLE_COMPACT: '', CLAUDE_PROJECT_DIR: '', DEUS_CONTEXT_WINDOW: '', CLAUDE_PID: '', DEUS_PORT: PORT, DEUS_QUIET: '1', DEUS_NO_AUTOSTART: '1' };
 const base = 'http://127.0.0.1:' + PORT;
 let srv;
 
@@ -657,6 +657,36 @@ test('many hooks at once: none is lost and none holds Claude', async (t) => {
   times.sort((x, y) => x - y);
   t.diagnostic('hook, one by one: p50 ' + at(0.5) + ' ms, p95 ' + at(0.95) + ' ms, max ' + at(1) + ' ms');
   hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
+test('a session whose Claude Code is gone leaves, and one that is there stays', async (t) => {
+  const idle = () => spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+  const from = (id, pid, ev) => spawnSync(process.execPath, [path.join(ROOT, 'hooks/send.js')], { input: JSON.stringify({ session_id: id, hook_event_name: ev || 'UserPromptSubmit', prompt: 'x' }), env: { ...env, CLAUDE_PID: String(pid) } });
+  const ids = async () => ((await state()).open || []).map((x) => x.id).filter((x) => x.startsWith('pid-')).sort().join();
+  const a = idle(), b = idle();
+  t.after(() => { a.kill('SIGKILL'); b.kill('SIGKILL'); });
+  const gone = (c) => new Promise((ok) => { c.on('exit', ok); c.kill('SIGKILL'); });
+  from('pid-closed', a.pid); from('pid-open', b.pid);
+  await gone(a);
+  from('pid-elsewhere', a.pid); // a number that says nothing here, as from a container: it is not taken for a closed one
+  assert.strictEqual(await ids(), 'pid-closed,pid-elsewhere,pid-open');
+  for (let i = 0; i < 40 && (await ids()).includes('closed'); i++) await new Promise((r) => setTimeout(r, 200));
+  assert.strictEqual(await ids(), 'pid-elsewhere,pid-open');
+  await gone(b);
+  for (const id of ['pid-elsewhere', 'pid-open']) hook({ session_id: id, hook_event_name: 'SessionEnd' });
+  assert.strictEqual(await ids(), '');
+});
+
+test('hours without events: it goes only if its Claude Code can not be asked about', () => {
+  const r = spawnSync(process.execPath, ['-e', `
+    const { handle, snapshot } = require('./bridge/server.js'), real = Date.now;
+    handle({ session_id: 'known', hook_event_name: 'PermissionRequest', tool_name: 'Bash' }, { pid: String(process.pid) });
+    handle({ session_id: 'unknown', hook_event_name: 'UserPromptSubmit' }, {});
+    Date.now = () => real() + 2 * 3600e3;
+    const s = snapshot();
+    console.log(s.open.map((x) => x.id + x.st).join());
+    process.exit();`], { cwd: ROOT, env: { ...env, DEUS_PORT: String(+PORT + 6000) }, encoding: 'utf8' });
+  assert.strictEqual(r.stdout.trim(), 'known4', r.stderr);
 });
 
 test('a call that reports after the turn ended does not hold the scene', async () => {

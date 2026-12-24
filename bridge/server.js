@@ -302,11 +302,39 @@ function adopt(s, p, ev) {
 }
 function turnEnd(s, by) { s.endBy = by; s.endAt = Date.now(); if (s.turnAt && !s.turnEnd) s.turnEnd = Date.now(); s.calls.forEach((c) => { if (c.st === '~') { c.st = ''; c.ms = Date.now() - c.t0; } }); }
 
+// ---------- sessions that end without saying so ----------
+// A closed terminal sends no SessionEnd, but its process is gone. Signal 0 only asks whether a process is there.
+function alive(pid) { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } }
+// Taken only if it is seen alive here: from a container, the number means nothing on this side.
+function setPid(s) {
+  const pid = +s.env.pid;
+  if (Number.isInteger(pid) && pid > 1 && alive(pid)) { s.pid = pid; s.goneAt = 0; }
+}
+const HALF_HOUR = 30 * 60 * 1000;
+function over(s, now) {
+  if (!s.pid) return now - s.ts > HALF_HOUR; // no process to ask about: older versions of Claude Code
+  if (alive(s.pid)) { s.goneAt = 0; return now - s.ts > 48 * HALF_HOUR; } // however long it waits for you or for a command; a day, in case the number is another process by now
+  s.goneAt = s.goneAt || now;
+  return now - s.goneAt > 3000; // its last hooks may still be on their way
+}
+function forget(s) {
+  clearTimeout(s.timer);
+  sessions.delete(s.id);
+  if (lastPrimary === s.id) lastPrimary = null;
+  if (pinned === s.id) pinned = null;
+}
+function sweep() {
+  const now = Date.now(), gone = [...sessions.values()].filter((s) => over(s, now));
+  gone.forEach(forget);
+  return gone.length > 0;
+}
+setInterval(safe(() => { if (sweep()) broadcast(); }), 2000).unref();
+
 // ---------- state machine ----------
 function sess(p) {
   const id = String(p.session_id || 'default');
   let s = sessions.get(id);
-  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, past: [], starN: 0, starTurn: 0, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], team: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, act: null, alert: null, feed: null, subTally: {}, sum: newSum(), endBy: null, waiting: false, reports: new Set(), endAt: 0, timer: null }; sessions.set(id, s); }
+  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, past: [], starN: 0, starTurn: 0, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], team: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, act: null, alert: null, feed: null, subTally: {}, sum: newSum(), endBy: null, waiting: false, reports: new Set(), endAt: 0, pid: 0, goneAt: 0, timer: null }; sessions.set(id, s); }
   if (p.cwd) s.proj = base(p.cwd);
   return s;
 }
@@ -419,6 +447,7 @@ function handle(raw, env, sent) {
   follow(s.id);
   const out = {};
   s.env = isObj(env) ? texts(env, Object.keys(env)) : {};
+  setPid(s);
   s.settings = C.readSettings(s.env.project || p.cwd, s.env.config);
   if (typeof p.transcript_path === 'string') s.file = p.transcript_path;
   refresh(s);
@@ -538,10 +567,8 @@ function handle(raw, env, sent) {
       later(s, 12000, () => { if (s.st === ST.ALERT) { s.st = ST.IDLE; broadcast(); } });
       break;
     case 'SessionEnd':
-      clearTimeout(s.timer);
-      sessions.delete(s.id);
-      if (lastPrimary === s.id) lastPrimary = null;
-      if (pinned === s.id) { pinned = null; cleared = p.reason === 'clear' ? { cwd: p.cwd, at: Date.now() } : null; }
+      if (pinned === s.id) cleared = p.reason === 'clear' ? { cwd: p.cwd, at: Date.now() } : null;
+      forget(s);
       break;
     default:
       return;
@@ -561,7 +588,7 @@ function openNow(prim) {
 }
 function snapshot(extra) {
   const now = Date.now();
-  for (const [id, s] of sessions) if (now - s.ts > 30 * 60 * 1000) { clearTimeout(s.timer); sessions.delete(id); }
+  sweep();
   let prim = sessions.get(lastPrimary);
   if (!prim) for (const s of sessions.values()) if (!prim || s.ts > prim.ts) prim = s;
   if (!prim) return Object.assign({ v: VERSION, ts: now, st: ST.IDLE, wait: true, ctx: null, agents: [] }, extra);
