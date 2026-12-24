@@ -15,7 +15,11 @@ Each version published from `main` becomes a [release](https://github.com/Mement
 - A session whose terminal you closed leaves the scene in a few seconds instead of half an hour. One that is still open stays, however long it waits for a permission.
 - If the bridge starts in the middle of a turn, it follows it from the next call instead of waiting for your next prompt.
 - The scene no longer stays on "done" when the last call reports after the turn ended.
-- With several calls at once, it keeps working until the last one ends.
+- With several calls at once, or subagents that start apart, it keeps working until the last one ends.
+- **A permission you refuse clears the alert.** It used to stay amber, or on the tool, until something else happened; so did a call that a rule blocked. The bridge now sees in the transcript that the call is over: [what it reads](PRIVACY.md). An open question also stays in sight while other calls go on.
+- Pressing `Esc` with a message waiting no longer stops the turn that starts with it.
+- A session you ended no longer comes back because one of its last hooks was slow.
+- `/deus` also writes a link in the chat, to open the view in another browser.
 - The first call of a turn no longer disappears when it arrives before the prompt.
 
 ## 1.21.0

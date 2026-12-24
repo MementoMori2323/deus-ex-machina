@@ -30,7 +30,7 @@ Everything the scene shows and every setting. For a quick start, see the [README
 - **Failed calls**: a jolt, not an alert, because there is nothing for you to do. The full alert is only for a permission or a turn stopped by an API error. Press `8` to see one in the demo.
 - **Star details**: hover or tap a star, or use `←` `→`, to see the call, how long it took and whether it failed. Slower calls are bigger.
 - **Desktop alerts** (off by default, *Alerts* button): when Claude needs your permission, the turn stops on an API error, or a turn of 30 s or more finishes. Only when the page isn't in front of you. The tab title and icon always show the state.
-- **Permission alerts** show at once and clear when you answer. Clearing right away needs `/deus-context`; without it, amber lasts until the tool ends. Another call that ends or fails meanwhile doesn't take the alert away.
+- **Permission alerts** show at once and clear when you answer. If you say yes, clearing right away needs `/deus-context`; without it, amber lasts until the tool ends. Another call that starts, ends or fails meanwhile doesn't take the alert away. With several waiting at once you see the last one, and answering it can clear the amber with another still open.
 - **Light on your machine**: as sharp and as fast as your screen allows (60 fps at rest). If a theme can't hold 30 fps on your machine, it loses sharpness step by step until it can or reaches the minimum. The **Saver** button (`S`) caps it at 30 fps, for laptops on battery. Only the theme on screen does any work. Three of the hooks run in the background so Claude doesn't wait for them.
 - **Cinema mode**: a camera that drifts, leans in on new subagents and closes in on whatever needs your permission, with depth, letterbox, subtitles and title cards in ambient mode. Turn it off with `C` or the **Cinema** button; it holds still if your system asks for reduced motion.
 - **Readable from afar**: in ambient mode the words grow with the monitor, so they take the same share of the screen at 1080p and at 4K.
@@ -80,6 +80,7 @@ Pick one from the pictures under **Theme** (**Show all** brings up the rest), pr
 |---|---|---|
 | `DEUS_PORT` | `7777` | bridge port (hook and server) |
 | `DEUS_CONTEXT_WINDOW` | auto | force the tokens that count as 100% (e.g. `1M`, `400k`); only needed if you use `--autocompact` without `/deus-context` |
+| `DEUS_HOST` | `127.0.0.1` | where the bridge listens. Leave it alone unless you have read [what it exposes](../SECURITY.md#known-limits) |
 | `DEUS_NO_AUTOSTART` | — | don't let the hook launch the bridge |
 | `DEUS_QUIET` | — | silence the bridge log |
 
@@ -99,7 +100,7 @@ No route of the bridge runs anything or reaches Claude. For a script or a gadget
 curl -H "x-deus-key: $(node scripts/open.js key)" http://127.0.0.1:7777/state
 ```
 
-To change the key, delete the file, stop the bridge and type `/deus`. What it protects from, and what it can't, is in [SECURITY.md](../SECURITY.md).
+To change the key, delete the file and type `/deus`. What it protects from, and what it can't, is in [SECURITY.md](../SECURITY.md).
 
 ## Install without the plugin system
 
@@ -120,7 +121,13 @@ Add the hooks to `~/.claude/settings.json` (replace the path):
 
 **Check that Ultracode is detected** — with Ultracode on in Claude Code, send a prompt and open http://127.0.0.1:7777/#state. You should see `"ultra": true`. If you don't, open an issue with what it shows and your `claude --version`.
 
-**"This browser does not have the key of your bridge yet"** — type `/deus`. It opens the page with a link that gives your browser the key, and from then on http://127.0.0.1:7777 is enough. The link works once, for ten minutes.
+**"This browser does not have the key of your bridge yet"** — type `/deus`. It opens the page with a link that gives your browser the key, and from then on http://127.0.0.1:7777 is enough. The link works once, for ten minutes. `/deus` also writes another one in the chat, for when you want the view in a different browser.
+
+**After an update** — start Claude Code again and type `/deus` once. It replaces the bridge that was still running from before.
+
+**The scene stays amber after you answer a permission** — if you said no, it clears by itself: at once, or when a subagent was asking, with the next thing it does. If you said yes, Claude Code doesn't tell until the tool ends, so run `/deus-context` in the terminal to have it clear right away.
+
+**A session you closed is still there** — it leaves a few seconds after its process ends. Versions of Claude Code that don't say which process is theirs take 30 minutes.
 
 **Port taken** — if `/deus` says another program has the port, set `DEUS_PORT` to a free one and start Claude Code again.
 

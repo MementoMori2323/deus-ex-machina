@@ -4,7 +4,7 @@
 //  - the bridge only takes events sealed with it, and proves it is the real one;
 //  - the page and your own integrations get other keys, worked out from this one (it can't be worked back
 //    from them). None of them can open or send an event: see SCOPES for what each may ask.
-// It never leaves the computer. Delete the file to get a new one: restart the bridge and type /deus.
+// It never leaves the computer. To get a new one, delete the file and type /deus.
 'use strict';
 const crypto = require('crypto');
 const fs = require('fs');

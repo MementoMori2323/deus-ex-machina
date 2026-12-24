@@ -127,7 +127,7 @@ A partir de ahí se activa en todas tus sesiones sin flags extra.
 
 ### 4.5. Abrir la escena
 
-Escribe **`/deus`** en Claude Code. Arranca el puente si hace falta y abre **http://127.0.0.1:7777** en tu navegador. Escríbele algo a Claude: la insignia pasa a **En vivo**.
+Escribe **`/deus`** en Claude Code. Arranca el puente si hace falta y abre **http://127.0.0.1:7777** en tu navegador. Escríbele algo a Claude: la insignia pasa a **En vivo**. En el chat aparece además otro enlace, por si quieres abrirla en un navegador distinto; sirve una vez y durante diez minutos.
 
 > Si otro plugin también tiene un comando `/deus`, usa el nombre completo: `/deus-ex-machina:deus`.
 
@@ -175,7 +175,7 @@ Cuando haya cambios nuevos en `main` (por ejemplo, tras fusionar un PR), dentro 
 
 Si un comando nuevo (como `/deus`) no aparece, reinstálalo con `/plugin install deus-ex-machina@deus-ex-machina` y reinicia Claude Code. Si lo instalaste desde una carpeta local, haz antes `git pull` en esa carpeta.
 
-> Detén el puente si ya estaba corriendo (ver [Detener el puente](#detener-el-puente)) para que el siguiente evento arranque la versión nueva.
+Después **reinicia Claude Code y escribe `/deus` una vez**: sustituye el puente anterior si seguía corriendo y le da a tu navegador la clave. Las sesiones que ya estaban abiertas siguen con el hook antiguo hasta que las reinicies.
 
 ### Arrancar el puente a mano (opcional)
 
@@ -398,7 +398,7 @@ Si tu `settings.json` ya tiene otras claves u otros hooks, **combínalos**: no r
    - Si dice `ok`, el puente funciona: recarga la página.
    - Si no carga, el puente no está corriendo: lánzalo con `npm start` y lee el error.
 2. ¿Abriste la página desde el puente (`http://127.0.0.1:7777`) y no como archivo (`file:///…/index.html`)? Solo la versión servida por el puente se conecta en vivo.
-3. Si la página dice que el navegador no tiene la clave de tu puente, escribe **`/deus`** en Claude Code: la abre con un enlace que se la da. El enlace sirve una vez y durante diez minutos.
+3. Si la página dice que el navegador no tiene la clave de tu puente, escribe **`/deus`** en Claude Code: la abre con un enlace que se la da. El enlace sirve una vez y durante diez minutos. En el chat deja otro igual, para abrirla en un navegador distinto.
 4. Mira **http://127.0.0.1:7777/#state**. Si muestra `"wait": true`, el puente funciona pero aún no ha recibido ningún evento de Claude Code (ver el punto siguiente).
 
 ### No llegan eventos de Claude Code
@@ -437,9 +437,11 @@ y escribe `/deus`.
 
 Puedes pulsar **Cancelar**. El puente solo escucha en `127.0.0.1` (tu propia máquina) y no necesita acceso a la red.
 
-### La escena sigue en ámbar después de aprobar un permiso
+### La escena sigue en ámbar después de responder a un permiso
 
-Claude Code no avisa cuando apruebas. El puente lo nota gracias a la status line, así que necesitas `/deus-context` (solo terminal) y que tu status line no use `refreshInterval`. Sin eso, el ámbar dura hasta que termina la herramienta.
+**Si dijiste que no**, se quita sola: al momento o, si lo pedía un subagente, con lo siguiente que haga.
+
+**Si dijiste que sí**, Claude Code no avisa. El puente lo nota gracias a la status line, así que necesitas `/deus-context` (solo terminal) y que tu status line no use `refreshInterval`. Sin eso, el ámbar dura hasta que termina la herramienta.
 
 ### Algunos estados no aparecen nunca
 
@@ -464,7 +466,7 @@ La página reduce partículas sola si detecta caídas de fotogramas. También pu
 - **Tu clave.** El puente solo habla con quien tiene tu clave, que se crea sola en `~/.claude/deus-ex-machina/bridge.key` y que otros usuarios del equipo no pueden leer. El hook cifra cada evento con ella (AES-256-GCM), así que un programa que ocupe el puerto no puede leer nada, y cada evento vale una sola vez. La página recibe otra clave, derivada de la primera, con la que puede mirar y elegir la sesión, pero no enviar ni descifrar eventos. Qué protege y qué no: [SECURITY.md](../SECURITY.md).
 - **Protección frente a webs maliciosas.** El puente rechaza (`403`) lo que le mande cualquier página que no sea la suya, también las de otros programas en `localhost`, para que no puedan falsear estados ni encender los comentarios. Tampoco responde a peticiones dirigidas a un dominio ajeno, para que una web no pueda leer tu actividad haciendo que su dominio apunte a tu equipo.
 - **No puede alterar a Claude.** El hook no escribe en stdout, siempre sale con código 0 y tiene límites de tiempo cortos: no puede bloquear, aprobar ni denegar acciones.
-- **Lectura del transcript.** El puente lee el final del archivo `.jsonl` de la sesión y se queda solo con cifras: tokens, modelo, ventana de contexto, versión y si Ultracode está activo. Lo que escribe Claude solo lo extrae si enciendes **Comentarios**, y al apagarlos lo borra. Más en [PRIVACY.md](../PRIVACY.md).
+- **Lectura del transcript.** El puente lee el final del archivo `.jsonl` de la sesión y se queda solo con cifras: tokens, modelo, ventana de contexto, versión y si Ultracode está activo. Mientras hay una herramienta en marcha, busca además si su resultado ya está en las últimas líneas, para saber que terminó cuando ningún hook lo dice; el resultado no lo guarda. No abre las transcripciones de los subagentes. Lo que escribe Claude solo lo extrae si enciendes **Comentarios**, y al apagarlos lo borra. Más en [PRIVACY.md](../PRIVACY.md).
 
 > Ojo en demos: las burbujas muestran nombres de archivos, comandos y búsquedas reales. Si vas a compartir pantalla, trabaja en un proyecto que puedas enseñar.
 
@@ -485,9 +487,13 @@ deus-ex-machina/
 │   ├── key.js               # tu clave: cifra los eventos y decide qué puede hacer cada cliente
 │   └── context.js           # uso de contexto, leído del transcript
 ├── commands/
-│   └── deus.md              # comando /deus: arranca el puente y abre la escena
+│   ├── deus.md              # comando /deus: arranca el puente y abre la escena
+│   └── deus-context.md      # comando /deus-context: el porcentaje exacto de contexto
 ├── scripts/
-│   └── open.js              # lógica de /deus y de `npm run open`
+│   ├── open.js              # lógica de /deus y de `npm run open`
+│   ├── context.js           # lógica de /deus-context: envuelve tu status line y la restaura
+│   ├── statusline.js        # la envoltura: muestra tu status line y avisa al puente
+│   └── relay.js             # instala y renueva la copia de esa envoltura
 ├── web/
 │   ├── index.html           # el esqueleto de la página
 │   ├── build.js             # junta los archivos en una sola página
@@ -509,6 +515,7 @@ deus-ex-machina/
 ├── CHANGELOG.md             # qué cambió en cada versión
 ├── CONTRIBUTING.md          # cómo colaborar
 ├── PRIVACY.md               # qué lee, qué conserva y qué no hace
+├── SECURITY.md              # qué protege, qué no y cómo avisar de una vulnerabilidad
 └── LICENSE                  # MIT
 ```
 
@@ -576,7 +583,9 @@ curl -H "x-deus-key: $(node scripts/open.js key)" http://127.0.0.1:7777/state
 - Si el puente arranca con un turno a medias, lo sigue desde la siguiente herramienta. Lo anterior no se recupera: haría falta guardar tu actividad en disco o leer la conversación.
 - `Stop` → *Completo*, y 12 s después → *Reposo* si no pasó nada más.
 - `PostToolUse` → *Pensando* 1,5 s después si no queda otra herramienta en marcha.
-- `PostToolUseFailure` → *Atención* durante 2,5 s, y luego *Pensando*.
+- `PostToolUseFailure` → igual, con la sacudida roja y la cruz en esa llamada.
+- Una herramienta que bloquea una regla o a la que dices que no no lanza ninguno de los dos: el puente ve su resultado en el transcript y la da por terminada.
+- Los hooks pueden llegar desordenados. Cada uno lleva la hora a la que se lanzó, y el puente descarta o recoloca los que llegan tarde.
 
 ---
 
@@ -595,7 +604,9 @@ Los tests arrancan el puente en un puerto aleatorio, le envían eventos reales a
 3. que `/events` emite por SSE y que la página se sirve en modo puente;
 4. que solo acepta peticiones de su propia página, no de otras webs;
 5. que el hook sale limpio aunque el puente esté caído;
-6. que `/deus` (`scripts/open.js`) arranca el puente si está caído y devuelve la URL.
+6. que `/deus` (`scripts/open.js`) arranca el puente si está caído y devuelve la URL;
+7. que sin tu clave no se puede leer el puente ni enviarle eventos, y que un evento no vale dos veces;
+8. que los hooks que llegan tarde, desordenados o a la vez no dejan la escena en un estado equivocado.
 
 ### Simular eventos a mano
 
@@ -626,6 +637,7 @@ Cada tema es un archivo de `web/js/themes` que llama a `theme()` con su nombre, 
 - **Probado en Windows y Linux.** Cada cambio se prueba solo en Windows. macOS debería funcionar igual (solo usa Node estándar), pero aún no está comprobado.
 - **Sin `/deus-context`, la ventana de contexto se deduce:** los tokens son los reales, pero la ventana sale del modelo, tus ajustes y el entorno. No ve `--autocompact`, los ajustes administrados por tu organización ni las ampliaciones puntuales que hace Claude Code.
 - **Solo se ve una sesión principal** (la más reciente o la que fijes); las demás aparecen como planetas con anillo, hasta 8 planetas en total.
+- **Varios permisos a la vez:** se ve el último que se pidió, y al responderlo el ámbar puede quitarse aunque quede otro pendiente. En Claude Code los tienes todos.
 - **Eventos recientes:** algunos hooks (ver [sección 11](#algunos-estados-no-aparecen-nunca)) dependen de la versión de Claude Code.
 - **El tiempo de "pensar" no se mide directamente:** Claude Code no emite un evento al empezar a escribir la respuesta, así que *Pensando* cubre todo el tiempo entre herramientas.
 
@@ -653,8 +665,8 @@ Cada tema es un archivo de `web/js/themes` que llama a `theme()` con su nombre, 
 **¿Consume tokens o afecta al rendimiento de Claude?**
 No. Los hooks no añaden nada a la conversación, y cada uno tarda unos milisegundos.
 
-**¿Funciona con Claude en la web o en la app de escritorio (sin Claude Code)?**
-No: los eventos vienen de los hooks de Claude Code. La página abierta sola funciona en modo demo.
+**¿Funciona con la app de escritorio o con Claude en la web?**
+En la app de escritorio, sí con las sesiones de **Claude Code** que corren en tu equipo: usan los mismos hooks. No con el chat normal, que no tiene hooks, ni con las sesiones en la nube, que corren en otra máquina. La página abierta sola funciona en modo demo.
 
 **¿Puedo verlo desde el móvil u otro equipo?**
 No por defecto, por seguridad. Si lo necesitas y entiendes el riesgo, puedes arrancar el puente con `DEUS_HOST=0.0.0.0` y abrirlo desde el otro equipo por su dirección IP (por nombre lo rechaza): copia el enlace que imprime `npm start` y cambia la dirección por la IP. Hace falta ese enlace para entrar, pero la conexión no va cifrada, así que quien pueda espiar tu red podría ver los nombres de archivos y comandos.
@@ -663,7 +675,7 @@ No por defecto, por seguridad. Si lo necesitas y entiendes el riesgo, puedes arr
 No. Claude Code ejecuta todos los hooks registrados para un evento; este solo observa.
 
 **¿Cómo lo actualizo?**
-`/plugin marketplace update deus-ex-machina` dentro de Claude Code (ver [Actualizar el plugin](#actualizar-el-plugin)).
+`/plugin marketplace update deus-ex-machina` dentro de Claude Code; después reinícialo y escribe `/deus` una vez (ver [Actualizar el plugin](#actualizar-el-plugin)).
 
 **¿Cómo lo desinstalo?**
 `/plugin uninstall deus-ex-machina@deus-ex-machina` dentro de Claude Code (o quita las entradas de `settings.json` si lo instalaste a mano), detén el puente y borra la carpeta.
