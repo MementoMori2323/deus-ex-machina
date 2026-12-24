@@ -19,6 +19,8 @@ function hook(payload) {
   assert.strictEqual(r.status, 0);
   assert.strictEqual(r.stdout.length, 0, 'hook must not print to stdout');
 }
+// An event as the hook sends it, but with the time you want
+const raw = (route, p, { at }) => fetch(base + route, { method: 'POST', headers: { 'x-deus-at': String(at) }, body: JSON.stringify(p) });
 const state = async () => (await fetch(base + '/state')).json();
 
 test.before(async () => {
@@ -467,6 +469,31 @@ test('calls at once: it is still working until the last one ends', async () => {
   hook({ ...b, hook_event_name: 'PostToolUse', ...call('c') });
   await wait();
   assert.strictEqual((await state()).st, 1);
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
+test('a prompt that arrives after its first call does not erase it', async () => {
+  const b = { session_id: 'order' }, call = (id) => ({ tool_name: 'Read', tool_use_id: id, tool_input: { file_path: id } });
+  const prompt = (at) => raw('/hook', { ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' }, { at });
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  hook({ ...b, hook_event_name: 'PreToolUse', ...call('old') });
+  hook({ ...b, hook_event_name: 'Stop' });
+  await new Promise((r) => setTimeout(r, 20));
+  let sent = Date.now();
+  await new Promise((r) => setTimeout(r, 20));
+  hook({ ...b, hook_event_name: 'PreToolUse', ...call('new') });
+  await prompt(sent);
+  let s = await state();
+  assert.deepStrictEqual([s.st, s.turn, s.callsTotal, s.calls.map((c) => c[1]).join()], [2, 2, 1, 'Read · new']);
+  sent = Date.now();
+  await new Promise((r) => setTimeout(r, 20));
+  hook({ ...b, hook_event_name: 'Stop' });
+  await prompt(sent);
+  s = await state();
+  assert.deepStrictEqual([s.st, s.turn], [3, 2], 'a turn that is over does not start again');
+  await prompt(NaN);
+  s = await state();
+  assert.deepStrictEqual([s.st, s.turn, s.callsTotal], [1, 3, 0], 'without a time it is taken as it comes');
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });
 

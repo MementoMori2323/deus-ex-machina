@@ -285,14 +285,17 @@ function tapeNow() {
   const s = sessions.get(lastPrimary);
   return (s && ((s.tape && s.tape.done && s.tape) || s.taped)) || lastTape;
 }
-function turnStart(s) { s.waiting = false; s.reports.clear(); s.turn++; s.sum = newSum(); s.endBy = null; s.calls = []; s.callsTotal = 0; s.subTally = {}; s.team = s.subs.filter((x) => x.st !== ST.DONE); s.turnAt = Date.now(); s.turnEnd = null; }
-function turnEnd(s, by) { s.endBy = by; if (s.turnAt && !s.turnEnd) s.turnEnd = Date.now(); s.calls.forEach((c) => { if (c.st === '~') { c.st = ''; c.ms = Date.now() - c.t0; } }); }
+// at: when the prompt was sent. Its hook runs in the background, so the first calls can get here before it: they stay.
+function turnStart(s, at) {
+  s.waiting = false; s.reports.clear(); s.turn++; s.sum = newSum(); s.endBy = null; s.calls = s.calls.filter((c) => c.t0 > at); s.callsTotal = s.calls.length; s.subTally = {}; s.team = s.subs.filter((x) => x.st !== ST.DONE); s.turnAt = at; s.turnEnd = null;
+}
+function turnEnd(s, by) { s.endBy = by; s.endAt = Date.now(); if (s.turnAt && !s.turnEnd) s.turnEnd = Date.now(); s.calls.forEach((c) => { if (c.st === '~') { c.st = ''; c.ms = Date.now() - c.t0; } }); }
 
 // ---------- state machine ----------
 function sess(p) {
   const id = String(p.session_id || 'default');
   let s = sessions.get(id);
-  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, past: [], starN: 0, starTurn: 0, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], team: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, act: null, alert: null, feed: null, subTally: {}, sum: newSum(), endBy: null, waiting: false, reports: new Set(), timer: null }; sessions.set(id, s); }
+  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, past: [], starN: 0, starTurn: 0, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], team: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, act: null, alert: null, feed: null, subTally: {}, sum: newSum(), endBy: null, waiting: false, reports: new Set(), endAt: 0, timer: null }; sessions.set(id, s); }
   if (p.cwd) s.proj = base(p.cwd);
   return s;
 }
@@ -395,11 +398,12 @@ function clean(p) {
   return r;
 }
 
-function handle(raw, env) {
+function handle(raw, env, sent) {
   const p = clean(raw), ev = p.hook_event_name;
   if (!ev) return;
   const s = sess(p);
   s.ts = Date.now();
+  const at = sent <= s.ts && s.ts - sent < 10000 ? sent : s.ts; // a hook lives 2.5 s at most
   if (ev === 'SessionStart' && p.source === 'clear' && cleared && cleared.cwd === p.cwd && s.ts - cleared.at < 10000) pin(s.id);
   follow(s.id);
   const out = {};
@@ -429,8 +433,10 @@ function handle(raw, env) {
         setSt(s, ST.THINK);
         break;
       }
+      if (s.endAt > at) break; // so late that its turn is already over
+      turnStart(s, at);
+      if (s.calls.length) break; // already at work
       setSt(s, ST.THINK);
-      turnStart(s);
       s.act = null;
       break;
     case 'PreToolUse':
@@ -599,7 +605,7 @@ function hookEnv(req) {
 }
 
 const POSTS = {
-  '/hook': (p, req) => handle(p, hookEnv(req)),
+  '/hook': (p, req) => handle(p, hookEnv(req), +req.headers['x-deus-at']),
   '/status': (p) => handleStatus(p),
   '/pin': (p) => { if (pin(p.id)) broadcast(); },
 };
