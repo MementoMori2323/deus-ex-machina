@@ -11,7 +11,7 @@ const fs = require('fs');
 const http = require('http');
 const os = require('os');
 const path = require('path');
-const { execFileSync } = require('child_process');
+const { execFile } = require('child_process');
 
 const FILE = path.join(os.homedir(), '.claude', 'deus-ex-machina', 'bridge.key');
 let start = Date.now(); // what was made before this bridge started is not taken: it can't tell if it was used
@@ -107,20 +107,22 @@ function bridge(port, timeout, cb) {
   const req = http.get({ host: '127.0.0.1', port, path: '/health', headers: { 'x-deus-nonce': nonce }, timeout }, (res) => {
     res.resume();
     const h = res.headers, pid = +h['x-deus-pid'], version = h['x-deus-version'], p = h['x-deus-proof'];
-    tell({ pid, version, ours: p ? same(p, proof(nonce, port, pid, version)) : isOldBridge(pid) });
+    if (p) tell({ pid, version, ours: same(p, proof(nonce, port, pid, version)) });
+    else isOldBridge(pid, (yes) => tell({ pid, version, ours: yes }));
   });
   req.on('timeout', () => { req.destroy(); tell(null); });
   req.on('error', () => tell(null));
 }
 // Up to 1.21.0 the bridge had no key to prove itself with. Before it is replaced, look at what that process is.
-function isOldBridge(pid) {
-  if (!Number.isInteger(pid) || pid < 2) return false;
-  const run = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', timeout: 4000, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
-  try {
-    const cmd = process.platform === 'win32' ? run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', '(Get-CimInstance Win32_Process -Filter "ProcessId=' + pid + '").CommandLine'])
-      : process.platform === 'linux' ? fs.readFileSync('/proc/' + pid + '/cmdline', 'utf8') : run('ps', ['-p', String(pid), '-o', 'command=']);
-    return /bridge[\\/]server\.js/.test(cmd);
-  } catch (e) { return false; }
+// PowerShell can take seconds to start, so nothing waits for it standing still: the hook still ends on time, and
+// then it is /deus, which can wait longer, that replaces the old one.
+function isOldBridge(pid, cb) {
+  if (!Number.isInteger(pid) || pid < 2) return cb(false);
+  const look = (e, cmd) => cb(!e && /bridge[\\/]server\.js/.test(cmd));
+  if (process.platform === 'linux') return fs.readFile('/proc/' + pid + '/cmdline', 'utf8', look);
+  const [cmd, args] = process.platform === 'win32' ? ['powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', '(Get-CimInstance Win32_Process -Filter "ProcessId=' + pid + '").CommandLine']]
+    : ['ps', ['-p', String(pid), '-o', 'command=']];
+  execFile(cmd, args, { timeout: 15000, windowsHide: true }, look);
 }
 
 module.exports = { FILE, load, seal, unseal, keyFor, may, known, ticket, takeTicket, proof, bridge };

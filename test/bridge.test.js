@@ -189,29 +189,29 @@ test('the key: private to you, the same for all, and never replaced', async () =
   assert.deepStrictEqual(fs.readdirSync(path.dirname(path.join(home, path.relative(CFG, K.FILE)))), ['bridge.key'], 'nothing left behind');
 });
 
-test('another program on the port gets nothing it can read, and is not stopped', async () => {
+test('another program on the port gets nothing it can read, and is not stopped', async (t) => {
   const port = String(+PORT + 2000), got = [];
   const fake = http.createServer((q, r) => { const b = []; q.on('data', (c) => b.push(c)); q.on('end', () => { got.push(q.url + JSON.stringify(q.headers) + Buffer.concat(b)); r.writeHead(200, { 'x-deus-pid': String(process.pid), 'x-deus-version': '1.0.1' }); r.end('ok'); }); });
   await new Promise((ok) => fake.listen(+port, '127.0.0.1', ok));
+  t.after(() => fake.close());
   const run = (file, input) => new Promise((ok) => { const c = spawn(process.execPath, [path.join(ROOT, file)], { env: { ...env, DEUS_PORT: port, DEUS_NO_AUTOSTART: '', DEUS_NO_BROWSER: '1' } }); let o = ''; c.stdout.on('data', (d) => { o += d; }); c.on('close', () => ok(o)); c.stdin.end(input); });
-  await run('hooks/send.js', JSON.stringify({ session_id: 'mine', hook_event_name: 'SessionStart', prompt: 'my secret', cwd: '/x/secret-project' }));
+  for (const ev of ['SessionStart', 'UserPromptSubmit']) await run('hooks/send.js', JSON.stringify({ session_id: 'mine', hook_event_name: ev, prompt: 'my secret', cwd: '/x/secret-project' }));
   await run('scripts/statusline.js', JSON.stringify({ session_id: 'mine', context_window: { used_percentage: 5 } }));
   const out = await run('scripts/open.js'); // and this test, whose pid it gave, is still here
   assert.match(out, /taken by another program/); assert.doesNotMatch(out, /#open=/);
   assert.ok(got.some((x) => x.startsWith('/hook')) && got.some((x) => x.startsWith('/status')));
-  assert.doesNotMatch(got.join(), /secret|mine|SessionStart|used_percentage/);
+  assert.doesNotMatch(got.join(), /secret|mine|SessionStart|UserPrompt|used_percentage/);
   assert.ok(!got.join().includes(K.keyFor('page')));
-  fake.close();
 });
 
-test('a bridge from before the key is still replaced after an update', async () => {
+test('a bridge from before the key is still replaced after an update', async (t) => {
   const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'deus-old-')), 'bridge'), port = String(+PORT + 4000), url = 'http://127.0.0.1:' + port + '/health';
   fs.mkdirSync(dir);
   fs.writeFileSync(path.join(dir, 'server.js'), "require('http').createServer((q, r) => { r.writeHead(200, { 'x-deus-pid': String(process.pid), 'x-deus-version': '1.20.0' }); r.end('ok'); }).listen(" + port + ", '127.0.0.1', () => console.log('up'))");
   const old = spawn(process.execPath, [path.join(dir, 'server.js')]), gone = new Promise((ok) => old.on('exit', ok));
+  t.after(() => old.kill());
   await new Promise((ok) => old.stdout.once('data', ok));
   const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts/open.js')], { env: { ...env, DEUS_PORT: port, DEUS_NO_BROWSER: '1' }, encoding: 'utf8' });
-  if (!/#open=/.test(r.stdout)) old.kill();
   assert.match(r.stdout, /#open=/);
   await gone;
   const h = (await fetch(url)).headers;
