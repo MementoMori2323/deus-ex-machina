@@ -837,6 +837,16 @@ test('a subagent Claude waits for keeps the scene working, however late the next
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });
 
+test('an update reaches the status line of every config folder, not only that of the bridge', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'deus-two-')), copy = path.join(dir, 'deus-ex-machina', 'statusline.js'), none = fs.mkdtempSync(path.join(os.tmpdir(), 'deus-none-'));
+  fs.mkdirSync(path.dirname(copy)); fs.writeFileSync(copy, '// the one of an older version');
+  for (const config of [dir, none]) await raw('/hook', { session_id: 'two', hook_event_name: 'SessionStart', source: 'startup' }, { at: Date.now(), env: { config } });
+  await state();
+  assert.strictEqual(fs.readFileSync(copy, 'utf8'), fs.readFileSync(path.join(ROOT, 'scripts/statusline.js'), 'utf8'));
+  assert.deepStrictEqual(fs.readdirSync(none), [], 'nothing where /deus-context was never run');
+  hook({ session_id: 'two', hook_event_name: 'SessionEnd' });
+});
+
 test('a call that reports after the turn ended does not hold the scene', async () => {
   const b = { session_id: 'late' }, read = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: '/a/x.ts' } };
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });

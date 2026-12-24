@@ -450,6 +450,14 @@ function clean(p) {
   return r;
 }
 
+// The copy of the status line that /deus-context left, once for each config folder: one bridge serves them all.
+const renewed = new Set();
+const renew = safe((config) => {
+  const dir = path.join(config || path.join(os.homedir(), '.claude'), 'deus-ex-machina');
+  if (renewed.has(dir) || !path.isAbsolute(dir)) return;
+  renewed.add(dir);
+  relay.refresh(dir);
+});
 // Launched before something that got here first. A hook lives 2.5 s at most: when it looks like more, the clock was set back.
 const late = (at, t) => at < t && t - at < 10000;
 function handle(raw, env, sent) {
@@ -464,6 +472,7 @@ function handle(raw, env, sent) {
   const out = {};
   s.env = isObj(env) ? texts(env, Object.keys(env)) : {};
   setPid(s);
+  renew(s.env.config);
   s.settings = C.readSettings(s.env.project || p.cwd, s.env.config);
   if (typeof p.transcript_path === 'string') s.file = p.transcript_path;
   refresh(s);
@@ -762,7 +771,7 @@ server.on('error', (e) => {
   throw e;
 });
 if (!K.load()) { console.error('Deus Ex Machina: the key could not be saved in ' + K.FILE); process.exit(1); }
-safe(() => relay.refresh(path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'deus-ex-machina')))();
+renew(process.env.CLAUDE_CONFIG_DIR);
 server.listen(PORT, HOST, () => log('Deus Ex Machina → http://' + HOST + ':' + PORT + '/#open=' + K.ticket(PORT)));
 
 module.exports = { testOutcome, handle, snapshot, toolLabel, server };
