@@ -97,6 +97,22 @@ test('rejects hook posts from foreign web origins', async () => {
   assert.strictEqual(r.status, 403);
 });
 
+test('an event with the wrong types never stops the bridge', async () => {
+  const odd = { toString: 1 }, b = { session_id: 'odd' };
+  for (const body of ['null', '5', '[]', '{', '"x"']) await fetch(base + '/hook', { method: 'POST', body });
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: odd, cwd: odd, model: odd, transcript_path: odd });
+  hook({ ...b, hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_use_id: 7, tool_input: { description: odd, subagent_type: odd } });
+  hook({ ...b, hook_event_name: 'SubagentStart', agent_id: 123, agent_type: odd });
+  hook({ ...b, hook_event_name: 'PreToolUse', agent_id: 123, tool_name: odd, tool_input: 5 });
+  hook({ ...b, hook_event_name: 'SubagentStop', agent_id: 123 });
+  hook({ ...b, hook_event_name: 'PostToolUse', tool_name: 'Agent', tool_use_id: 7 });
+  hook({ ...b, hook_event_name: 'Stop' });
+  const s = await state();
+  assert.strictEqual(s.st, 3); assert.strictEqual(s.team.length, 1, 'a numeric id is still the same subagent');
+  assert.strictEqual(srv.exitCode, null);
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
 test('hook exits cleanly when the bridge is down', () => {
   const r = spawnSync(process.execPath, [path.join(ROOT, 'hooks/send.js')], { input: '{}', env: { ...env, DEUS_PORT: '1' } });
   assert.strictEqual(r.status, 0);

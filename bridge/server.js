@@ -40,6 +40,8 @@ function pin(id) {
   return true;
 }
 
+// Whatever goes wrong with one event ends there: the bridge serves every session, so it never stops for one.
+function safe(fn) { return (...a) => { try { return fn(...a); } catch (e) { log('error', e.message); } }; }
 function log(...a) { if (!QUIET) console.log(new Date().toISOString().slice(11, 19), ...a); }
 
 // ---------- comments: opt-in ----------
@@ -294,7 +296,7 @@ function sess(p) {
   if (p.cwd) s.proj = base(p.cwd);
   return s;
 }
-function later(s, ms, fn) { clearTimeout(s.timer); s.timer = setTimeout(() => { s.timer = null; fn(); }, ms); }
+function later(s, ms, fn) { clearTimeout(s.timer); s.timer = setTimeout(safe(() => { s.timer = null; fn(); }), ms); }
 function setSt(s, st) { clearTimeout(s.timer); s.timer = null; s.st = st; s.alert = null; }
 // Only for what needs you. kind: permission or api. what: the tool call or error it is about
 function setAlert(s, kind, what) { setSt(s, ST.ALERT); s.alert = { kind, what: what || '', at: Date.now() }; }
@@ -370,18 +372,35 @@ function finishSub(s, sub) {
   if (!sub || sub.st === ST.DONE) return;
   sub.st = ST.DONE; sub.ms = Date.now() - sub.t0;
   sub.calls.forEach((c) => { if (c.st === '~') c.st = ''; });
-  setTimeout(() => { s.subs = s.subs.filter((x) => x !== sub); broadcast(); }, 5000);
+  setTimeout(safe(() => { s.subs = s.subs.filter((x) => x !== sub); broadcast(); }), 5000);
 }
 
-function handle(p, env) {
-  const ev = p.hook_event_name;
+// Hook events come from outside: every field the bridge keeps or compares has the type it expects, or is dropped.
+const TEXTS = ['hook_event_name', 'session_id', 'agent_id', 'agent_type', 'tool_name', 'tool_use_id', 'cwd', 'transcript_path', 'prompt', 'source', 'trigger', 'reason',
+  'model', 'to_model', 'message', 'notification_type', 'error', 'last_assistant_message'];
+const INPUTS = ['file_path', 'notebook_path', 'description', 'command', 'pattern', 'query', 'url', 'subagent_type', 'content', 'message'];
+const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+function texts(o, keys) {
+  const r = { ...o };
+  for (const k of keys) if (typeof r[k] === 'number') r[k] = String(r[k]); else if (typeof r[k] !== 'string') delete r[k];
+  return r;
+}
+function clean(p) {
+  if (!isObj(p)) return {};
+  const r = texts(p, TEXTS);
+  r.tool_input = texts(isObj(p.tool_input) ? p.tool_input : {}, INPUTS);
+  return r;
+}
+
+function handle(raw, env) {
+  const p = clean(raw), ev = p.hook_event_name;
   if (!ev) return;
   const s = sess(p);
   s.ts = Date.now();
   if (ev === 'SessionStart' && p.source === 'clear' && cleared && cleared.cwd === p.cwd && s.ts - cleared.at < 10000) pin(s.id);
   follow(s.id);
   const out = {};
-  s.env = env || {};
+  s.env = isObj(env) ? texts(env, Object.keys(env)) : {};
   s.settings = C.readSettings(s.env.project || p.cwd, s.env.config);
   if (typeof p.transcript_path === 'string') s.file = p.transcript_path;
   refresh(s);
@@ -551,8 +570,8 @@ function sendFeed(c) {
   c.feedKey = f.key;
   c.write('event: feed\ndata: ' + JSON.stringify(f.items) + '\n\n');
 }
-setInterval(() => broadcast(), 20000).unref();
-setInterval(() => { const s = clients.size && sessions.get(lastPrimary); if (s && refresh(s)) broadcast(); }, 400).unref(); // one stat per tick
+setInterval(safe(() => broadcast()), 20000).unref();
+setInterval(safe(() => { const s = clients.size && sessions.get(lastPrimary); if (s && refresh(s)) broadcast(); }), 400).unref(); // one stat per tick
 
 // ---------- HTTP ----------
 // A site can point its own domain at 127.0.0.1 and read the bridge as if it were its own (DNS rebinding).
@@ -581,6 +600,9 @@ const POSTS = {
   '/pin': (p) => { if (pin(p.id)) broadcast(); },
 };
 const server = http.createServer((req, res) => {
+  try { serve(req, res); } catch (e) { log('error', e.message); if (!res.headersSent) res.writeHead(500); res.end(); }
+});
+function serve(req, res) {
   if (!okHost(req)) { res.writeHead(403); return res.end(); }
   const url = req.url.split('?')[0], words = /[?&]comments=1\b/.test(req.url);
   if (req.method === 'POST' && POSTS[url]) {
@@ -625,7 +647,7 @@ const server = http.createServer((req, res) => {
   }
   if (req.method === 'GET' && url === '/health') { res.writeHead(200, { 'x-deus-pid': String(process.pid), 'x-deus-version': VERSION }); return res.end('ok'); }
   res.writeHead(404); res.end();
-});
+}
 
 server.on('error', (e) => {
   if (e.code === 'EADDRINUSE') { log('already running on port ' + PORT); process.exit(0); }
