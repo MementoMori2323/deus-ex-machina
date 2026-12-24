@@ -699,6 +699,17 @@ test('hours without events: it goes only if its Claude Code can not be asked abo
   assert.strictEqual(r.stdout.trim(), 'known4', r.stderr);
 });
 
+test('a disk without permissions of its own does not leave you without the key', { skip: process.platform === 'win32' && 'permissions are not looked at there' }, () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'deus-fs-'));
+  const r = spawnSync(process.execPath, ['-e', `
+    const fs = require('fs'), K = require('./bridge/key');
+    K.load(); const first = K.keyFor('page');
+    fs.chmodSync(K.FILE, 0o644);
+    fs.chmodSync = () => { throw Object.assign(new Error('not here'), { code: 'EPERM' }); };
+    console.log(K.load(), K.keyFor('page') === first);`], { cwd: ROOT, env: { ...env, HOME: home }, encoding: 'utf8' });
+  assert.strictEqual(r.stdout.trim(), 'true true', r.stderr);
+});
+
 test('a call that reports after the turn ended does not hold the scene', async () => {
   const b = { session_id: 'late' }, read = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: '/a/x.ts' } };
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });

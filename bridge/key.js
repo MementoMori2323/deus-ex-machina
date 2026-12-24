@@ -22,7 +22,8 @@ function read() {
   try {
     const m = /^[0-9a-f]{64}$/.exec(fs.readFileSync(FILE, 'utf8').trim());
     if (!m) return null;
-    if (process.platform !== 'win32' && fs.statSync(FILE).mode & 0o077) fs.chmodSync(FILE, 0o600);
+    // some disks have no permissions of their own (a Windows folder seen from WSL): the key is good all the same
+    if (process.platform !== 'win32') try { if (fs.statSync(FILE).mode & 0o077) fs.chmodSync(FILE, 0o600); } catch (e) {}
     return Buffer.from(m[0], 'hex');
   } catch (e) { return null; }
 }
