@@ -263,7 +263,7 @@ function star(s) {
 function waitSubs(s) {
   s.waiting = true; s.act = null;
   const busy = s.subs.some((x) => x.bg && x.st !== ST.DONE);
-  if (!busy || !asking(s)) setSt(s, busy ? ST.TOOL : ST.THINK);
+  setSt(s, busy ? ST.TOOL : ST.THINK);
   if (!busy) later(s, 3000, () => { finishTurn(s); broadcast(); });
 }
 // ---------- tape ----------
@@ -351,7 +351,7 @@ setInterval(safe(() => { if (sweep()) broadcast(); }), 2000).unref();
 function sess(p) {
   const id = String(p.session_id || 'default');
   let s = sessions.get(id);
-  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, past: [], starN: 0, starTurn: 0, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], team: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, act: null, alert: null, feed: null, subTally: {}, sum: newSum(), endBy: null, waiting: false, reports: new Set(), askedAt: 0, endAt: 0, callAt: 0, tells: false, pid: 0, goneAt: 0, timer: null }; sessions.set(id, s); }
+  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, past: [], starN: 0, starTurn: 0, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], team: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, act: null, alert: null, feed: null, subTally: {}, sum: newSum(), endBy: null, waiting: false, reports: new Set(), asks: [], askedAt: 0, endAt: 0, callAt: 0, tells: false, pid: 0, goneAt: 0, timer: null }; sessions.set(id, s); }
   if (p.cwd) s.proj = base(p.cwd);
   return s;
 }
@@ -369,22 +369,30 @@ function answered(s) {
   const c = s.calls.slice().reverse().find((x) => x.st === '~' && x.label === a.what);
   s.subs.forEach((x) => { if (x.st === ST.ALERT) x.st = ST.TOOL; });
   if (c) c.t0 = Date.now(); // the wait for you is not the tool's time
+  s.asks = []; // it stays hidden while there is any
   setSt(s, ST.TOOL);
 }
-// The question is still open. One of a subagent, until it goes on or ends (see subCall). Without a transcript to look in,
-// only for a moment: a call that starts later than that comes after your answer, and one that starts at once was made
-// together with the one that asks.
-function asked(s) {
-  const a = s.alert, of = s.st === ST.ALERT && a && a.call && (a.agent ? s.subs.find((x) => x.id === a.agent) : s);
-  return of ? of.calls.find((c) => c.id === a.call && c.st === '~' && !c.over) : null;
+// Several can be waiting at once, as those of subagents: s.asks has them all, and the last one is on the scene.
+// Whether one is still open: until its call ends or, in a subagent, until it goes on (see subCall). Without a
+// transcript to look in, only for a moment: a call that starts later than that comes after your answer, and one that
+// starts at once was made together with the one that asks.
+function asking(s, a) {
+  const of = a.agent ? s.subs.find((x) => x.id === a.agent && x.st !== ST.DONE) : s;
+  return !!of && of.calls.some((c) => c.id === a.call && c.st === '~' && !c.over) && (s.tells || !!a.agent || Date.now() - a.at < 1000);
 }
-const asking = (s) => !!asked(s) && (s.tells || !!s.alert.agent || Date.now() - s.alert.at < 1000);
+// Whatever has just happened, a question still open stays on the scene
+function keepAsking(s) {
+  s.asks = s.asks.filter((a) => asking(s, a));
+  if (s.asks.length && (s.st === ST.TOOL || s.st === ST.THINK)) { setSt(s, ST.ALERT); s.alert = s.asks[s.asks.length - 1]; }
+}
+function close(s, is) {
+  s.asks = s.asks.filter((a) => !is(a));
+  if (s.alert && s.alert.kind === 'permission' && is(s.alert)) setSt(s, ST.TOOL);
+  keepAsking(s);
+}
 // The call that was waiting for you has ended, well or badly, so you answered: for when the status line doesn't tell.
 // Any other call that ends meanwhile leaves the alert where it is.
-function settled(s, p) {
-  const a = s.alert;
-  if (a && a.kind === 'permission' && a.what === toolLabel(p.tool_name, p.tool_input)) setSt(s, ST.TOOL);
-}
+function settled(s, p) { close(s, (a) => (a.call ? a.call === p.tool_use_id : a.what === toolLabel(p.tool_name, p.tool_input))); }
 // Another call is still going. The transcript tells which ones are over (see told). Without it, those that may never
 // say so don't count (mute): one that asked for permission, as no hook tells you answered no, and one from before a
 // pause, as Claude only goes on once all its calls are over. But calls made together can also start apart, if they are
@@ -393,10 +401,10 @@ const running = (s) => s.calls.some((c) => c.st === '~' && !c.over && (s.tells |
 // The transcript has the result of these calls: they are over, and there is nothing to answer about them. It is the only
 // sign of one that a rule blocked or you said no to. If there is a hook, it comes at about the same time and knows more.
 function told(s, calls) {
-  const now = Date.now(), over = calls.filter((c) => c.st === '~'), a = s.alert;
+  const now = Date.now(), over = calls.filter((c) => c.st === '~');
   if (!over.length) return;
   for (const c of over) c.over = now;
-  if (a && a.kind === 'permission' && over.some((c) => c.label === a.what)) setSt(s, ST.TOOL);
+  close(s, (a) => over.some((c) => (a.call ? c.id === a.call : c.label === a.what)));
   rest(s);
   setTimeout(safe(() => { over.forEach((c) => cut(c, now)); broadcast(); }), 1500);
 }
@@ -435,7 +443,7 @@ function subFor(s, p, create) {
 function subCall(s, p) {
   const sub = subFor(s, p, true);
   if (!sub) return;
-  if (s.alert && s.alert.agent === sub.id && Date.now() - s.alert.at > 1000) setSt(s, ST.TOOL); // it goes on: you answered
+  close(s, (a) => a.agent === sub.id && Date.now() - a.at > 1000); // it goes on: you answered
   if (p.tool_name === 'SubagentHandback') { report(sub, p.tool_input && p.tool_input.message); return; } // how it delivers its report
   const k = KIND[p.tool_name] || 'o';
   sub.st = ST.TOOL; sub.act = activity(p.tool_name, p.tool_input); sub.n++;
@@ -456,7 +464,7 @@ function subCallEnd(s, p, st) {
 function endSubs(s) { s.subs.filter((x) => !x.bg).forEach((x) => finishSub(s, x)); }
 function finishSub(s, sub) {
   if (!sub || sub.st === ST.DONE) return;
-  if (s.alert && s.alert.agent === sub.id) setSt(s, ST.TOOL); // nobody asks any more
+  close(s, (a) => a.agent === sub.id); // nobody asks any more
   sub.st = ST.DONE; sub.ms = Date.now() - sub.t0;
   sub.calls.forEach((c) => { if (c.st === '~') c.st = ''; });
   setTimeout(safe(() => { s.subs = s.subs.filter((x) => x !== sub); broadcast(); }), 5000);
@@ -530,7 +538,7 @@ function handle(raw, env, sent) {
         if (id) s.reports.delete(id[1]);
         if (late(at, s.endAt)) { if (s.waiting && !s.reports.size) finishTurn(s); break; } // Claude has already answered it
         resume(s);
-        if (!asking(s)) setSt(s, ST.THINK);
+        setSt(s, ST.THINK);
         break;
       }
       if (late(at, s.askedAt)) { if (s.adopted) { s.turnAt = s.askedAt = at; s.adopted = false; } break; } // of the turn it is following, or of one before
@@ -555,7 +563,7 @@ function handle(raw, env, sent) {
       callStart(s, p);
       s.act = activity(p.tool_name, p.tool_input);
       out.tool = toolLabel(p.tool_name, p.tool_input);
-      if (!asking(s)) setSt(s, ST.TOOL);
+      setSt(s, ST.TOOL);
       if (AGENT_TOOLS.has(p.tool_name)) {
         const i = p.tool_input || {}, sub = newSub(s, 'pending:' + (p.tool_use_id || Date.now()), activity('Agent', i).o, i.subagent_type);
         if (sub) { sub.tid = p.tool_use_id; sub.bg = !!i.run_in_background; }
@@ -590,9 +598,9 @@ function handle(raw, env, sent) {
       if (late(at, s.endAt)) break;
       setAlert(s, 'permission', toolLabel(p.tool_name, p.tool_input));
       {
-        const sub = p.agent_id ? subFor(s, p, true) : null, c = (sub || s).calls.findLast((x) => x.st === '~' && x.label === s.alert.what);
+        const sub = p.agent_id ? subFor(s, p, true) : null, c = (sub || s).calls.findLast((x) => x.st === '~' && x.label === s.alert.what && !s.asks.some((a) => a.call === x.id));
         if (sub) { sub.st = ST.ALERT; s.alert.agent = sub.id; }
-        if (c) { s.alert.call = c.id; c.mute = true; }
+        if (c) { s.alert.call = c.id; c.mute = true; s.asks.push(s.alert); }
       }
       out.note = s.alert.what.slice(0, 32);
       break;
@@ -649,6 +657,7 @@ function handle(raw, env, sent) {
     default:
       return;
   }
+  keepAsking(s);
   log(ev.padEnd(18), s.proj || s.id.slice(0, 8), out.tool || out.note || '');
   broadcast(s.id === lastPrimary ? out : {}); // another session's call is not this scene's
 }

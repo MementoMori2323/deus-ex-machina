@@ -1064,6 +1064,26 @@ test('a turn starts though the calls of the last one look newer, as when the clo
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });
 
+test('with several permissions waiting, it asks until the last one is answered', async () => {
+  const b = { session_id: 'many' }, run = { tool_name: 'Bash', tool_input: { command: 'npm test' } }, see = async () => { const s = await state(); return [s.st, s.alert && s.alert.what]; };
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  for (const id of ['a1', 'a2', 'a3']) {
+    hook({ ...b, hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_use_id: 't' + id, tool_input: { description: id } });
+    hook({ ...b, hook_event_name: 'SubagentStart', agent_id: id });
+    hook({ ...b, hook_event_name: 'PreToolUse', agent_id: id, tool_use_id: 'r' + id, ...run });
+    hook({ ...b, hook_event_name: 'PermissionRequest', agent_id: id, ...run });
+  }
+  const yes = (id) => hook({ ...b, hook_event_name: 'PostToolUse', agent_id: id, tool_use_id: 'r' + id, ...run, tool_response: { stdout: '' } });
+  assert.deepStrictEqual(await see(), [4, 'Bash · npm test']);
+  yes('a3'); // in whatever order, and though they ask for the same
+  assert.deepStrictEqual(await see(), [4, 'Bash · npm test']);
+  yes('a1');
+  assert.deepStrictEqual(await see(), [4, 'Bash · npm test']);
+  yes('a2');
+  assert.deepStrictEqual(await see(), [2, null]);
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
 test('a call that reports after the turn ended does not hold the scene', async () => {
   const b = { session_id: 'late' }, read = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: '/a/x.ts' } };
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
