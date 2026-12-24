@@ -2,6 +2,20 @@
 
 Each version published from `main` becomes a [release](https://github.com/MementoMori2323/deus-ex-machina/releases) with the notes below.
 
+## 1.22.0
+
+**After updating, start Claude Code again and type `/deus` once.** Sessions that were open keep the old hook, which the new bridge no longer listens to, and your browser needs its key.
+
+- **The bridge is only yours.** It now talks only to who has your key, a random one it keeps in your user folder. Other users of the computer and programs without it can't see your activity or send events.
+- **What the hook sends is sealed** (AES-256-GCM). If another program takes the bridge's port, it can't read your prompts, change them or use them again, and `/deus` tells you.
+- **Each client can do only what it needs.** The page sees the scene and chooses the session. Your own scripts get a key that can only look: [how to use it](docs/REFERENCE.md#the-key). `/state` in the browser is now http://127.0.0.1:7777/#state.
+- [SECURITY.md](SECURITY.md) explains what all this covers and what it can't.
+- Another website, or another program's page on `localhost`, can no longer make the bridge read Claude's comments or change the session on the scene.
+- An event with unexpected data no longer stops the bridge.
+- The scene no longer stays on "done" when the last call reports after the turn ended.
+- With several calls at once, it keeps working until the last one ends.
+- The first call of a turn no longer disappears when it arrives before the prompt.
+
 ## 1.21.0
 
 - **Clawd is back**, in its room at night, with a hat for each kind of tool. It had been out since 1.18.0. The labels now keep off its face.
