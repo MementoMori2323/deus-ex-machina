@@ -290,7 +290,15 @@ function tapeNow() {
 }
 // at: when the prompt was sent. Its hook runs in the background, so the first calls can get here before it: they stay.
 function turnStart(s, at) {
-  s.waiting = false; s.reports.clear(); s.turn++; s.sum = newSum(); s.endBy = null; s.calls = s.calls.filter((c) => c.t0 > at); s.callsTotal = s.calls.length; s.subTally = {}; s.team = s.subs.filter((x) => x.st !== ST.DONE); s.turnAt = at; s.turnEnd = null;
+  s.waiting = false; s.reports.clear(); s.adopted = false; s.turn++; s.sum = newSum(); s.endBy = null; s.calls = s.calls.filter((c) => c.t0 > at); s.callsTotal = s.calls.length; s.subTally = {}; s.team = s.subs.filter((x) => x.st !== ST.DONE); s.turnAt = at; s.turnEnd = null;
+}
+// A call from a session with no turn: the bridge started, or forgot the session, while Claude was at work. The turn is
+// followed from here. What it did before is not looked up: that would mean keeping activity on disk or reading the chat.
+function adopt(s, p, ev) {
+  const done = ev !== 'PreToolUse', took = done && p.duration_ms > 0 ? Math.min(+p.duration_ms, 864e5) : 0;
+  turnStart(s, s.ts - took);
+  s.adopted = true;
+  if (done) { callStart(s, p); s.calls[0].t0 -= took; setSt(s, ST.TOOL); } // it was running when the bridge started, and has just ended
 }
 function turnEnd(s, by) { s.endBy = by; s.endAt = Date.now(); if (s.turnAt && !s.turnEnd) s.turnEnd = Date.now(); s.calls.forEach((c) => { if (c.st === '~') { c.st = ''; c.ms = Date.now() - c.t0; } }); }
 
@@ -422,6 +430,7 @@ function handle(raw, env, sent) {
     if (s.tokens === null && p.context_tokens > 0) s.tokens = +p.context_tokens; // resumed session
   }
   const fromSub = p.agent_id && /ToolUse/.test(ev);
+  if (!s.turn && !p.agent_id && /^(Pre|Post)ToolUse/.test(ev)) adopt(s, p, ev);
 
   switch (ev) {
     case 'SessionStart':
@@ -437,6 +446,7 @@ function handle(raw, env, sent) {
         break;
       }
       if (s.endAt > at) break; // so late that its turn is already over
+      if (s.adopted && at < s.turnAt) { s.turnAt = at; s.adopted = false; break; } // the prompt of the turn it is following
       turnStart(s, at);
       if (s.calls.length) break; // already at work
       setSt(s, ST.THINK);

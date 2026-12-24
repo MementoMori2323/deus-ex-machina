@@ -607,6 +607,37 @@ test('a prompt that arrives after its first call does not erase it', async () =>
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });
 
+test('a bridge that starts in the middle of a turn follows it from there', async () => {
+  const b = { session_id: 'mid' }, run = { tool_name: 'Bash', tool_use_id: 'r', tool_input: { command: 'npm test' } }, edit = { tool_name: 'Edit', tool_use_id: 'e', tool_input: { file_path: '/a/x.ts' } };
+  // the first thing it hears is the end of a call that was already running
+  hook({ ...b, hook_event_name: 'PostToolUse', ...run, duration_ms: 60000, tool_response: { stdout: '# pass 3' } });
+  let s = await state();
+  assert.deepStrictEqual([s.st, s.turn, s.turnOn, s.callsTotal, s.calls[0][0]], [2, 1, true, 1, 'b']);
+  assert.ok(s.turnMs >= 60000 && s.calls[0][2] >= 60000, 'what the call took counts');
+  hook({ ...b, hook_event_name: 'PreToolUse', ...edit });
+  hook({ ...b, hook_event_name: 'PostToolUse', ...edit });
+  hook({ ...b, hook_event_name: 'Stop' });
+  s = await state();
+  assert.deepStrictEqual([s.st, s.turn, s.callsTotal, s.sum.nFiles, s.sum.tests.st, s.past.length], [3, 1, 2, 1, 'ok', 1]);
+  assert.ok(s.tape, 'and it can be replayed');
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+  // a first prompt that arrives late is the prompt of that turn, not another one
+  const sent = Date.now();
+  await new Promise((r) => setTimeout(r, 20));
+  hook({ ...b, hook_event_name: 'PreToolUse', ...run });
+  await raw('/hook', { ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' }, { at: sent });
+  s = await state();
+  assert.deepStrictEqual([s.st, s.turn, s.callsTotal], [2, 1, 1]);
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'y' });
+  s = await state();
+  assert.deepStrictEqual([s.st, s.turn, s.callsTotal], [1, 2, 0], 'the next one is');
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+  // subagents left in the background can outlive their turn: they start none
+  hook({ ...b, hook_event_name: 'PreToolUse', agent_id: 'bg', ...run });
+  assert.strictEqual((await state()).turn, undefined);
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
 test('a call that reports after the turn ended does not hold the scene', async () => {
   const b = { session_id: 'late' }, read = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: '/a/x.ts' } };
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });

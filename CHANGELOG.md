@@ -12,6 +12,7 @@ Each version published from `main` becomes a [release](https://github.com/Mement
 - [SECURITY.md](SECURITY.md) explains what all this covers and what it can't.
 - Another website, or another program's page on `localhost`, can no longer make the bridge read Claude's comments or change the session on the scene.
 - An event with unexpected data no longer stops the bridge.
+- If the bridge starts in the middle of a turn, it follows it from the next call instead of waiting for your next prompt.
 - The scene no longer stays on "done" when the last call reports after the turn ended.
 - With several calls at once, it keeps working until the last one ends.
 - The first call of a turn no longer disappears when it arrives before the prompt.
