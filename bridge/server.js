@@ -506,8 +506,15 @@ function handle(raw, env, sent) {
         setSt(s, ST.THINK);
         break;
       }
-      if (late(at, s.endAt)) break; // so late that its turn is already over
-      if (s.adopted && late(at, s.turnAt)) { s.turnAt = at; s.adopted = false; break; } // the prompt of the turn it is following
+      if (late(at, s.turnAt)) { if (s.adopted) { s.turnAt = at; s.adopted = false; } break; } // of the turn it is following, or of one before
+      if (late(at, s.endAt)) { // so late that its turn is already over
+        if (s.waiting) break;
+        const by = s.endBy;
+        turnStart(s, at);
+        s.turnEnd = s.endAt; s.endBy = by;
+        if (by === 'done') star(s);
+        break;
+      }
       turnStart(s, at);
       if (s.calls.length) break; // already at work
       setSt(s, ST.THINK);

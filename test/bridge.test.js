@@ -610,10 +610,10 @@ test('a prompt that arrives after its first call does not erase it', async () =>
   hook({ ...b, hook_event_name: 'Stop' });
   await prompt(sent);
   s = await state();
-  assert.deepStrictEqual([s.st, s.turn], [3, 2], 'a turn that is over does not start again');
+  assert.deepStrictEqual([s.st, s.turn, s.turnOn], [3, 3, false], 'a turn that is over does not start again');
   await prompt(NaN);
   s = await state();
-  assert.deepStrictEqual([s.st, s.turn, s.callsTotal], [1, 3, 0], 'without a time it is taken as it comes');
+  assert.deepStrictEqual([s.st, s.turn, s.callsTotal], [1, 4, 0], 'without a time it is taken as it comes');
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });
 
@@ -856,6 +856,18 @@ test('a call that fails as the turn ends is still marked', async () => {
   await raw('/hook', { ...b, hook_event_name: 'PostToolUseFailure', error: 'gone', ...read }, { at });
   const s = await state();
   assert.deepStrictEqual([s.st, s.calls[0][0], s.sum.fails], [3, 'r!', ['Read · a']]);
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
+test('a prompt slower than its whole turn still counts', async () => {
+  const b = { session_id: 'slow' }, pause = () => new Promise((r) => setTimeout(r, 20));
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  hook({ ...b, hook_event_name: 'Stop' });
+  await pause(); const at = Date.now(); await pause();
+  hook({ ...b, hook_event_name: 'Stop' });
+  await raw('/hook', { ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' }, { at });
+  const s = await state();
+  assert.deepStrictEqual([s.st, s.turn, s.turnOn, s.endBy, s.past.length], [3, 2, false, 'done', 2]);
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });
 
