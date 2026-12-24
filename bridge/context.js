@@ -115,8 +115,9 @@ function windowFromLine(o) {
 
 // Newest facts in the transcript. tokens: number, 0 right after a compaction
 // (size not known until the next reply), null when there is nothing yet.
-function readTranscript(file) {
-  const r = { tokens: null, compacted: false, model: null, version: null, ultra: null, window: null };
+// ids: calls to look for. over: those whose result is already there.
+function readTranscript(file, ids) {
+  const r = { over: [], tokens: null, compacted: false, model: null, version: null, ultra: null, window: null };
   if (!file || typeof file !== 'string') return r;
   let fd;
   try {
@@ -127,6 +128,7 @@ function readTranscript(file) {
       const len = Math.min(size, want);
       const buf = Buffer.alloc(len);
       fs.readSync(fd, buf, 0, len, size - len);
+      if (ids) { r.over = ids.filter((id) => buf.includes('"tool_use_id":"' + id + '"')); ids = null; } // the results are the last thing there
       scan(buf.toString('utf8').split('\n'), r);
       if (r.tokens !== null || len === size || want >= 1 << 26) break;
     }

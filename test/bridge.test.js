@@ -871,6 +871,40 @@ test('a prompt slower than its whole turn still counts', async () => {
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });
 
+test('the transcript tells when a call is over, for those no hook reports and those that start apart', async () => {
+  const file = tmp(''), b = { session_id: 'told', transcript_path: file }, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const call = (id, name = 'Bash') => ({ tool_name: name, tool_use_id: id, tool_input: name === 'Bash' ? { command: id } : { url: 'https://a.b/' + id } });
+  const result = (id, bad) => fs.appendFileSync(file, JSON.stringify({ type: 'user', message: { content: [{ type: 'tool_result', content: 'x', is_error: !!bad, tool_use_id: id }] } }) + '\n');
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  // a long one, with another that starts later and ends before
+  hook({ ...b, hook_event_name: 'PreToolUse', ...call('long', 'WebFetch') });
+  await wait(1600);
+  hook({ ...b, hook_event_name: 'PreToolUse', ...call('short', 'WebFetch') });
+  result('short');
+  hook({ ...b, hook_event_name: 'PostToolUse', ...call('short', 'WebFetch') });
+  await wait(1700);
+  let s = await state();
+  assert.strictEqual(s.st, 2);
+  result('long');
+  hook({ ...b, hook_event_name: 'PostToolUse', ...call('long', 'WebFetch') });
+  // one that works and one that a rule blocks, together
+  hook({ ...b, hook_event_name: 'PreToolUse', ...call('ok') });
+  hook({ ...b, hook_event_name: 'PreToolUse', ...call('blocked') });
+  result('ok'); result('blocked', true);
+  hook({ ...b, hook_event_name: 'PostToolUse', ...call('ok') });
+  await wait(1700);
+  s = await state();
+  assert.deepStrictEqual([s.st, s.calls.map((c) => c[0])], [1, ['w', 'w', 'b', 'b']]);
+  // you say no to a permission: nothing to answer any more
+  hook({ ...b, hook_event_name: 'PreToolUse', ...call('no') });
+  hook({ ...b, hook_event_name: 'PermissionRequest', ...call('no') });
+  assert.strictEqual((await state()).st, 4);
+  result('no', true);
+  s = await state();
+  assert.deepStrictEqual([s.st, s.alert], [2, null]);
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
 test('a call that reports after the turn ended does not hold the scene', async () => {
   const b = { session_id: 'late' }, read = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: '/a/x.ts' } };
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });

@@ -79,7 +79,8 @@ function refresh(s) {
   try { const f = fs.statSync(s.file); sig = f.size + ':' + f.mtimeMs; } catch (e) { return false; }
   if (sig === s.sig) return false;
   s.sig = sig;
-  const t = C.readTranscript(s.file);
+  const calls = s.calls.filter((c) => c.id && !c.over && (c.st === '~' || !s.tells)), t = C.readTranscript(s.file, calls.map((c) => c.id));
+  told(s, calls.filter((c) => t.over.includes(c.id)));
   if (wantsWords()) s.feed = C.readFeed(s.file, s.feed, (n, i) => [KIND[n] || 'o', toolLabel(n, i)]);
   if (t.tokens !== null) { if (t.tokens !== s.tokens) s.tokensAt = Date.now(); s.tokens = t.tokens; s.compacted = t.compacted; }
   if (t.version) s.version = t.version;
@@ -345,7 +346,7 @@ setInterval(safe(() => { if (sweep()) broadcast(); }), 2000).unref();
 function sess(p) {
   const id = String(p.session_id || 'default');
   let s = sessions.get(id);
-  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, past: [], starN: 0, starTurn: 0, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], team: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, act: null, alert: null, feed: null, subTally: {}, sum: newSum(), endBy: null, waiting: false, reports: new Set(), endAt: 0, callAt: 0, pid: 0, goneAt: 0, timer: null }; sessions.set(id, s); }
+  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, past: [], starN: 0, starTurn: 0, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], team: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, act: null, alert: null, feed: null, subTally: {}, sum: newSum(), endBy: null, waiting: false, reports: new Set(), endAt: 0, callAt: 0, tells: false, pid: 0, goneAt: 0, timer: null }; sessions.set(id, s); }
   if (p.cwd) s.proj = base(p.cwd);
   return s;
 }
@@ -371,10 +372,22 @@ function settled(s, p) {
   const a = s.alert;
   if (a && a.kind === 'permission' && a.what === toolLabel(p.tool_name, p.tool_input)) setSt(s, ST.TOOL);
 }
-// Another call is still going. Those that may never tell don't count (mute): one that asked for permission, as no hook
-// says you answered no, and one from before a pause, as Claude only goes on once all its calls are over. But calls
-// made together can also start apart, if they are long to write: one whose subagent is at work is not over.
-const running = (s) => s.calls.some((c) => c.st === '~' && !c.mute);
+// Another call is still going. The transcript tells which ones are over (see told). Without it, those that may never
+// say so don't count (mute): one that asked for permission, as no hook tells you answered no, and one from before a
+// pause, as Claude only goes on once all its calls are over. But calls made together can also start apart, if they are
+// long to write: one whose subagent is at work is not over.
+const running = (s) => s.calls.some((c) => c.st === '~' && !c.over && (s.tells || !c.mute));
+// The transcript has the result of these calls: they are over, and there is nothing to answer about them. It is the only
+// sign of one that a rule blocked or you said no to. If there is a hook, it comes at about the same time and knows more.
+function told(s, calls) {
+  if (calls.length) s.tells = true; // no need to guess in this session: see running
+  const now = Date.now(), over = calls.filter((c) => c.st === '~'), a = s.alert;
+  if (!over.length) return;
+  for (const c of over) c.over = now;
+  if (a && a.kind === 'permission' && over.some((c) => c.label === a.what)) setSt(s, ST.TOOL);
+  rest(s);
+  setTimeout(safe(() => { over.forEach((c) => cut(c, now)); broadcast(); }), 1500);
+}
 const atWork = (s, c) => s.subs.some((x) => x.tid && x.tid === c.id && x.st !== ST.DONE && !x.id.startsWith('pending:'));
 function pause(s) { if (Date.now() - s.callAt > 1500) s.calls.forEach((c) => { if (c.st === '~' && !atWork(s, c)) c.mute = true; }); }
 // PostToolUse runs in the background, so it can land after the turn ended: then it must not touch the timer that ends the scene.
