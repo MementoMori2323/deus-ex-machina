@@ -52,7 +52,8 @@ function openBrowser(url) {
     console.log('Deus Ex Machina: port ' + PORT + ' is taken by another program, or by the bridge of another user. It got nothing it can read. Set DEUS_PORT to a free port and start Claude Code again.');
     process.exit(0);
   }
-  const link = URL_ + '/#open=' + K.ticket(PORT);
-  openBrowser(link);
-  console.log('Deus Ex Machina live view: ' + link + ' (this link works once, for ten minutes; after that, in the same browser, ' + URL_ + ' is enough)');
+  // One link for the browser it opens and another for the chat: each works once, and in the app you may click the second in another browser
+  const link = () => URL_ + '/#open=' + K.ticket(PORT);
+  openBrowser(link());
+  console.log('Deus Ex Machina live view: ' + link() + ' (this link works once, for ten minutes; after that, in the same browser, ' + URL_ + ' is enough)');
 })();

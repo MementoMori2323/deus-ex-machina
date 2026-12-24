@@ -179,6 +179,16 @@ test('the link of /deus gives the key to one browser, once', async () => {
   for (const x of [old, before, K.ticket(PORT + 1), '', 'x', K.ticket(PORT).replace(/.$/, (c) => (c === '0' ? '1' : '0')), K.keyFor('page')]) assert.strictEqual((await swap(x))[0], 401);
 });
 
+test('/deus opens the browser with one link and prints another, and both work', { skip: process.platform === 'win32' && 'needs a stand-in for the browser' }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'deus-br-')), seen = path.join(dir, 'url');
+  for (const name of ['xdg-open', 'open']) fs.writeFileSync(path.join(dir, name), '#!/bin/sh\nprintf %s "$1" > "' + seen + '.tmp" && mv "' + seen + '.tmp" "' + seen + '"\n', { mode: 0o755 });
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts/open.js')], { env: { ...env, PATH: dir + path.delimiter + process.env.PATH }, encoding: 'utf8' });
+  for (let i = 0; i < 50 && !fs.existsSync(seen); i++) await new Promise((ok) => setTimeout(ok, 50));
+  const links = [fs.readFileSync(seen, 'utf8'), r.stdout.match(/http\S+/)[0]].map((x) => x.split('#open=')[1]);
+  assert.notStrictEqual(links[0], links[1]);
+  for (const t of links) assert.strictEqual((await fetch(base + '/key', { method: 'POST', body: t })).status, 200);
+});
+
 test('the key: private to you, the same for all, and never replaced', async () => {
   if (process.platform !== 'win32') assert.strictEqual(fs.statSync(K.FILE).mode & 0o777, 0o600);
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'deus-home-')), e = { ...env, HOME: home, USERPROFILE: home };
