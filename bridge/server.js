@@ -647,8 +647,16 @@ const SEALED = {
   '/hook': (p, head) => handle(p, head.env, head.at),
   '/status': (p) => handleStatus(p),
 };
-// The key may have been deleted and made again since the bridge started
-function unseal(route, buf) { return K.unseal(route, PORT, buf) || (K.load() && K.unseal(route, PORT, buf)); }
+// The key may have been deleted and made again since the bridge started: then whoever came in with the old one leaves.
+function rekey() {
+  const was = K.keyFor('page');
+  if (!K.load() || K.keyFor('page') === was) return false;
+  const all = [...clients];
+  clients.clear();
+  all.forEach((c) => c.end());
+  return true;
+}
+function unseal(route, buf) { return K.unseal(route, PORT, buf) || (rekey() && K.unseal(route, PORT, buf)); }
 // What the page and your integrations ask for. The key goes in a header, never in the address, which ends up in logs.
 // 0: go ahead. 401: no key, or not a good one. 403: a good key that may not do this.
 function refuse(req, what) { const k = req.headers['x-deus-key']; return K.may(k, what) ? 0 : K.known(k) ? 403 : 401; }
@@ -719,7 +727,7 @@ function serve(req, res) {
   }
   if (req.method === 'GET' && url === '/health') {
     const nonce = req.headers['x-deus-nonce'], h = { 'x-deus-pid': String(process.pid), 'x-deus-version': VERSION };
-    if (/^[0-9a-f]{32}$/.test(nonce)) h['x-deus-proof'] = K.proof(nonce, PORT, process.pid, VERSION);
+    if (/^[0-9a-f]{32}$/.test(nonce)) rekey(), h['x-deus-proof'] = K.proof(nonce, PORT, process.pid, VERSION);
     res.writeHead(200, h);
     return res.end('ok');
   }

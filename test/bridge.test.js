@@ -710,6 +710,21 @@ test('a disk without permissions of its own does not leave you without the key',
   assert.strictEqual(r.stdout.trim(), 'true true', r.stderr);
 });
 
+test('a new key takes over from the old one at once, in a bridge that is running', async (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'deus-new-')), e = { ...env, HOME: home, USERPROFILE: home, DEUS_PORT: String(+PORT + 8000), DEUS_NO_BROWSER: '1' }, url = 'http://127.0.0.1:' + e.DEUS_PORT;
+  const open = (...a) => spawnSync(process.execPath, [path.join(ROOT, 'scripts/open.js'), ...a], { env: e, encoding: 'utf8' }).stdout;
+  assert.match(open(), /#open=/);
+  const pid = +(await fetch(url + '/health')).headers.get('x-deus-pid');
+  t.after(() => process.kill(pid));
+  const old = open('key').trim(), get = (key, p) => fetch(url + p, { headers: { 'x-deus-key': key } });
+  const stream = await get(old, '/events');
+  fs.unlinkSync(path.join(home, path.relative(CFG, K.FILE)));
+  assert.match(open(), /#open=/, 'it is still the same bridge, not another program');
+  assert.strictEqual(+(await fetch(url + '/health')).headers.get('x-deus-pid'), pid);
+  assert.deepStrictEqual([(await get(old, '/state')).status, (await get(open('key').trim(), '/state')).status], [401, 200]);
+  await Promise.race([stream.text(), new Promise((_, no) => setTimeout(() => no(new Error('the old key is still listening')), 2000).unref())]);
+});
+
 test('a call that reports after the turn ended does not hold the scene', async () => {
   const b = { session_id: 'late' }, read = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: '/a/x.ts' } };
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });

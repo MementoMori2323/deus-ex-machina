@@ -30,8 +30,8 @@ function read() {
 // The first one to need it creates it. Several hooks can try at once: linking a finished
 // file into place fails if there is one already, so they all end up with the same key.
 function load() {
-  key = read();
-  if (key) return true;
+  let k = read();
+  if (k) { key = k; return true; }
   const tmp = FILE + '.' + process.pid;
   try {
     fs.mkdirSync(path.dirname(FILE), { recursive: true, mode: 0o700 });
@@ -39,8 +39,9 @@ function load() {
     try { fs.linkSync(tmp, FILE); } catch (e) { if (!read()) fs.renameSync(tmp, FILE); } // no links here, or a damaged file
   } catch (e) { /* nowhere to keep it: the caller stops */ }
   try { fs.unlinkSync(tmp); } catch (e) {}
-  key = read();
-  return !!key;
+  k = read();
+  if (k) key = k; // if not, the bridge goes on with the one it had
+  return !!k;
 }
 
 // Takes each thing one time, while it is recent. Looking and noting it down happen in one go, with nothing in
