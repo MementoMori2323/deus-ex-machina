@@ -725,6 +725,19 @@ test('a new key takes over from the old one at once, in a bridge that is running
   await Promise.race([stream.text(), new Promise((_, no) => setTimeout(() => no(new Error('the old key is still listening')), 2000).unref())]);
 });
 
+test('the last hooks of a session that ended do not bring it back', async () => {
+  const b = { session_id: 'back' }, read = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: 'a' } };
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  hook({ ...b, hook_event_name: 'PreToolUse', ...read });
+  const at = Date.now();
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+  await raw('/hook', { ...b, hook_event_name: 'PostToolUse', ...read }, { at });
+  assert.ok(!((await state()).open || []).some((x) => x.id === 'back'));
+  hook({ ...b, hook_event_name: 'SessionStart', source: 'resume' });
+  assert.ok((await state()).open.some((x) => x.id === 'back'), 'opened again, it is back');
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
 test('a call that reports after the turn ended does not hold the scene', async () => {
   const b = { session_id: 'late' }, read = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: '/a/x.ts' } };
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });

@@ -317,7 +317,11 @@ function over(s, now) {
   s.goneAt = s.goneAt || now;
   return now - s.goneAt > 3000; // its last hooks may still be on their way
 }
+const ended = new Map(); // when each session went, for its last hooks
 function forget(s) {
+  const now = Date.now();
+  for (const [id, t] of ended) if (now - t > 10000) ended.delete(id);
+  ended.set(s.id, now);
   clearTimeout(s.timer);
   sessions.delete(s.id);
   if (lastPrimary === s.id) lastPrimary = null;
@@ -440,9 +444,10 @@ function clean(p) {
 function handle(raw, env, sent) {
   const p = clean(raw), ev = p.hook_event_name;
   if (!ev) return;
+  const now = Date.now(), at = sent <= now && now - sent < 10000 ? sent : now; // when it was launched: a hook lives 2.5 s at most
+  if (at < ended.get(p.session_id || 'default')) return;
   const s = sess(p);
-  s.ts = Date.now();
-  const at = sent <= s.ts && s.ts - sent < 10000 ? sent : s.ts; // a hook lives 2.5 s at most
+  s.ts = now;
   if (ev === 'SessionStart' && p.source === 'clear' && cleared && cleared.cwd === p.cwd && s.ts - cleared.at < 10000) pin(s.id);
   follow(s.id);
   const out = {};
