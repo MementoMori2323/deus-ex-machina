@@ -638,6 +638,27 @@ test('a bridge that starts in the middle of a turn follows it from there', async
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });
 
+test('many hooks at once: none is lost and none holds Claude', async (t) => {
+  const b = { session_id: 'burst' }, times = [];
+  const one = (id) => new Promise((ok) => {
+    const t0 = performance.now(), c = spawn(process.execPath, [path.join(ROOT, 'hooks/send.js')], { env, stdio: ['pipe', 'ignore', 'ignore'] });
+    c.on('close', () => { times.push(performance.now() - t0); ok(); });
+    c.stdin.end(JSON.stringify({ ...b, hook_event_name: 'PreToolUse', tool_name: 'Read', tool_use_id: id, tool_input: { file_path: id } }));
+  });
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  for (let r = 0; r < 5; r++) await Promise.all(Array.from({ length: 8 }, (_, i) => one(r + '-' + i)));
+  assert.strictEqual((await state()).callsTotal, 40);
+  times.sort((x, y) => x - y);
+  const at = (q) => Math.round(times[Math.ceil(times.length * q) - 1]);
+  t.diagnostic('hook, 8 at once: p50 ' + at(0.5) + ' ms, p95 ' + at(0.95) + ' ms, max ' + at(1) + ' ms');
+  assert.ok(at(1) < 2500, 'its own limit was never needed');
+  times.length = 0;
+  for (let i = 0; i < 20; i++) await one('s' + i);
+  times.sort((x, y) => x - y);
+  t.diagnostic('hook, one by one: p50 ' + at(0.5) + ' ms, p95 ' + at(0.95) + ' ms, max ' + at(1) + ' ms');
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
 test('a call that reports after the turn ended does not hold the scene', async () => {
   const b = { session_id: 'late' }, read = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: '/a/x.ts' } };
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
