@@ -947,6 +947,21 @@ test('a prompt slower than the launch of a background subagent does not lose it,
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });
 
+test('a session that is not on the scene is looked at too', async () => {
+  const file = tmp(''), b = { session_id: 'aside', transcript_path: file }, call = { tool_name: 'Bash', tool_use_id: 'no', tool_input: { command: 'rm x' } };
+  const aside = async () => (await state()).open.find((x) => x.id === 'aside');
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  hook({ ...b, hook_event_name: 'PreToolUse', ...call });
+  hook({ ...b, hook_event_name: 'PermissionRequest', ...call });
+  hook({ session_id: 'front', hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  let s = await aside();
+  assert.deepStrictEqual([s.st, s.on], [4, false]);
+  fs.writeFileSync(file, JSON.stringify({ type: 'user', message: { content: [{ type: 'tool_result', content: 'no', is_error: true, tool_use_id: 'no' }] } }) + '\n');
+  s = await aside();
+  assert.deepStrictEqual([s.st, s.ask], [2, undefined], 'you said no: it no longer asks');
+  for (const session_id of ['aside', 'front']) hook({ session_id, hook_event_name: 'SessionEnd' });
+});
+
 test('a call that reports after the turn ended does not hold the scene', async () => {
   const b = { session_id: 'late' }, read = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: '/a/x.ts' } };
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });

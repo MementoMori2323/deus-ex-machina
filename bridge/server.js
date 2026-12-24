@@ -646,13 +646,19 @@ function teamOf(s) {
 function openNow(prim) {
   return [...sessions.values()].slice(-12).map((s) => ({ id: s.id, name: s.proj, st: s.st, on: s === prim, ...(s.alert && s.alert.kind === 'permission' && { ask: s.alert.at, what: s.alert.what }) }));
 }
+// Reads again what changed: the session on the scene, and those with a call going, which may be over
+function look() {
+  let news = false;
+  for (const s of sessions.values()) if (s.id === lastPrimary || s.calls.some((c) => c.st === '~')) news = refresh(s) || news;
+  return news;
+}
 function snapshot(extra) {
   const now = Date.now();
   sweep();
   let prim = sessions.get(lastPrimary);
   if (!prim) for (const s of sessions.values()) if (!prim || s.ts > prim.ts) prim = s;
   if (!prim) return Object.assign({ v: VERSION, ts: now, st: ST.IDLE, wait: true, ctx: null, agents: [] }, extra);
-  refresh(prim);
+  look();
   const agents = prim.subs.map((x) => x.st);
   for (const s of sessions.values()) if (s !== prim) agents.push(s.st);
   // what the page draws as planets: this session's subagents, then other open sessions
@@ -681,7 +687,7 @@ function sendFeed(c) {
   c.write('event: feed\ndata: ' + JSON.stringify(f.items) + '\n\n');
 }
 setInterval(safe(() => broadcast()), 20000).unref();
-setInterval(safe(() => { const s = clients.size && sessions.get(lastPrimary); if (s && refresh(s)) broadcast(); }), 400).unref(); // one stat per tick
+setInterval(safe(() => { if (clients.size && look()) broadcast(); }), 400).unref(); // one stat per tick, and one for each other session with a call going
 
 // ---------- HTTP ----------
 // A site can point its own domain at 127.0.0.1 and read the bridge as if it were its own (DNS rebinding).
