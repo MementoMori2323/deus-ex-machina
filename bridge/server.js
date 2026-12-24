@@ -593,6 +593,7 @@ function handle(raw, env, sent) {
       rest(s);
       break;
     case 'PermissionRequest':
+      if (late(at, s.endAt)) break;
       setAlert(s, 'permission', toolLabel(p.tool_name, p.tool_input));
       {
         const sub = p.agent_id ? subFor(s, p, true) : null, c = (sub || s).calls.findLast((x) => x.st === '~' && x.label === s.alert.what);

@@ -1025,6 +1025,18 @@ test('the transcript is trusted from the first call of a session', async () => {
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });
 
+test('a question that Esc took away does not come back', async () => {
+  const b = { session_id: 'gone' }, call = { tool_name: 'WebFetch', tool_use_id: 'w', tool_input: { url: 'https://a.dev/' } };
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  hook({ ...b, hook_event_name: 'PreToolUse', ...call });
+  const at = Date.now(); await new Promise((r) => setTimeout(r, 20));
+  hook({ ...b, hook_event_name: 'Interrupt' });
+  await raw('/hook', { ...b, hook_event_name: 'PermissionRequest', ...call }, { at });
+  const s = await state();
+  assert.deepStrictEqual([s.st, s.alert], [0, null]);
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
 test('a call that reports after the turn ended does not hold the scene', async () => {
   const b = { session_id: 'late' }, read = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: '/a/x.ts' } };
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
