@@ -24,4 +24,4 @@ What every change has to keep:
 - **Nothing is read, kept or shown beyond what [PRIVACY.md](PRIVACY.md) says.** If a change needs more, it has to be off by default and explained there.
 - **Every text in English and Spanish.**
 
-Tests run on Windows for each pull request. If you work on macOS or Linux, run `npm test` there too.
+Tests run on Windows, macOS and Linux for each pull request.

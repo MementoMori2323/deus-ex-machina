@@ -509,7 +509,7 @@ deus-ex-machina/
 │   ├── REFERENCE.md         # referencia en inglés
 │   ├── THEMES.md            # cómo hacer un tema (en inglés)
 │   └── theme-template.js    # plantilla de un tema
-├── .github/workflows/ci.yml # tests en Windows; publica la demo y las versiones
+├── .github/workflows/ci.yml # tests en Windows, macOS y Linux; publica la demo y las versiones
 ├── package.json             # scripts npm (start, test); sin dependencias
 ├── README.md
 ├── CHANGELOG.md             # qué cambió en cada versión
@@ -634,7 +634,7 @@ Cada tema es un archivo de `web/js/themes` que llama a `theme()` con su nombre, 
 
 ## 16. Limitaciones conocidas
 
-- **Probado en Windows y Linux.** Cada cambio se prueba solo en Windows. macOS debería funcionar igual (solo usa Node estándar), pero aún no está comprobado.
+- **Cada cambio se prueba en Windows, macOS y Linux** con tests automáticos. En WSL aún no está comprobado.
 - **Sin `/deus-context`, la ventana de contexto se deduce:** los tokens son los reales, pero la ventana sale del modelo, tus ajustes y el entorno. No ve `--autocompact`, los ajustes administrados por tu organización ni las ampliaciones puntuales que hace Claude Code.
 - **Solo se ve una sesión principal** (la más reciente o la que fijes); las demás aparecen como planetas con anillo, hasta 8 planetas en total.
 - **Varios permisos a la vez:** se ve el último que se pidió, y al responderlo el ámbar puede quitarse aunque quede otro pendiente. En Claude Code los tienes todos.
