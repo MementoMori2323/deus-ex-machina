@@ -133,6 +133,16 @@ test('the words over the scene grow with it, and only on screens larger than a s
     if (over.test(sel)) assert.doesNotMatch(body, /font(-size)?:\s*([\w-]+ )*[\d.]+px/, sel.trim() + ' has a fixed size: write it with var(--u)');
 });
 
+test('a minute after the last thing that happened it draws half the frames, and all of them again at once', () => {
+  const src = fs.readFileSync(path.join(JS, 'scene.js'), 'utf8'), ctx = { st: 0, REC: null, moved: 0, hist: [{ st: 0, t0: 10 }] };
+  vm.runInNewContext(src.slice(src.indexOf('function calm('), src.indexOf('function pace(')), ctx);
+  const at = (t, change) => { Object.assign(ctx, change); return ctx.calm(t); };
+  assert.deepStrictEqual([at(69), at(71)], [false, true]);
+  assert.strictEqual(at(71, { moved: 70 }), false, 'you moved the pointer');
+  assert.strictEqual(at(200, { st: 2 }), false, 'Claude is working');
+  assert.strictEqual(at(200, { st: 0, REC: {} }), false, 'a video is being recorded');
+});
+
 test('the big signs of Terminal and Disco have every letter they need, in both languages, and fit', () => {
   const read = (f) => fs.readFileSync(path.join(JS, f), 'utf8');
   const { T, BIG, bigText } = vm.runInNewContext(read('words.js') + read('draw.js') + ';({ T, BIG, bigText })', { localStorage: { getItem: () => 'en' }, navigator: {} });

@@ -315,7 +315,7 @@ Las etiquetas se cortan a 40 caracteres.
 | Cine | botón o `C` | Cámara que se mueve y se acerca a los subagentes y a los permisos, profundidad y, en modo ambiente, bandas negras, subtítulos y títulos. La cámara se queda quieta si tu sistema pide menos movimiento |
 | ES / EN | arriba a la derecha | Idioma de la interfaz |
 
-La página respeta `prefers-reduced-motion`, se pausa cuando la pestaña no está visible y va tan nítida y fluida como permita tu pantalla. Si un tema no llega a 30 fps en tu equipo, baja su nitidez poco a poco.
+La página respeta `prefers-reduced-motion`, se pausa cuando la pestaña no está visible y va tan nítida y fluida como permita tu pantalla. Tras un minuto en reposo sin que la toques baja a 30 fps, y vuelve en cuanto pasa algo. Si un tema no llega a 30 fps en tu equipo, baja su nitidez poco a poco.
 
 ---
 
