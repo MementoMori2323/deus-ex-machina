@@ -792,6 +792,32 @@ test('setting the clock back does not make it ignore your turns', () => {
   assert.deepStrictEqual(JSON.parse(r.stdout || '0'), [[1, 1, 0], [2, 1, 1], [2, 1, 1], [3, 1, 1], [1, 2, 0], [3, 2, 0]], r.stderr);
 });
 
+test('what a turn left on its way does not start it again', async () => {
+  const pause = () => new Promise((r) => setTimeout(r, 20)), read = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: 'a' } };
+  // the bridge started with the last hooks of a turn, and the end got here first
+  const b = { session_id: 'tail' }, at = Date.now(); await pause();
+  hook({ ...b, hook_event_name: 'Stop' });
+  await raw('/hook', { ...b, hook_event_name: 'PostToolUse', ...read }, { at });
+  assert.deepStrictEqual([(await state()).st, (await state()).turnOn], [3, undefined]);
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+  // Esc while a call was starting
+  const c = { session_id: 'tail2' };
+  hook({ ...c, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  await pause(); const call = Date.now(); await pause();
+  hook({ ...c, hook_event_name: 'Interrupt' });
+  await raw('/hook', { ...c, hook_event_name: 'PreToolUse', ...read }, { at: call });
+  assert.deepStrictEqual([(await state()).st, (await state()).turnOn], [0, false]);
+  hook({ ...c, hook_event_name: 'SessionEnd' });
+  // the report of a background subagent, slower than the answer to it
+  const d = { session_id: 'tail3' };
+  hook({ ...d, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  await pause(); const note = Date.now(); await pause();
+  hook({ ...d, hook_event_name: 'Stop' });
+  await raw('/hook', { ...d, hook_event_name: 'UserPromptSubmit', prompt: '<task-notification>\n<tool-use-id>z</tool-use-id>' }, { at: note });
+  assert.deepStrictEqual([(await state()).st, (await state()).turnOn], [3, false]);
+  hook({ ...d, hook_event_name: 'SessionEnd' });
+});
+
 test('a call that reports after the turn ended does not hold the scene', async () => {
   const b = { session_id: 'late' }, read = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: '/a/x.ts' } };
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });

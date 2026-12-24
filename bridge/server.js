@@ -473,7 +473,7 @@ function handle(raw, env, sent) {
     if (s.tokens === null && p.context_tokens > 0) s.tokens = +p.context_tokens; // resumed session
   }
   const fromSub = p.agent_id && /ToolUse/.test(ev);
-  if (!s.turn && !p.agent_id && /^(Pre|Post)ToolUse/.test(ev)) adopt(s, p, ev, at);
+  if (!s.turn && !p.agent_id && /^(Pre|Post)ToolUse/.test(ev) && !late(at, s.endAt)) adopt(s, p, ev, at);
   if (/^(Stop|StopFailure|Interrupt)$/.test(ev)) {
     if (late(at, s.turnAt)) return; // the end of a turn that another one has already followed
     s.endAt = at;
@@ -488,6 +488,7 @@ function handle(raw, env, sent) {
       if (NOTE_RE.test(p.prompt) && s.turn) {
         const id = /<tool-use-id>([^<]+)</.exec(p.prompt);
         if (id) s.reports.delete(id[1]);
+        if (late(at, s.endAt)) break; // Claude has already answered it
         resume(s);
         setSt(s, ST.THINK);
         break;
@@ -501,6 +502,7 @@ function handle(raw, env, sent) {
       break;
     case 'PreToolUse':
       if (fromSub) { subCall(s, p); break; }
+      if (late(at, s.endAt)) break; // you stopped it as it started
       resume(s); // Claude can go on by itself
       pause(s);
       callStart(s, p);
