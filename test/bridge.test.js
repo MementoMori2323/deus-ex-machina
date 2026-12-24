@@ -738,6 +738,19 @@ test('the last hooks of a session that ended do not bring it back', async () => 
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });
 
+test('stopping Claude with a message waiting: the new turn is not lost', async () => {
+  const b = { session_id: 'esc' }, now = async () => { const s = await state(); return [s.st, s.turn, s.turnOn]; };
+  const pause = () => new Promise((r) => setTimeout(r, 20)), send = (ev, at) => raw('/hook', { ...b, hook_event_name: ev, prompt: 'x' }, { at });
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  await pause(); let esc = Date.now(); await pause(); let next = Date.now(); await pause();
+  await send('Interrupt', esc); await send('UserPromptSubmit', next); // both on their way at once
+  assert.deepStrictEqual(await now(), [1, 2, true]);
+  await pause(); esc = Date.now(); await pause(); next = Date.now(); await pause();
+  await send('UserPromptSubmit', next); await send('Interrupt', esc); // and the other way round
+  assert.deepStrictEqual(await now(), [1, 3, true]);
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
 test('a call that reports after the turn ended does not hold the scene', async () => {
   const b = { session_id: 'late' }, read = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: '/a/x.ts' } };
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });

@@ -294,13 +294,13 @@ function turnStart(s, at) {
 }
 // A call from a session with no turn: the bridge started, or forgot the session, while Claude was at work. The turn is
 // followed from here. What it did before is not looked up: that would mean keeping activity on disk or reading the chat.
-function adopt(s, p, ev) {
+function adopt(s, p, ev, at) {
   const done = ev !== 'PreToolUse', took = done && p.duration_ms > 0 ? Math.min(+p.duration_ms, 864e5) : 0;
-  turnStart(s, s.ts - took);
+  turnStart(s, at - took);
   s.adopted = true;
   if (done) { callStart(s, p); s.calls[0].t0 -= took; setSt(s, ST.TOOL); } // it was running when the bridge started, and has just ended
 }
-function turnEnd(s, by) { s.endBy = by; s.endAt = Date.now(); if (s.turnAt && !s.turnEnd) s.turnEnd = Date.now(); s.calls.forEach((c) => { if (c.st === '~') { c.st = ''; c.ms = Date.now() - c.t0; } }); }
+function turnEnd(s, by) { s.endBy = by; if (s.turnAt && !s.turnEnd) s.turnEnd = Date.now(); s.calls.forEach((c) => { if (c.st === '~') { c.st = ''; c.ms = Date.now() - c.t0; } }); }
 
 // ---------- sessions that end without saying so ----------
 // A closed terminal sends no SessionEnd, but its process is gone. Signal 0 only asks whether a process is there.
@@ -464,7 +464,11 @@ function handle(raw, env, sent) {
     if (s.tokens === null && p.context_tokens > 0) s.tokens = +p.context_tokens; // resumed session
   }
   const fromSub = p.agent_id && /ToolUse/.test(ev);
-  if (!s.turn && !p.agent_id && /^(Pre|Post)ToolUse/.test(ev)) adopt(s, p, ev);
+  if (!s.turn && !p.agent_id && /^(Pre|Post)ToolUse/.test(ev)) adopt(s, p, ev, at);
+  if (/^(Stop|StopFailure|Interrupt)$/.test(ev)) {
+    if (at < s.turnAt) return; // the end of a turn that another one has already followed
+    s.endAt = at;
+  }
 
   switch (ev) {
     case 'SessionStart':
