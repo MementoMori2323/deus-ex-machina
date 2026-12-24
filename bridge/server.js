@@ -260,7 +260,7 @@ function star(s) {
 function waitSubs(s) {
   s.waiting = true; s.act = null;
   const busy = s.subs.some((x) => x.bg && x.st !== ST.DONE);
-  setSt(s, busy ? ST.TOOL : ST.THINK);
+  if (!busy || !asking(s)) setSt(s, busy ? ST.TOOL : ST.THINK);
   if (!busy) later(s, 3000, () => { finishTurn(s); broadcast(); });
 }
 // ---------- tape ----------
@@ -368,6 +368,21 @@ function answered(s) {
   if (c) c.t0 = Date.now(); // the wait for you is not the tool's time
   setSt(s, ST.TOOL);
 }
+// The question is still open. Without a transcript to look in, only for a moment: a call that starts later than that
+// comes after your answer, and one that starts at once was made together with the one that asks.
+function asked(s) {
+  const a = s.alert, of = s.st === ST.ALERT && a && a.call && (a.agent ? s.subs.find((x) => x.id === a.agent) : s);
+  return of ? of.calls.find((c) => c.id === a.call && c.st === '~' && !c.over) : null;
+}
+const asking = (s) => !!asked(s) && (s.tells || Date.now() - s.alert.at < 1000);
+// You said no to a subagent: no hook tells, but the result is in its own transcript.
+function subTold(s) {
+  const a = s.alert, c = a && a.agent && s.file && /^[\w-]+$/.test(a.agent) && asked(s);
+  if (!c || !C.hasResult(path.join(s.file.replace(/\.jsonl$/, ''), 'subagents', 'agent-' + a.agent + '.jsonl'), c.id)) return false;
+  c.st = ''; s.subs.find((x) => x.id === a.agent).st = ST.THINK;
+  setSt(s, ST.TOOL);
+  return true;
+}
 // The call that was waiting for you has ended, well or badly, so you answered: for when the status line doesn't tell.
 // Any other call that ends meanwhile leaves the alert where it is.
 function settled(s, p) {
@@ -445,6 +460,7 @@ function subCallEnd(s, p, st) {
 function endSubs(s) { s.subs.filter((x) => !x.bg).forEach((x) => finishSub(s, x)); }
 function finishSub(s, sub) {
   if (!sub || sub.st === ST.DONE) return;
+  if (s.alert && s.alert.agent === sub.id) setSt(s, ST.TOOL); // nobody asks any more
   sub.st = ST.DONE; sub.ms = Date.now() - sub.t0;
   sub.calls.forEach((c) => { if (c.st === '~') c.st = ''; });
   setTimeout(safe(() => { s.subs = s.subs.filter((x) => x !== sub); broadcast(); }), 5000);
@@ -518,7 +534,7 @@ function handle(raw, env, sent) {
         if (id) s.reports.delete(id[1]);
         if (late(at, s.endAt)) { if (s.waiting && !s.reports.size) finishTurn(s); break; } // Claude has already answered it
         resume(s);
-        setSt(s, ST.THINK);
+        if (!asking(s)) setSt(s, ST.THINK);
         break;
       }
       if (late(at, s.turnAt)) { if (s.adopted) { s.turnAt = at; s.adopted = false; } break; } // of the turn it is following, or of one before
@@ -543,7 +559,7 @@ function handle(raw, env, sent) {
       callStart(s, p);
       s.act = activity(p.tool_name, p.tool_input);
       out.tool = toolLabel(p.tool_name, p.tool_input);
-      setSt(s, ST.TOOL);
+      if (!asking(s)) setSt(s, ST.TOOL);
       if (AGENT_TOOLS.has(p.tool_name)) {
         const i = p.tool_input || {}, sub = newSub(s, 'pending:' + (p.tool_use_id || Date.now()), activity('Agent', i).o, i.subagent_type);
         if (sub) { sub.tid = p.tool_use_id; sub.bg = !!i.run_in_background; }
@@ -576,8 +592,11 @@ function handle(raw, env, sent) {
       break;
     case 'PermissionRequest':
       setAlert(s, 'permission', toolLabel(p.tool_name, p.tool_input));
-      { const c = !p.agent_id && s.calls.findLast((x) => x.st === '~' && x.label === s.alert.what); if (c) c.mute = true; }
-      if (p.agent_id) { const sub = subFor(s, p, true); if (sub) sub.st = ST.ALERT; }
+      {
+        const sub = p.agent_id ? subFor(s, p, true) : null, c = (sub || s).calls.findLast((x) => x.st === '~' && x.label === s.alert.what);
+        if (sub) { sub.st = ST.ALERT; s.alert.agent = sub.id; }
+        if (c) { s.alert.call = c.id; c.mute = true; }
+      }
       out.note = s.alert.what.slice(0, 32);
       break;
     case 'Notification': {
@@ -649,7 +668,10 @@ function openNow(prim) {
 // Reads again what changed: the session on the scene, and those with a call going, which may be over
 function look() {
   let news = false;
-  for (const s of sessions.values()) if (s.id === lastPrimary || s.calls.some((c) => c.st === '~')) news = refresh(s) || news;
+  for (const s of sessions.values()) {
+    if (s.id === lastPrimary || s.calls.some((c) => c.st === '~')) news = refresh(s) || news;
+    news = subTold(s) || news;
+  }
   return news;
 }
 function snapshot(extra) {

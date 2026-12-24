@@ -136,6 +136,17 @@ function readTranscript(file, ids) {
   finally { if (fd !== undefined) try { fs.closeSync(fd); } catch (e) {} }
   return r;
 }
+// Whether a transcript already has the result of a call
+function hasResult(file, id) {
+  let fd;
+  try {
+    fd = fs.openSync(file, 'r');
+    const size = fs.fstatSync(fd).size, buf = Buffer.alloc(Math.min(size, 1 << 20));
+    fs.readSync(fd, buf, 0, buf.length, size - buf.length);
+    return buf.includes('"tool_use_id":"' + id + '"');
+  } catch (e) { return false; }
+  finally { if (fd !== undefined) try { fs.closeSync(fd); } catch (e) {} }
+}
 function scan(lines, r) {
   let seen = null; // a /context reading, valid if the model hasn't changed since
   for (let i = lines.length - 1; i >= 0; i--) {
@@ -213,4 +224,4 @@ function feedLine(f, o, label) {
   });
 }
 
-module.exports = { readFeed, parseSize, normModel, native1M, modelLabel, modelWindow, readSettings, firstSet, effectiveWindow, readTranscript };
+module.exports = { readFeed, parseSize, normModel, native1M, modelLabel, modelWindow, readSettings, firstSet, effectiveWindow, readTranscript, hasResult };
