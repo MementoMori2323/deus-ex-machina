@@ -373,7 +373,7 @@ function answered(s) {
   setSt(s, ST.TOOL);
 }
 // Several can be waiting at once, as those of subagents: s.asks has them all, and the last one is on the scene.
-// Whether one is still open: until its call ends or, in a subagent, until it goes on (see subCall). Without a
+// Whether one is still open: until its call ends or, in a subagent, until it goes on (see subCall and grown). Without a
 // transcript to look in, only for a moment: a call that starts later than that comes after your answer, and one that
 // starts at once was made together with the one that asks.
 function asking(s, a) {
@@ -393,6 +393,25 @@ function close(s, is) {
 // The call that was waiting for you has ended, well or badly, so you answered: for when the status line doesn't tell.
 // Any other call that ends meanwhile leaves the alert where it is.
 function settled(s, p) { close(s, (a) => (a.call ? a.call === p.tool_use_id : a.what === toolLabel(p.tool_name, p.tool_input))); }
+// You said no to a subagent: no hook tells, but its own transcript grows, and while it waits for you nothing is written
+// there. The file isn't opened, only its size counts. The call itself can take a moment to be written.
+function grown(s) {
+  let news = false;
+  for (const a of s.asks) {
+    const sub = a.agent && s.file && /^[\w-]+$/.test(a.agent) && Date.now() - a.at > 500 && s.subs.find((x) => x.id === a.agent);
+    if (!sub) continue;
+    if (sub.calls.some((c) => c.st === '~' && c.id !== a.call)) { a.size = null; continue; } // it can be of another call
+    let size;
+    try { size = fs.statSync(path.join(s.file.replace(/\.jsonl$/, ''), 'subagents', 'agent-' + a.agent + '.jsonl')).size; } catch (e) { size = 0; }
+    if (a.size == null || a.size === size) { a.size = size; continue; }
+    const now = Date.now(), c = sub.calls.find((x) => x.id === a.call);
+    if (c) { c.over = now; setTimeout(safe(() => { cut(c, now); broadcast(); }), 1500); } // if there is a hook, it knows more
+    sub.st = ST.THINK;
+    news = true;
+  }
+  if (news) close(s, (a) => !asking(s, a));
+  return news;
+}
 // Another call is still going. The transcript tells which ones are over (see told). Without it, those that may never
 // say so don't count (mute): one that asked for permission, as no hook tells you answered no, and one from before a
 // pause, as Claude only goes on once all its calls are over. But calls made together can also start apart, if they are
@@ -674,7 +693,10 @@ function openNow(prim) {
 // Reads again what changed: the session on the scene, and those with a call going, which may be over
 function look() {
   let news = false;
-  for (const s of sessions.values()) if (s.id === lastPrimary || s.calls.some((c) => c.st === '~')) news = refresh(s) || news;
+  for (const s of sessions.values()) {
+    if (s.id === lastPrimary || s.calls.some((c) => c.st === '~')) news = refresh(s) || news;
+    news = grown(s) || news;
+  }
   return news;
 }
 function snapshot(extra) {
@@ -691,7 +713,7 @@ function snapshot(extra) {
   for (const s of sessions.values()) if (s !== prim) crew.push({ id: s.id, st: s.st, name: s.proj, ses: true, act: s.st === ST.TOOL ? s.act : null, calls: [], n: s.callsTotal, ms: 0 });
   const o = { v: VERSION, ts: now, st: prim.st, crew: crew.slice(0, 8), subTally: prim.subTally, ultra: !!(prim.ultraSession ?? C.firstSet(prim.settings, 'ultracode')), agents: agents.slice(0, 3), agentsTotal: agents.length, proj: prim.proj, sessions: sessions.size, pin: prim.id === pinned, open: openNow(prim) };
   if (prim.turnAt) Object.assign(o, { turn: prim.turn, turnMs: (prim.turnEnd || now) - prim.turnAt, turnOn: !prim.turnEnd, sum: prim.turnEnd ? summary(prim) : null, team: prim.turnEnd ? teamOf(prim) : null, endBy: prim.endBy });
-  Object.assign(o, { calls: prim.calls.map((c) => [c.k + c.st, c.label, c.ms ?? now - c.t0]), callsTotal: prim.callsTotal, sid: prim.id.slice(0, 8), past: prim.past, act: prim.act, alert: prim.alert });
+  Object.assign(o, { calls: prim.calls.map((c) => [c.k + c.st, c.label, c.ms ?? now - c.t0]), callsTotal: prim.callsTotal, sid: prim.id.slice(0, 8), past: prim.past, act: prim.act, alert: prim.alert && { kind: prim.alert.kind, what: prim.alert.what, at: prim.alert.at } });
   const T = tapeNow();
   o.tape = T ? T.id : null;
   return Object.assign(o, context(prim), extra);

@@ -1084,6 +1084,28 @@ test('with several permissions waiting, it asks until the last one is answered',
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });
 
+test('a subagent stops asking when its transcript grows, which is only looked at from outside', async () => {
+  const file = tmp(''), dir = path.join(file.replace(/\.jsonl$/, ''), 'subagents'), b = { session_id: 'grow', transcript_path: file }, a = { agent_id: 'g1' }, run = { tool_name: 'Bash', tool_input: { command: 'npm test' } }, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  fs.mkdirSync(dir, { recursive: true });
+  const own = path.join(dir, 'agent-g1.jsonl');
+  fs.writeFileSync(own, 'x'.repeat(100));
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  hook({ ...b, hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_use_id: 'ag', tool_input: { description: 'look' } });
+  hook({ ...b, hook_event_name: 'SubagentStart', ...a });
+  hook({ ...b, hook_event_name: 'PreToolUse', ...a, tool_use_id: 't', ...run });
+  hook({ ...b, hook_event_name: 'PermissionRequest', ...a, ...run });
+  fs.appendFileSync(own, 'the call itself, written a little later');
+  const see = async () => { const s = await state(); return [s.st, s.alert && s.alert.what, s.crew.find((c) => !c.ses).st]; };
+  assert.deepStrictEqual(await see(), [4, 'Bash · npm test', 4]);
+  await wait(700);
+  await state();
+  await wait(300);
+  assert.deepStrictEqual(await see(), [4, 'Bash · npm test', 4], 'nothing is written while it waits for you');
+  fs.appendFileSync(own, 'you said no');
+  assert.deepStrictEqual(await see(), [2, null, 1]);
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
 test('a call that reports after the turn ended does not hold the scene', async () => {
   const b = { session_id: 'late' }, read = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: '/a/x.ts' } };
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
