@@ -4,13 +4,10 @@
 // It must never slow Claude down or block it: short timeouts, always exit 0,
 // never print to stdout (stdout from some hooks is fed back to Claude).
 'use strict';
-const http = require('http');
 const path = require('path');
-const { spawn } = require('child_process');
 const K = require('../bridge/key');
 
 const PORT = +(process.env.DEUS_PORT || 7777);
-const HOST = '127.0.0.1';
 const E = process.env;
 // Settings that decide what counts as a full context (see bridge/context.js)
 const ENV = {
@@ -30,22 +27,13 @@ process.stdin.on('error', done);
 
 // Sealed with your key: if another program took the port, it can't read a thing (see bridge/key.js)
 function post(first) {
-  const body = K.seal('/hook', PORT, { env: ENV, at: AT }, raw);
-  const req = http.request({ host: HOST, port: PORT, path: '/hook', method: 'POST',
-    headers: { 'content-type': 'application/octet-stream', 'content-length': body.length },
-    timeout: 800 }, (res) => {
-    res.resume();
-    // sealed just before the bridge started, which only takes what was made since
-    res.on('end', () => (first && res.statusCode === 401 ? post(false) : done()));
-  });
-  req.on('timeout', () => { req.destroy(); done(); });
-  req.on('error', (e) => {
-    if (first && e.code === 'ECONNREFUSED' && !process.env.DEUS_NO_AUTOSTART) {
+  K.send('/hook', PORT, K.seal('/hook', PORT, { env: ENV, at: AT }, raw), 800, (answer) => {
+    if (first && answer === 401) post(false); // sealed just before the bridge started, which only takes what was made since
+    else if (first && answer === 'ECONNREFUSED' && !process.env.DEUS_NO_AUTOSTART) {
       startBridge();
       setTimeout(() => post(false), 600);
     } else done();
   });
-  req.end(body);
 }
 
 // After a plugin update the old bridge keeps running and serving the old page.
@@ -69,7 +57,7 @@ function replaceOld(next) {
 function startBridge() {
   try {
     const server = path.join(__dirname, '..', 'bridge', 'server.js');
-    const child = spawn(process.execPath, [server], { detached: true, stdio: 'ignore', env: process.env, windowsHide: true });
+    const child = require('child_process').spawn(process.execPath, [server], { detached: true, stdio: 'ignore', env: process.env, windowsHide: true });
     child.unref();
   } catch (e) { /* ignore */ }
 }

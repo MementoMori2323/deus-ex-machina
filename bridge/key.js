@@ -8,10 +8,10 @@
 'use strict';
 const crypto = require('crypto');
 const fs = require('fs');
-const http = require('http');
+const net = require('net');
 const os = require('os');
 const path = require('path');
-const { execFile } = require('child_process');
+// http and child_process are asked for where they are used: loading them would take most of the hook's time
 
 const FILE = path.join(os.homedir(), '.claude', 'deus-ex-machina', 'bridge.key');
 let start = Date.now(); // what was made before this bridge started is not taken: it can't tell if it was used
@@ -99,6 +99,18 @@ function takeTicket(x, port) {
   return !!m && same(m[3], mac('ticket', port + ' ' + m[1])) && once(m[1], +m[2], TICKET_MS);
 }
 
+// Hands something sealed to the bridge. cb gets the status it answers with, or what went wrong.
+function send(route, port, body, ms, cb) {
+  let told = false;
+  const tell = (x) => { if (!told) { told = true; cb(x); } };
+  const s = net.connect(port, '127.0.0.1', () => s.write(Buffer.concat([Buffer.from('POST ' + route + ' HTTP/1.1\r\nhost: 127.0.0.1:' + port
+    + '\r\ncontent-type: application/octet-stream\r\ncontent-length: ' + body.length + '\r\nconnection: close\r\n\r\n'), body])));
+  s.setTimeout(ms, () => { s.destroy(); tell('timeout'); });
+  s.once('data', (d) => tell(+d.toString('latin1', 9, 12)));
+  s.on('error', (e) => tell(e.code));
+  s.on('close', () => tell('closed'));
+}
+
 // ---------- is it really the bridge? ----------
 const proof = (nonce, port, pid, version) => mac('bridge', [nonce, port, pid, version].join(' '));
 // Asks whoever has the port. null: nobody. ours: it has your key, so its pid can be trusted.
@@ -106,7 +118,7 @@ function bridge(port, timeout, cb) {
   const nonce = crypto.randomBytes(16).toString('hex');
   let told = false;
   const tell = (x) => { if (!told) { told = true; cb(x); } };
-  const req = http.get({ host: '127.0.0.1', port, path: '/health', headers: { 'x-deus-nonce': nonce }, timeout }, (res) => {
+  const req = require('http').get({ host: '127.0.0.1', port, path: '/health', headers: { 'x-deus-nonce': nonce }, timeout }, (res) => {
     res.resume();
     const h = res.headers, pid = +h['x-deus-pid'], version = h['x-deus-version'], p = h['x-deus-proof'];
     if (p) tell({ pid, version, ours: same(p, proof(nonce, port, pid, version)) });
@@ -124,7 +136,7 @@ function isOldBridge(pid, cb) {
   if (process.platform === 'linux') return fs.readFile('/proc/' + pid + '/cmdline', 'utf8', look);
   const [cmd, args] = process.platform === 'win32' ? ['powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', '(Get-CimInstance Win32_Process -Filter "ProcessId=' + pid + '").CommandLine']]
     : ['ps', ['-p', String(pid), '-o', 'command=']];
-  execFile(cmd, args, { timeout: 15000, windowsHide: true }, look);
+  require('child_process').execFile(cmd, args, { timeout: 15000, windowsHide: true }, look);
 }
 
-module.exports = { FILE, load, seal, unseal, keyFor, may, known, ticket, takeTicket, proof, bridge };
+module.exports = { FILE, load, seal, unseal, send, keyFor, may, known, ticket, takeTicket, proof, bridge };

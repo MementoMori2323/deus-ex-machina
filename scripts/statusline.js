@@ -4,7 +4,6 @@
 // This passes it to the local bridge, then prints whatever the user's previous
 // status line prints (saved in previous.json next to this file).
 'use strict';
-const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
@@ -19,13 +18,8 @@ process.stdin.on('end', () => {
   try { d = JSON.parse(raw) || {}; } catch (e) { /* print the previous line anyway */ }
   // only what the ring needs leaves this process
   if (!K || !K.load()) return print(d);
-  const port = +(process.env.DEUS_PORT || 7777), body = K.seal('/status', port, {}, JSON.stringify({ session_id: d.session_id, context_window: d.context_window }));
-  const req = http.request({ host: '127.0.0.1', port, path: '/status', method: 'POST',
-    headers: { 'content-type': 'application/octet-stream', 'content-length': body.length }, timeout: 500 }, (r) => r.resume());
-  req.on('timeout', () => req.destroy());
-  req.on('error', () => {});
-  req.on('close', () => print(d));
-  req.end(body);
+  const port = +(process.env.DEUS_PORT || 7777);
+  K.send('/status', port, K.seal('/status', port, {}, JSON.stringify({ session_id: d.session_id, context_window: d.context_window })), 500, () => print(d));
 });
 
 function print(d) {
