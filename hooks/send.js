@@ -33,7 +33,11 @@ function post(first) {
   const body = K.seal('/hook', PORT, { env: ENV, at: AT }, raw);
   const req = http.request({ host: HOST, port: PORT, path: '/hook', method: 'POST',
     headers: { 'content-type': 'application/octet-stream', 'content-length': body.length },
-    timeout: 800 }, (res) => { res.resume(); res.on('end', done); });
+    timeout: 800 }, (res) => {
+    res.resume();
+    // sealed just before the bridge started, which only takes what was made since
+    res.on('end', () => (first && res.statusCode === 401 ? post(false) : done()));
+  });
   req.on('timeout', () => { req.destroy(); done(); });
   req.on('error', (e) => {
     if (first && e.code === 'ECONNREFUSED' && !process.env.DEUS_NO_AUTOSTART) {

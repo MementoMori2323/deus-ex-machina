@@ -962,6 +962,26 @@ test('a session that is not on the scene is looked at too', async () => {
   for (const session_id of ['aside', 'front']) hook({ session_id, hook_event_name: 'SessionEnd' });
 });
 
+test('an event sealed as the bridge was starting is sent again, once', async () => {
+  const got = [], port = String(+PORT + 9500);
+  const run = async (...codes) => {
+    got.length = 0;
+    const s = http.createServer((q, r) => { const parts = []; q.on('data', (c) => parts.push(c)); q.on('end', () => { got.push(Buffer.concat(parts)); r.writeHead(codes[got.length - 1] || 500); r.end(); }); });
+    await new Promise((ok) => s.listen(+port, '127.0.0.1', ok));
+    const c = spawn(process.execPath, [path.join(ROOT, 'hooks/send.js')], { env: { ...env, DEUS_PORT: port }, stdio: ['pipe', 'pipe', 'inherit'] });
+    c.stdin.end(JSON.stringify({ session_id: 'x', hook_event_name: 'Stop' }));
+    let out = ''; c.stdout.on('data', (x) => { out += x; });
+    const code = await new Promise((ok) => c.on('close', ok));
+    s.closeAllConnections?.(); await new Promise((ok) => s.close(ok));
+    assert.deepStrictEqual([code, out], [0, '']);
+    return got.length;
+  };
+  assert.strictEqual(await run(401, 204), 2);
+  assert.ok(!got[0].equals(got[1]), 'sealed anew');
+  assert.strictEqual(await run(401, 401), 2, 'and no more');
+  assert.strictEqual(await run(204), 1);
+});
+
 test('a call that reports after the turn ended does not hold the scene', async () => {
   const b = { session_id: 'late' }, read = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: '/a/x.ts' } };
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
