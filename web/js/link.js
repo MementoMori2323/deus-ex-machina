@@ -65,8 +65,8 @@ function listen(path, on, lost, denied) {
             var all = buf.split('\n\n');
             buf = all.pop();
             all.forEach(function (m) {
-              var type = /^event: (.*)$/m.exec(m),
-                data = /^data: (.*)$/m.exec(m);
+              var type = /(?:^|\n)event: ([^\n]*)/.exec(m), // not a dot: it stops at U+2028, which JSON leaves as it is
+                data = /(?:^|\n)data: ([^\n]*)/.exec(m);
               if (data && !off) on(type ? type[1] : 'message', data[1]);
             });
             return next();

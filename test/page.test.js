@@ -84,6 +84,16 @@ test('the version is the same everywhere and has its notes', () => {
   assert.ok(at('CHANGELOG.md').split('\n').includes('## ' + v));
 });
 
+test('the page reads every message of the bridge, whatever is written in it and however it is cut', async () => {
+  const sent = [{ a: 'one\u2028two\u2029three' }, { a: 'ñ — ✓ \r\n data: x' }], got = [];
+  const bytes = new TextEncoder().encode('retry: 3000\n\ndata: ' + JSON.stringify(sent[0]) + '\n\nevent: feed\ndata: ' + JSON.stringify(sent[1]) + '\n\n');
+  const body = new ReadableStream({ start(c) { for (const b of bytes) c.enqueue(new Uint8Array([b])); c.close(); } });
+  const page = { window: { addEventListener() {} }, fetch: async () => ({ ok: true, status: 200, body }), TextDecoder, AbortController, setTimeout: () => {} };
+  vm.runInNewContext(fs.readFileSync(path.join(JS, 'link.js'), 'utf8'), page);
+  await new Promise((end) => page.listen('events', (type, data) => got.push([type, data]), end, end));
+  assert.deepStrictEqual(got.map(([type, data]) => [type, JSON.parse(data)]), [['message', sent[0]], ['feed', sent[1]]]);
+});
+
 test('the page loads nothing from other servers', () => {
   assert.doesNotMatch(page(), /(src|href)=["']?https?:|@import|url\(["']?https?:|fetch\(["'`]https?:/);
 });
