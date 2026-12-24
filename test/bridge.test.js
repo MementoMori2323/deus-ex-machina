@@ -585,6 +585,7 @@ test('calls at once: it is still working until the last one ends', async () => {
   // a call you said no to never reports: it can't keep the scene working
   hook({ ...b, hook_event_name: 'PreToolUse', ...call('no') });
   hook({ ...b, hook_event_name: 'PermissionRequest', ...call('no') });
+  await new Promise((r) => setTimeout(r, 1100)); // what it takes, at least, to answer and for Claude to go on
   hook({ ...b, hook_event_name: 'PreToolUse', ...call('c') });
   hook({ ...b, hook_event_name: 'PostToolUse', ...call('c') });
   await wait();
@@ -1008,6 +1009,19 @@ test('a permission stays in sight while others start, and goes when you say no, 
   no(sub, 'three');
   s = await state();
   assert.deepStrictEqual([s.st, s.alert, s.crew.find((c) => !c.ses).st], [2, null, 1]);
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
+test('the transcript is trusted from the first call of a session', async () => {
+  const file = tmp(''), b = { session_id: 'first', transcript_path: file }, call = (id) => ({ tool_name: 'WebFetch', tool_use_id: id, tool_input: { url: 'https://' + id + '.dev/' } });
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  fs.appendFileSync(file, JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 'one', name: 'WebFetch', input: {} }] } }) + '\n');
+  hook({ ...b, hook_event_name: 'PreToolUse', ...call('one') });
+  hook({ ...b, hook_event_name: 'PermissionRequest', ...call('one') });
+  await state();
+  await new Promise((r) => setTimeout(r, 1100));
+  hook({ ...b, hook_event_name: 'PreToolUse', ...call('two') });
+  assert.strictEqual((await state()).st, 4, 'it was asked for with the other one, though it took longer to write');
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });
 

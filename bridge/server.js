@@ -79,7 +79,9 @@ function refresh(s) {
   try { const f = fs.statSync(s.file); sig = f.size + ':' + f.mtimeMs; } catch (e) { return false; }
   if (sig === s.sig) return false;
   s.sig = sig;
-  const calls = s.calls.filter((c) => c.id && !c.over && (c.st === '~' || !s.tells)), t = C.readTranscript(s.file, calls.map((c) => c.id));
+  // those going on or, until one is seen there, only the last two
+  const calls = (s.tells ? s.calls.filter((c) => c.st === '~' && !c.over) : s.calls.slice(-2)).filter((c) => c.id), t = C.readTranscript(s.file, calls.map((c) => c.id));
+  if (t.known && !s.tells) { s.tells = true; s.sig = null; } // no need to guess in this session (see running), and look again for the rest
   told(s, calls.filter((c) => t.over.includes(c.id)));
   if (wantsWords()) s.feed = C.readFeed(s.file, s.feed, (n, i) => [KIND[n] || 'o', toolLabel(n, i)]);
   if (t.tokens !== null) { if (t.tokens !== s.tokens) s.tokensAt = Date.now(); s.tokens = t.tokens; s.compacted = t.compacted; }
@@ -173,6 +175,7 @@ const KIND = { Read: 'r', Grep: 'r', Glob: 'r', LSP: 'r', NotebookRead: 'r', Edi
 const MAX_CALLS = 48;
 function callStart(s, p) {
   s.callAt = Date.now();
+  if (!s.tells) s.sig = null; // look for it in the transcript, even if nothing else is written there
   s.calls.push({ id: p.tool_use_id, name: p.tool_name, k: KIND[p.tool_name] || 'o', st: '~', label: toolLabel(p.tool_name, p.tool_input), t0: Date.now(), ms: null });
   s.callsTotal++;
   if (s.calls.length > MAX_CALLS) s.calls.shift();
@@ -397,7 +400,6 @@ const running = (s) => s.calls.some((c) => c.st === '~' && !c.over && (s.tells |
 // The transcript has the result of these calls: they are over, and there is nothing to answer about them. It is the only
 // sign of one that a rule blocked or you said no to. If there is a hook, it comes at about the same time and knows more.
 function told(s, calls) {
-  if (calls.length) s.tells = true; // no need to guess in this session: see running
   const now = Date.now(), over = calls.filter((c) => c.st === '~'), a = s.alert;
   if (!over.length) return;
   for (const c of over) c.over = now;

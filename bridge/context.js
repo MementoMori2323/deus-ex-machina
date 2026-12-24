@@ -115,9 +115,11 @@ function windowFromLine(o) {
 
 // Newest facts in the transcript. tokens: number, 0 right after a compaction
 // (size not known until the next reply), null when there is nothing yet.
-// ids: calls to look for. over: those whose result is already there.
+// Whether a call is over is only looked for in the last lines: it has just happened.
+const NEAR = 1 << 18;
+// ids: calls to look for. over: those whose result is already there. known: some call is there, so it can be trusted.
 function readTranscript(file, ids) {
-  const r = { over: [], tokens: null, compacted: false, model: null, version: null, ultra: null, window: null };
+  const r = { over: [], known: false, tokens: null, compacted: false, model: null, version: null, ultra: null, window: null };
   if (!file || typeof file !== 'string') return r;
   let fd;
   try {
@@ -128,7 +130,12 @@ function readTranscript(file, ids) {
       const len = Math.min(size, want);
       const buf = Buffer.alloc(len);
       fs.readSync(fd, buf, 0, len, size - len);
-      if (ids) { r.over = ids.filter((id) => buf.includes('"tool_use_id":"' + id + '"')); ids = null; } // the results are the last thing there
+      if (ids) {
+        const end = buf.subarray(-NEAR);
+        r.over = ids.filter((id) => end.includes('"tool_use_id":"' + id + '"'));
+        r.known = r.over.length > 0 || ids.some((id) => end.includes('"id":"' + id + '"'));
+        ids = null;
+      }
       scan(buf.toString('utf8').split('\n'), r);
       if (r.tokens !== null || len === size || want >= 1 << 26) break;
     }
@@ -141,7 +148,7 @@ function hasResult(file, id) {
   let fd;
   try {
     fd = fs.openSync(file, 'r');
-    const size = fs.fstatSync(fd).size, buf = Buffer.alloc(Math.min(size, 1 << 20));
+    const size = fs.fstatSync(fd).size, buf = Buffer.alloc(Math.min(size, NEAR));
     fs.readSync(fd, buf, 0, buf.length, size - buf.length);
     return buf.includes('"tool_use_id":"' + id + '"');
   } catch (e) { return false; }
