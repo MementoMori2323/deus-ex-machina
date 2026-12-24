@@ -451,6 +451,25 @@ test('background subagents: one turn until they have all reported', async () => 
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });
 
+test('calls at once: it is still working until the last one ends', async () => {
+  const b = { session_id: 'par' }, call = (id) => ({ tool_name: 'Bash', tool_use_id: id, tool_input: { command: id } });
+  const wait = () => new Promise((r) => setTimeout(r, 1700));
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  for (const id of ['a', 'b']) hook({ ...b, hook_event_name: 'PreToolUse', ...call(id) });
+  hook({ ...b, hook_event_name: 'PostToolUse', ...call('a') });
+  await wait();
+  assert.strictEqual((await state()).st, 2, 'b is running');
+  hook({ ...b, hook_event_name: 'PostToolUse', ...call('b') });
+  // a call you said no to never reports: it can't keep the scene working
+  hook({ ...b, hook_event_name: 'PreToolUse', ...call('no') });
+  hook({ ...b, hook_event_name: 'PermissionRequest', ...call('no') });
+  hook({ ...b, hook_event_name: 'PreToolUse', ...call('c') });
+  hook({ ...b, hook_event_name: 'PostToolUse', ...call('c') });
+  await wait();
+  assert.strictEqual((await state()).st, 1);
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
 test('a call that reports after the turn ended does not hold the scene', async () => {
   const b = { session_id: 'late' }, read = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: '/a/x.ts' } };
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });

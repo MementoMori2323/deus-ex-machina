@@ -318,8 +318,10 @@ function settled(s, p) {
   const a = s.alert;
   if (a && a.kind === 'permission' && a.what === toolLabel(p.tool_name, p.tool_input)) setSt(s, ST.TOOL);
 }
+// Another call is still going. One that asked for permission doesn't count: if you said no, no hook tells it ended.
+const running = (s) => s.calls.some((c) => c.st === '~' && !c.asked);
 // PostToolUse runs in the background, so it can land after the turn ended: then it must not touch the timer that ends the scene.
-const rest = (s) => s.st === ST.TOOL && !s.waiting && later(s, 1500, () => { if (s.st === ST.TOOL) { s.st = ST.THINK; broadcast(); } });
+const rest = (s) => s.st === ST.TOOL && !s.waiting && later(s, 1500, () => { if (s.st === ST.TOOL && !running(s)) { s.st = ST.THINK; broadcast(); } });
 // ---------- subagents ----------
 function newSub(s, id, name, type) {
   if (s.subs.length >= 32) return null;
@@ -468,6 +470,7 @@ function handle(raw, env) {
       break;
     case 'PermissionRequest':
       setAlert(s, 'permission', toolLabel(p.tool_name, p.tool_input));
+      { const c = !p.agent_id && s.calls.findLast((x) => x.st === '~' && x.label === s.alert.what); if (c) c.asked = true; }
       if (p.agent_id) { const sub = subFor(s, p, true); if (sub) sub.st = ST.ALERT; }
       out.note = s.alert.what.slice(0, 32);
       break;
