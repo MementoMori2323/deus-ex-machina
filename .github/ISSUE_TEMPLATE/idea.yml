@@ -1,0 +1,19 @@
+name: Idea or theme · Idea o tema
+description: Suggest a feature or a new theme · Propón una función o un tema nuevo
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to see? · ¿Qué te gustaría ver?
+      description: For a theme, say what each state looks like (thinking, tools, subagents, permission, compacting, done). [docs/THEMES.md](https://github.com/MementoMori2323/deus-ex-machina/blob/main/docs/THEMES.md) has a template. · Para un tema, cuenta cómo se ve cada estado.
+    validations:
+      required: true
+  - type: dropdown
+    id: build
+    attributes:
+      label: Would you like to build it? · ¿Te gustaría hacerlo tú?
+      options:
+        - "Yes · Sí"
+        - "Maybe, with help · Quizás, con ayuda"
+        - "No"

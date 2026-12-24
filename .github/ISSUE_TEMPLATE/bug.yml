@@ -1,0 +1,44 @@
+name: Bug / Error
+description: Something doesn't work as expected · Algo no funciona como esperabas
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. English or Spanish are both fine. · Gracias por avisar. Puedes escribir en inglés o en español.
+        Issues are public. If you paste `http://127.0.0.1:7777/state`, take out project names, files or commands you don't want to share. · Los issues son públicos: si pegas `/state`, quita lo que no quieras compartir.
+        Security problems go privately, as [SECURITY.md](https://github.com/MementoMori2323/deus-ex-machina/blob/main/SECURITY.md) explains. · Los problemas de seguridad se reportan en privado.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect? · ¿Qué pasó y qué esperabas?
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: System · Sistema
+      placeholder: Windows 11, macOS 15, Ubuntu 24.04…
+    validations:
+      required: true
+  - type: input
+    id: claude
+    attributes:
+      label: "`claude --version`"
+    validations:
+      required: true
+  - type: input
+    id: node
+    attributes:
+      label: "`node --version`"
+    validations:
+      required: true
+  - type: input
+    id: theme
+    attributes:
+      label: Theme and browser · Tema y navegador
+      placeholder: Machina, Chrome 131
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else (steps, screenshot, /state) · Algo más (pasos, captura, /state)
