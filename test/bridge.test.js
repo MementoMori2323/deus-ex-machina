@@ -818,6 +818,25 @@ test('what a turn left on its way does not start it again', async () => {
   hook({ ...d, hook_event_name: 'SessionEnd' });
 });
 
+test('a subagent Claude waits for keeps the scene working, however late the next one started', async () => {
+  const b = { session_id: 'crew' }, call = (id) => ({ tool_name: 'Agent', tool_use_id: id, tool_input: { description: id } }), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  hook({ ...b, hook_event_name: 'PreToolUse', ...call('one') });
+  hook({ ...b, hook_event_name: 'SubagentStart', agent_id: 'a1' });
+  await wait(1600); // its long instructions take a while to be written
+  hook({ ...b, hook_event_name: 'PreToolUse', ...call('two') });
+  hook({ ...b, hook_event_name: 'SubagentStart', agent_id: 'a2' });
+  hook({ ...b, hook_event_name: 'SubagentStop', agent_id: 'a2' });
+  hook({ ...b, hook_event_name: 'PostToolUse', ...call('two') });
+  await wait(1700);
+  assert.strictEqual((await state()).st, 2);
+  hook({ ...b, hook_event_name: 'SubagentStop', agent_id: 'a1' });
+  hook({ ...b, hook_event_name: 'PostToolUse', ...call('one') });
+  await wait(1700);
+  assert.strictEqual((await state()).st, 1);
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
 test('a call that reports after the turn ended does not hold the scene', async () => {
   const b = { session_id: 'late' }, read = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: '/a/x.ts' } };
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });

@@ -370,9 +370,11 @@ function settled(s, p) {
   if (a && a.kind === 'permission' && a.what === toolLabel(p.tool_name, p.tool_input)) setSt(s, ST.TOOL);
 }
 // Another call is still going. Those that may never tell don't count (mute): one that asked for permission, as no hook
-// says you answered no, and one from before a pause, as Claude only goes on once all its calls are over.
+// says you answered no, and one from before a pause, as Claude only goes on once all its calls are over. But calls
+// made together can also start apart, if they are long to write: one whose subagent is at work is not over.
 const running = (s) => s.calls.some((c) => c.st === '~' && !c.mute);
-function pause(s) { if (Date.now() - s.callAt > 1500) s.calls.forEach((c) => { if (c.st === '~') c.mute = true; }); }
+const atWork = (s, c) => s.subs.some((x) => x.tid && x.tid === c.id && x.st !== ST.DONE && !x.id.startsWith('pending:'));
+function pause(s) { if (Date.now() - s.callAt > 1500) s.calls.forEach((c) => { if (c.st === '~' && !atWork(s, c)) c.mute = true; }); }
 // PostToolUse runs in the background, so it can land after the turn ended: then it must not touch the timer that ends the scene.
 const rest = (s) => s.st === ST.TOOL && !s.waiting && later(s, 1500, () => { if (s.st === ST.TOOL && !running(s)) { s.st = ST.THINK; broadcast(); } });
 // ---------- subagents ----------
