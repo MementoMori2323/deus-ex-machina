@@ -8,7 +8,7 @@ function loop() {
     last = tt;
     return;
   }
-  if (st === 0 && main.w[0] > 0.99 && !hov && raw < 0.0155) return; // nobody misses frames while it rests
+  if (st === 0 && main.w[0] > 0.99 && !hov && raw < (calm(tt) ? 0.028 : 0.0155)) return; // nobody misses frames while it rests
   if (SAVE && raw < 0.028) return;
   last = tt;
   pace(raw);

@@ -17,7 +17,7 @@ You need Claude Code and Node 18 or later. Inside Claude Code:
 
 Then type **`/deus`**. The live view opens at http://127.0.0.1:7777. Use Claude Code as usual and watch it react.
 
-To update: `/plugin marketplace update deus-ex-machina`.
+To update: `/plugin marketplace update deus-ex-machina`, then start Claude Code again and type `/deus` once.
 
 ## Try it
 
@@ -77,9 +77,9 @@ This is an independent project. It is not made or endorsed by Anthropic. Claude,
 1. Instala el plugin: `/plugin marketplace add MementoMori2323/deus-ex-machina` y `/plugin install deus-ex-machina@deus-ex-machina`.
 2. Escribe **`/deus`** en Claude Code: abre la escena en tu navegador (http://127.0.0.1:7777).
 3. Trabaja con Claude Code. La insignia pasa a **En vivo**.
-4. Para actualizar tras cambios en `main`: `/plugin marketplace update deus-ex-machina`.
+4. Para actualizar tras cambios en `main`: `/plugin marketplace update deus-ex-machina`; después reinicia Claude Code y escribe `/deus` una vez.
 
-**Ultracode:** con `/effort ultracode on` todos los estados se encienden en fuego. Para comprobar que se detecta, abre http://127.0.0.1:7777/state y busca `"ultra":true`. Se enciende y se apaga solo, según lo que tenga activo Claude. Guía completa: [docs/GUIA.md](docs/GUIA.md).
+**Ultracode:** con `/effort ultracode on` todos los estados se encienden en fuego. Para comprobar que se detecta, abre http://127.0.0.1:7777/#state y busca `"ultra": true`. Se enciende y se apaga solo, según lo que tenga activo Claude. Guía completa: [docs/GUIA.md](docs/GUIA.md).
 
 **Privacidad:** todo se queda en tu equipo. La primera vez, la página te pregunta si quieres ver los comentarios de Claude; hasta que digas que sí, no se leen. Detalles en [PRIVACY.md](PRIVACY.md).
 

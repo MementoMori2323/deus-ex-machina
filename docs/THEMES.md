@@ -13,7 +13,7 @@ npm run build
 
 Open `dist/deus-ex-machina.html#lighthouse`. The template is a complete theme, a small lighthouse, running on the demo. Press `1`–`6` to force each state and `Space` to pause the cycle. After each change, run `npm run build` again and reload.
 
-To see it with a real session, run `npm start` in this folder instead and open http://127.0.0.1:7777/#lighthouse. If the plugin's own bridge is already running, stop it first: `pkill -f bridge/server.js` on macOS and Linux, or end its `node` process on Windows.
+To see it with a real session, run `npm start` in this folder instead, open the link it prints once, and then http://127.0.0.1:7777/#lighthouse. If the plugin's own bridge is already running, stop it first: `pkill -f bridge/server.js` on macOS and Linux, or end its `node` process on Windows.
 
 ## Make it yours
 

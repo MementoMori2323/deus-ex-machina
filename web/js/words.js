@@ -163,6 +163,7 @@ var T = {
     skAll: 'Ver los % temas',
     skFew: 'Ver menos',
     getT: 'Esto es una demo. Para ver tu sesión, escribe en Claude Code:',
+    keyT: 'Este navegador aún no tiene la clave de tu puente. Para dársela, escribe en Claude Code:',
     copy: ['Copiar', 'Copiado'],
   },
   en: {
@@ -328,6 +329,7 @@ var T = {
     skAll: 'Show all % themes',
     skFew: 'Show fewer',
     getT: 'This is a demo. To see your own session, type in Claude Code:',
+    keyT: 'This browser does not have the key of your bridge yet. To give it, type in Claude Code:',
     copy: ['Copy', 'Copied'],
   },
 };

@@ -1,20 +1,21 @@
-// ---- On its own, the page is only a demo: how to see your own session ----
+// ---- On its own, the page is only a demo: how to see your own session. And from the bridge, how to give this browser the key ----
 var REPO = 'https://github.com/MementoMori2323/deus-ex-machina';
 function getDraw() {
   var el = $('get');
-  el.hidden = !!window.DEUS_BRIDGE || live;
+  el.hidden = live || (!!window.DEUS_BRIDGE && !locked);
   if (el.hidden) return;
+  el.classList.toggle('first', locked);
   el.textContent = '';
   var h = document.createElement('h2'),
     a = document.createElement('a'),
     ol = document.createElement('ol');
-  h.textContent = t('getT');
+  h.textContent = t(locked ? 'keyT' : 'getT');
   a.textContent = 'GitHub';
   a.href = REPO;
-  h.appendChild(a);
+  if (!locked) h.appendChild(a);
   el.appendChild(h);
   // one by one: Claude Code takes a single command each time
-  ['/plugin marketplace add MementoMori2323/deus-ex-machina', '/plugin install deus-ex-machina@deus-ex-machina', '/deus'].forEach(
+  ['/plugin marketplace add MementoMori2323/deus-ex-machina', '/plugin install deus-ex-machina@deus-ex-machina', '/deus'].slice(locked ? 2 : 0).forEach(
     function (x) {
       var li = document.createElement('li'),
         c = document.createElement('code'),

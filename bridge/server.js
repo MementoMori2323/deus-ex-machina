@@ -7,8 +7,11 @@
 const http = require('http');
 const net = require('net');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const C = require('./context');
+const K = require('./key');
+const relay = require('../scripts/relay');
 const VERSION = require('../package.json').version;
 
 const PORT = +(process.env.DEUS_PORT || 7777);
@@ -40,6 +43,8 @@ function pin(id) {
   return true;
 }
 
+// Whatever goes wrong with one event ends there: the bridge serves every session, so it never stops for one.
+function safe(fn) { return (...a) => { try { return fn(...a); } catch (e) { log('error', e.message); } }; }
 function log(...a) { if (!QUIET) console.log(new Date().toISOString().slice(11, 19), ...a); }
 
 // ---------- comments: opt-in ----------
@@ -74,7 +79,10 @@ function refresh(s) {
   try { const f = fs.statSync(s.file); sig = f.size + ':' + f.mtimeMs; } catch (e) { return false; }
   if (sig === s.sig) return false;
   s.sig = sig;
-  const t = C.readTranscript(s.file);
+  // those going on or, until one is seen there, only the last two
+  const calls = (s.tells ? s.calls.filter((c) => c.st === '~' && !c.over) : s.calls.slice(-2)).filter((c) => c.id), t = s.read = C.readTranscript(s.file, calls.map((c) => c.id), s.read);
+  if (t.known && !s.tells) { s.tells = true; s.sig = null; } // no need to guess in this session (see running), and look again for the rest
+  told(s, calls.filter((c) => t.over.includes(c.id)));
   if (wantsWords()) s.feed = C.readFeed(s.file, s.feed, (n, i) => [KIND[n] || 'o', toolLabel(n, i)]);
   if (t.tokens !== null) { if (t.tokens !== s.tokens) s.tokensAt = Date.now(); s.tokens = t.tokens; s.compacted = t.compacted; }
   if (t.version) s.version = t.version;
@@ -166,13 +174,16 @@ const KIND = { Read: 'r', Grep: 'r', Glob: 'r', LSP: 'r', NotebookRead: 'r', Edi
   Bash: 'b', PowerShell: 'b', BashOutput: 'b', KillShell: 'b', Monitor: 'b', WebSearch: 'w', WebFetch: 'w', Task: 'a', Agent: 'a' };
 const MAX_CALLS = 48;
 function callStart(s, p) {
+  s.callAt = Date.now();
+  if (!s.tells) s.sig = null; // look for it in the transcript, even if nothing else is written there
   s.calls.push({ id: p.tool_use_id, name: p.tool_name, k: KIND[p.tool_name] || 'o', st: '~', label: toolLabel(p.tool_name, p.tool_input), t0: Date.now(), ms: null });
   s.callsTotal++;
   if (s.calls.length > MAX_CALLS) s.calls.shift();
 }
 function callEnd(s, p, st) {
-  const c = s.calls.find((x) => x.id === p.tool_use_id && x.st === '~');
-  if (c) { c.st = st; c.ms = Date.now() - c.t0; }
+  s.callAt = Date.now();
+  const c = s.calls.find((x) => x.id === p.tool_use_id && (x.st === '~' || x.cut));
+  if (c) { if (!c.cut) c.ms = Date.now() - c.t0; c.st = st; c.cut = false; }
 }
 // ---------- what the turn did ----------
 // Files changed with the edit tools, the last test run and what failed for good.
@@ -228,10 +239,11 @@ function resume(s) {
   s.waiting = false;
 }
 function finishTurn(s) {
+  const seen = !s.turnEnd; // or it is the end of a turn whose prompt is late, which will leave the star: see missed
   s.waiting = false; s.reports.clear();
   setSt(s, ST.DONE);
   turnEnd(s, 'done');
-  star(s);
+  if (seen) star(s);
   endSubs(s);
   later(s, 12000, () => { if (s.st === ST.DONE) { s.st = ST.IDLE; broadcast(); } });
 }
@@ -283,18 +295,76 @@ function tapeNow() {
   const s = sessions.get(lastPrimary);
   return (s && ((s.tape && s.tape.done && s.tape) || s.taped)) || lastTape;
 }
-function turnStart(s) { s.waiting = false; s.reports.clear(); s.turn++; s.sum = newSum(); s.endBy = null; s.calls = []; s.callsTotal = 0; s.subTally = {}; s.team = s.subs.filter((x) => x.st !== ST.DONE); s.turnAt = Date.now(); s.turnEnd = null; }
-function turnEnd(s, by) { s.endBy = by; if (s.turnAt && !s.turnEnd) s.turnEnd = Date.now(); s.calls.forEach((c) => { if (c.st === '~') { c.st = ''; c.ms = Date.now() - c.t0; } }); }
+// at: when the prompt was sent. Its hook runs in the background, so the first calls can get here before it: they stay.
+function turnStart(s, at) {
+  s.owed = s.adopted; s.lastBy = s.endBy;
+  s.waiting = false; s.adopted = false; s.turn++; s.sum = newSum(); s.endBy = null; s.calls = s.calls.filter((c) => late(at, c.t0));
+  for (const id of s.reports) if (!s.calls.some((c) => c.id === id)) s.reports.delete(id);
+  s.callsTotal = s.calls.length; s.subTally = {}; s.team = s.subs.filter((x) => x.st !== ST.DONE); s.turnAt = s.askedAt = at; s.turnEnd = null;
+}
+// The prompt of the turn before this one, which was over so soon that it had looked like part of an earlier one
+function missed(s) {
+  if (!s.turnEnd && s.lastBy === 'done') s.past.push([++s.starN, 'o', 0]);
+  if (s.tape && s.tape.turn === s.turn) s.tape.turn++;
+  if (s.starTurn === s.turn) s.starTurn++;
+  s.turn++;
+}
+// A call from a session with no turn: the bridge started, or forgot the session, while Claude was at work. The turn is
+// followed from here. What it did before is not looked up: that would mean keeping activity on disk or reading the chat.
+function adopt(s, p, ev, at) {
+  const done = ev !== 'PreToolUse', took = done && p.duration_ms > 0 ? Math.min(+p.duration_ms, 864e5) : 0;
+  turnStart(s, at - took);
+  s.adopted = true;
+  if (done) { callStart(s, p); s.calls[0].t0 -= took; setSt(s, ST.TOOL); } // it was running when the bridge started, and has just ended
+}
+// Over, though its hook hasn't said how it went. It still can: see callEnd.
+function cut(c, at) { if (c.st === '~') { c.st = ''; c.ms = at - c.t0; c.cut = true; } }
+function turnEnd(s, by) { s.endBy = by; if (s.turnAt && !s.turnEnd) s.turnEnd = Date.now(); s.calls.forEach((c) => cut(c, Date.now())); }
+
+// ---------- sessions that end without saying so ----------
+// A closed terminal sends no SessionEnd, but its process is gone. Signal 0 only asks whether a process is there.
+function alive(pid) { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } }
+// Taken only if it is seen alive here: from a container, the number means nothing on this side.
+function setPid(s) {
+  const pid = +s.env.pid;
+  if (Number.isInteger(pid) && pid > 1 && alive(pid)) { s.pid = pid; s.goneAt = 0; }
+}
+const HALF_HOUR = 30 * 60 * 1000;
+function over(s, now) {
+  if (!s.pid) return now - s.ts > HALF_HOUR; // no process to ask about: older versions of Claude Code
+  if (alive(s.pid)) { s.goneAt = 0; return now - s.ts > 48 * HALF_HOUR; } // however long it waits for you or for a command; a day, in case the number is another process by now
+  s.goneAt = s.goneAt || now;
+  return now - s.goneAt > 3000; // its last hooks may still be on their way
+}
+const ended = new Map(); // when each session went, for its last hooks
+function forget(s) {
+  const now = Date.now();
+  for (const [id, t] of ended) if (now - t > 10000) ended.delete(id);
+  ended.set(s.id, now);
+  clearTimeout(s.timer);
+  sessions.delete(s.id);
+  if (lastPrimary === s.id) {
+    lastPrimary = null;
+    for (const x of sessions.values()) if (!lastPrimary || x.ts > sessions.get(lastPrimary).ts) lastPrimary = x.id;
+  }
+  if (pinned === s.id) pinned = null;
+}
+function sweep() {
+  const now = Date.now(), gone = [...sessions.values()].filter((s) => over(s, now));
+  gone.forEach(forget);
+  return gone.length > 0;
+}
+setInterval(safe(() => { if (sweep()) broadcast(); }), 2000).unref();
 
 // ---------- state machine ----------
 function sess(p) {
   const id = String(p.session_id || 'default');
   let s = sessions.get(id);
-  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, past: [], starN: 0, starTurn: 0, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], team: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, act: null, alert: null, feed: null, subTally: {}, sum: newSum(), endBy: null, waiting: false, reports: new Set(), timer: null }; sessions.set(id, s); }
+  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, past: [], starN: 0, starTurn: 0, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, read: null, ts: Date.now(), proj: '', subs: [], team: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, act: null, alert: null, feed: null, subTally: {}, sum: newSum(), endBy: null, waiting: false, reports: new Set(), asks: [], owed: false, lastBy: null, askedAt: 0, endAt: 0, callAt: 0, tells: false, pid: 0, goneAt: 0, timer: null }; sessions.set(id, s); }
   if (p.cwd) s.proj = base(p.cwd);
   return s;
 }
-function later(s, ms, fn) { clearTimeout(s.timer); s.timer = setTimeout(() => { s.timer = null; fn(); }, ms); }
+function later(s, ms, fn) { clearTimeout(s.timer); s.timer = setTimeout(safe(() => { s.timer = null; fn(); }), ms); }
 function setSt(s, st) { clearTimeout(s.timer); s.timer = null; s.st = st; s.alert = null; }
 // Only for what needs you. kind: permission or api. what: the tool call or error it is about
 function setAlert(s, kind, what) { setSt(s, ST.ALERT); s.alert = { kind, what: what || '', at: Date.now() }; }
@@ -308,15 +378,68 @@ function answered(s) {
   const c = s.calls.slice().reverse().find((x) => x.st === '~' && x.label === a.what);
   s.subs.forEach((x) => { if (x.st === ST.ALERT) x.st = ST.TOOL; });
   if (c) c.t0 = Date.now(); // the wait for you is not the tool's time
+  s.asks = []; // it stays hidden while there is any
   setSt(s, ST.TOOL);
+}
+// Several can be waiting at once, as those of subagents: s.asks has them all, and the last one is on the scene.
+// Whether one is still open: until its call ends or, in a subagent, until it goes on (see subCall and grown). Without a
+// transcript to look in, only for a moment: a call that starts later than that comes after your answer, and one that
+// starts at once was made together with the one that asks.
+function asking(s, a) {
+  const of = a.agent ? s.subs.find((x) => x.id === a.agent && x.st !== ST.DONE) : s;
+  return !!of && of.calls.some((c) => c.id === a.call && c.st === '~' && !c.over) && (s.tells || !!a.agent || Date.now() - a.at < 1000);
+}
+// Whatever has just happened, a question still open stays on the scene
+function keepAsking(s) {
+  s.asks = s.asks.filter((a) => asking(s, a));
+  if (s.asks.length && (s.st === ST.TOOL || s.st === ST.THINK)) { setSt(s, ST.ALERT); s.alert = s.asks[s.asks.length - 1]; }
+}
+function close(s, is) {
+  s.asks = s.asks.filter((a) => !is(a));
+  if (s.alert && s.alert.kind === 'permission' && is(s.alert)) { setSt(s, ST.TOOL); rest(s); } // Claude can be thinking while a subagent asks
+  keepAsking(s);
 }
 // The call that was waiting for you has ended, well or badly, so you answered: for when the status line doesn't tell.
 // Any other call that ends meanwhile leaves the alert where it is.
-function settled(s, p) {
-  const a = s.alert;
-  if (a && a.kind === 'permission' && a.what === toolLabel(p.tool_name, p.tool_input)) setSt(s, ST.TOOL);
+function settled(s, p) { close(s, (a) => (a.call ? a.call === p.tool_use_id : a.what === toolLabel(p.tool_name, p.tool_input))); }
+// You said no to a subagent: no hook tells, but its own transcript grows, and while it waits for you nothing is written
+// there. The file isn't opened, only its size counts. The call itself can take a moment to be written.
+function grown(s) {
+  let news = false;
+  for (const a of s.asks) {
+    const sub = a.agent && s.file && /^[\w-]+$/.test(a.agent) && Date.now() - a.at > 500 && s.subs.find((x) => x.id === a.agent);
+    if (!sub) continue;
+    if (sub.calls.some((c) => c.st === '~' && c.id !== a.call)) { a.size = null; continue; } // it can be of another call
+    let size;
+    try { size = fs.statSync(path.join(s.file.replace(/\.jsonl$/, ''), 'subagents', 'agent-' + a.agent + '.jsonl')).size; } catch (e) { size = 0; }
+    if (a.size == null || a.size === size) { a.size = size; continue; }
+    const now = Date.now(), c = sub.calls.find((x) => x.id === a.call);
+    if (c) { c.over = now; setTimeout(safe(() => { cut(c, now); broadcast(); }), 1500); } // if there is a hook, it knows more
+    sub.st = ST.THINK;
+    news = true;
+  }
+  if (news) close(s, (a) => !asking(s, a));
+  return news;
 }
-const rest = (s) => later(s, 1500, () => { if (s.st === ST.TOOL) { s.st = ST.THINK; broadcast(); } });
+// Another call is still going. The transcript tells which ones are over (see told). Without it, those that may never
+// say so don't count (mute): one that asked for permission, as no hook tells you answered no, and one from before a
+// pause, as Claude only goes on once all its calls are over. But calls made together can also start apart, if they are
+// long to write: one whose subagent is at work is not over.
+const running = (s) => s.calls.some((c) => c.st === '~' && !c.over && (s.tells || !c.mute));
+// The transcript has the result of these calls: they are over, and there is nothing to answer about them. It is the only
+// sign of one that a rule blocked or you said no to. If there is a hook, it comes at about the same time and knows more.
+function told(s, calls) {
+  const now = Date.now(), over = calls.filter((c) => c.st === '~');
+  if (!over.length) return;
+  for (const c of over) c.over = now;
+  close(s, (a) => over.some((c) => (a.call ? c.id === a.call : c.label === a.what)));
+  rest(s);
+  setTimeout(safe(() => { over.forEach((c) => cut(c, now)); broadcast(); }), 1500);
+}
+const atWork = (s, c) => s.subs.some((x) => x.tid && x.tid === c.id && x.st !== ST.DONE && !x.id.startsWith('pending:'));
+function pause(s) { if (Date.now() - s.callAt > 1500) s.calls.forEach((c) => { if (c.st === '~' && !atWork(s, c)) c.mute = true; }); }
+// PostToolUse runs in the background, so it can land after the turn ended: then it must not touch the timer that ends the scene.
+const rest = (s) => s.st === ST.TOOL && !s.waiting && later(s, 1500, () => { if (s.st === ST.TOOL && !running(s)) { s.st = ST.THINK; broadcast(); } });
 // ---------- subagents ----------
 function newSub(s, id, name, type) {
   if (s.subs.length >= 32) return null;
@@ -348,6 +471,7 @@ function subFor(s, p, create) {
 function subCall(s, p) {
   const sub = subFor(s, p, true);
   if (!sub) return;
+  close(s, (a) => a.agent === sub.id && Date.now() - a.at > 1000); // it goes on: you answered
   if (p.tool_name === 'SubagentHandback') { report(sub, p.tool_input && p.tool_input.message); return; } // how it delivers its report
   const k = KIND[p.tool_name] || 'o';
   sub.st = ST.TOOL; sub.act = activity(p.tool_name, p.tool_input); sub.n++;
@@ -368,20 +492,52 @@ function subCallEnd(s, p, st) {
 function endSubs(s) { s.subs.filter((x) => !x.bg).forEach((x) => finishSub(s, x)); }
 function finishSub(s, sub) {
   if (!sub || sub.st === ST.DONE) return;
+  close(s, (a) => a.agent === sub.id); // nobody asks any more
   sub.st = ST.DONE; sub.ms = Date.now() - sub.t0;
   sub.calls.forEach((c) => { if (c.st === '~') c.st = ''; });
-  setTimeout(() => { s.subs = s.subs.filter((x) => x !== sub); broadcast(); }, 5000);
+  setTimeout(safe(() => { s.subs = s.subs.filter((x) => x !== sub); broadcast(); }), 5000);
 }
 
-function handle(p, env) {
-  const ev = p.hook_event_name;
+// Hook events come from outside: every field the bridge keeps or compares has the type it expects, or is dropped.
+const TEXTS = ['hook_event_name', 'session_id', 'agent_id', 'agent_type', 'tool_name', 'tool_use_id', 'cwd', 'transcript_path', 'prompt', 'source', 'trigger', 'reason',
+  'model', 'to_model', 'message', 'notification_type', 'error', 'last_assistant_message'];
+const INPUTS = ['file_path', 'notebook_path', 'description', 'command', 'pattern', 'query', 'url', 'subagent_type', 'content', 'message'];
+const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+function texts(o, keys) {
+  const r = { ...o };
+  for (const k of keys) if (typeof r[k] === 'number') r[k] = String(r[k]); else if (typeof r[k] !== 'string') delete r[k];
+  return r;
+}
+function clean(p) {
+  if (!isObj(p)) return {};
+  const r = texts(p, TEXTS);
+  r.tool_input = texts(isObj(p.tool_input) ? p.tool_input : {}, INPUTS);
+  return r;
+}
+
+// The copy of the status line that /deus-context left, once for each config folder: one bridge serves them all.
+const renewed = new Set();
+const renew = safe((config) => {
+  const dir = path.join(config || path.join(os.homedir(), '.claude'), 'deus-ex-machina');
+  if (renewed.has(dir) || !path.isAbsolute(dir)) return;
+  renewed.add(dir);
+  relay.refresh(dir);
+});
+// Launched before something that got here first. A hook lives 2.5 s at most: when it looks like more, the clock was set back.
+const late = (at, t) => at < t && t - at < 10000;
+function handle(raw, env, sent) {
+  const p = clean(raw), ev = p.hook_event_name;
   if (!ev) return;
+  const now = Date.now(), at = sent <= now && now - sent < 10000 ? sent : now; // when it was launched
+  if (late(at, ended.get(p.session_id || 'default'))) return;
   const s = sess(p);
-  s.ts = Date.now();
+  s.ts = now;
   if (ev === 'SessionStart' && p.source === 'clear' && cleared && cleared.cwd === p.cwd && s.ts - cleared.at < 10000) pin(s.id);
   follow(s.id);
   const out = {};
-  s.env = env || {};
+  s.env = isObj(env) ? texts(env, Object.keys(env)) : {};
+  setPid(s);
+  renew(s.env.config);
   s.settings = C.readSettings(s.env.project || p.cwd, s.env.config);
   if (typeof p.transcript_path === 'string') s.file = p.transcript_path;
   refresh(s);
@@ -393,6 +549,14 @@ function handle(p, env) {
     if (s.tokens === null && p.context_tokens > 0) s.tokens = +p.context_tokens; // resumed session
   }
   const fromSub = p.agent_id && /ToolUse/.test(ev);
+  if (!s.turn && !p.agent_id && /^(Pre|Post)ToolUse/.test(ev) && !late(at, s.endAt)) adopt(s, p, ev, at);
+  if (/^(Stop|StopFailure|Interrupt)$/.test(ev)) {
+    if (late(at, s.askedAt)) { // the end of a turn that another one has already followed
+      if (ev === 'Interrupt') { s.subs.filter((x) => !x.bg && x.t0 < s.askedAt).forEach((x) => finishSub(s, x)); if (s.st === ST.TOOL && !running(s)) setSt(s, ST.THINK); broadcast(); }
+      return;
+    }
+    s.endAt = at;
+  }
 
   switch (ev) {
     case 'SessionStart':
@@ -403,17 +567,35 @@ function handle(p, env) {
       if (NOTE_RE.test(p.prompt) && s.turn) {
         const id = /<tool-use-id>([^<]+)</.exec(p.prompt);
         if (id) s.reports.delete(id[1]);
+        if (late(at, s.endAt)) { if (s.waiting && !s.reports.size) finishTurn(s); break; } // Claude has already answered it
         resume(s);
         setSt(s, ST.THINK);
         break;
       }
+      if (late(at, s.askedAt)) {
+        if (s.adopted) { s.turnAt = s.askedAt = at; s.adopted = false; } // of the turn it is following
+        else if (s.owed) s.owed = false; // of the one before, counted without it
+        else missed(s);
+        break;
+      }
+      if (late(at, s.endAt)) { // so late that its turn is already over
+        const by = s.endBy, waiting = s.waiting;
+        turnStart(s, at);
+        if (waiting) { s.waiting = true; break; } // or over but for its subagents
+        s.turnEnd = s.endAt; s.endBy = by;
+        if (by === 'done') star(s);
+        break;
+      }
+      turnStart(s, at);
+      if (s.calls.length && s.st !== ST.DONE && s.st !== ST.IDLE) break; // already at work
       setSt(s, ST.THINK);
-      turnStart(s);
       s.act = null;
       break;
     case 'PreToolUse':
       if (fromSub) { subCall(s, p); break; }
+      if (late(at, s.endAt)) break; // you stopped it as it started
       resume(s); // Claude can go on by itself
+      pause(s);
       callStart(s, p);
       s.act = activity(p.tool_name, p.tool_input);
       out.tool = toolLabel(p.tool_name, p.tool_input);
@@ -424,6 +606,7 @@ function handle(p, env) {
       }
       break;
     case 'PostToolUse':
+      if (!fromSub && late(at, s.askedAt)) break; // of the turn before
       sumCall(s, p, false);
       settled(s, p);
       if (fromSub) { subCallEnd(s, p, ''); break; }
@@ -437,6 +620,7 @@ function handle(p, env) {
       rest(s);
       break;
     case 'PostToolUseFailure': // Claude goes on by itself: the page marks the call, and nothing waits for you
+      if (!fromSub && late(at, s.askedAt)) break;
       sumCall(s, p, true);
       settled(s, p);
       if (fromSub) { subCallEnd(s, p, '!'); break; }
@@ -447,8 +631,13 @@ function handle(p, env) {
       rest(s);
       break;
     case 'PermissionRequest':
+      if (late(at, s.endAt)) break;
       setAlert(s, 'permission', toolLabel(p.tool_name, p.tool_input));
-      if (p.agent_id) { const sub = subFor(s, p, true); if (sub) sub.st = ST.ALERT; }
+      {
+        const sub = p.agent_id ? subFor(s, p, true) : null, c = (sub || s).calls.findLast((x) => x.st === '~' && x.label === s.alert.what && !s.asks.some((a) => a.call === x.id));
+        if (sub) { sub.st = ST.ALERT; s.alert.agent = sub.id; }
+        if (c) { s.alert.call = c.id; c.mute = true; s.asks.push(s.alert); }
+      }
       out.note = s.alert.what.slice(0, 32);
       break;
     case 'Notification': {
@@ -472,6 +661,8 @@ function handle(p, env) {
       break;
     }
     case 'Stop':
+      // Claude already has the result of the call and its subagent is still at work: it is in the background, though the hook of its launch is late
+      for (const c of s.calls) if (c.over && atWork(s, c)) { s.subs.find((x) => x.tid === c.id).bg = true; s.reports.add(c.id); }
       if (s.reports.size) { endSubs(s); waitSubs(s); } else finishTurn(s);
       break;
     case 'PreCompact':
@@ -496,14 +687,13 @@ function handle(p, env) {
       later(s, 12000, () => { if (s.st === ST.ALERT) { s.st = ST.IDLE; broadcast(); } });
       break;
     case 'SessionEnd':
-      clearTimeout(s.timer);
-      sessions.delete(s.id);
-      if (lastPrimary === s.id) lastPrimary = null;
-      if (pinned === s.id) { pinned = null; cleared = p.reason === 'clear' ? { cwd: p.cwd, at: Date.now() } : null; }
+      if (pinned === s.id) cleared = p.reason === 'clear' ? { cwd: p.cwd, at: Date.now() } : null;
+      forget(s);
       break;
     default:
       return;
   }
+  keepAsking(s);
   log(ev.padEnd(18), s.proj || s.id.slice(0, 8), out.tool || out.note || '');
   broadcast(s.id === lastPrimary ? out : {}); // another session's call is not this scene's
 }
@@ -517,13 +707,22 @@ function teamOf(s) {
 function openNow(prim) {
   return [...sessions.values()].slice(-12).map((s) => ({ id: s.id, name: s.proj, st: s.st, on: s === prim, ...(s.alert && s.alert.kind === 'permission' && { ask: s.alert.at, what: s.alert.what }) }));
 }
+// Reads again what changed: the session on the scene, and those with a call going, which may be over
+function look() {
+  let news = false;
+  for (const s of sessions.values()) {
+    if (s.id === lastPrimary || s.calls.some((c) => c.st === '~')) news = refresh(s) || news;
+    news = grown(s) || news;
+  }
+  return news;
+}
 function snapshot(extra) {
   const now = Date.now();
-  for (const [id, s] of sessions) if (now - s.ts > 30 * 60 * 1000) { clearTimeout(s.timer); sessions.delete(id); }
+  sweep();
   let prim = sessions.get(lastPrimary);
   if (!prim) for (const s of sessions.values()) if (!prim || s.ts > prim.ts) prim = s;
   if (!prim) return Object.assign({ v: VERSION, ts: now, st: ST.IDLE, wait: true, ctx: null, agents: [] }, extra);
-  refresh(prim);
+  look();
   const agents = prim.subs.map((x) => x.st);
   for (const s of sessions.values()) if (s !== prim) agents.push(s.st);
   // what the page draws as planets: this session's subagents, then other open sessions
@@ -531,7 +730,7 @@ function snapshot(extra) {
   for (const s of sessions.values()) if (s !== prim) crew.push({ id: s.id, st: s.st, name: s.proj, ses: true, act: s.st === ST.TOOL ? s.act : null, calls: [], n: s.callsTotal, ms: 0 });
   const o = { v: VERSION, ts: now, st: prim.st, crew: crew.slice(0, 8), subTally: prim.subTally, ultra: !!(prim.ultraSession ?? C.firstSet(prim.settings, 'ultracode')), agents: agents.slice(0, 3), agentsTotal: agents.length, proj: prim.proj, sessions: sessions.size, pin: prim.id === pinned, open: openNow(prim) };
   if (prim.turnAt) Object.assign(o, { turn: prim.turn, turnMs: (prim.turnEnd || now) - prim.turnAt, turnOn: !prim.turnEnd, sum: prim.turnEnd ? summary(prim) : null, team: prim.turnEnd ? teamOf(prim) : null, endBy: prim.endBy });
-  Object.assign(o, { calls: prim.calls.map((c) => [c.k + c.st, c.label, c.ms ?? now - c.t0]), callsTotal: prim.callsTotal, sid: prim.id.slice(0, 8), past: prim.past, act: prim.act, alert: prim.alert });
+  Object.assign(o, { calls: prim.calls.map((c) => [c.k + c.st, c.label, c.ms ?? now - c.t0]), callsTotal: prim.callsTotal, sid: prim.id.slice(0, 8), past: prim.past, act: prim.act, alert: prim.alert && { kind: prim.alert.kind, what: prim.alert.what, at: prim.alert.at } });
   const T = tapeNow();
   o.tape = T ? T.id : null;
   return Object.assign(o, context(prim), extra);
@@ -551,8 +750,8 @@ function sendFeed(c) {
   c.feedKey = f.key;
   c.write('event: feed\ndata: ' + JSON.stringify(f.items) + '\n\n');
 }
-setInterval(() => broadcast(), 20000).unref();
-setInterval(() => { const s = clients.size && sessions.get(lastPrimary); if (s && refresh(s)) broadcast(); }, 400).unref(); // one stat per tick
+setInterval(safe(() => broadcast()), 20000).unref();
+setInterval(safe(() => { if (clients.size && look()) broadcast(); }), 400).unref(); // one stat per tick, and one for each other session with a call going
 
 // ---------- HTTP ----------
 // A site can point its own domain at 127.0.0.1 and read the bridge as if it were its own (DNS rebinding).
@@ -564,40 +763,73 @@ function okHost(req) {
   } catch (e) { return false; }
 }
 
+// Only the bridge's own page, not another site nor another program's page on localhost.
+// Browsers leave Origin out of some requests (an <img>, for one) but still say where they come from.
 function okOrigin(req) {
-  const o = req.headers.origin;
-  if (!o) return true; // hooks (curl/node) send no Origin
-  try { const h = new URL(o).hostname; return h === '127.0.0.1' || h === 'localhost'; } catch (e) { return false; }
+  const o = req.headers.origin, from = req.headers['sec-fetch-site'];
+  if (from && from !== 'same-origin' && from !== 'none') return false;
+  return !o || o.toLowerCase() === 'http://' + req.headers.host.toLowerCase(); // hooks send neither
 }
 
-// The hook runs with the session's environment; the bridge may outlive it or serve several sessions.
-function hookEnv(req) {
-  try { return JSON.parse(decodeURIComponent(req.headers['x-deus-env'])) || {}; } catch (e) { return { window: process.env.DEUS_CONTEXT_WINDOW }; }
-}
-
-const POSTS = {
-  '/hook': (p, req) => handle(p, hookEnv(req)),
+// What the hook and the status line send, sealed with your key (see key.js). The hook adds its session's
+// environment: the bridge may outlive it or serve several sessions.
+const SEALED = {
+  '/hook': (p, head) => handle(p, head.env, head.at),
   '/status': (p) => handleStatus(p),
-  '/pin': (p) => { if (pin(p.id)) broadcast(); },
 };
+// The key may have been deleted and made again since the bridge started: then whoever came in with the old one leaves.
+function rekey() {
+  const was = K.keyFor('page');
+  if (!K.load() || K.keyFor('page') === was) return false;
+  const all = [...clients];
+  clients.clear();
+  all.forEach((c) => c.end());
+  return true;
+}
+function unseal(route, buf) { return K.unseal(route, PORT, buf) || (rekey() && K.unseal(route, PORT, buf)); }
+// What the page and your integrations ask for. The key goes in a header, never in the address, which ends up in logs.
+// 0: go ahead. 401: no key, or not a good one. 403: a good key that may not do this.
+function refuse(req, what) { const k = req.headers['x-deus-key']; return K.may(k, what) ? 0 : K.known(k) ? 403 : 401; }
+function deny(res, code) { res.writeHead(code); res.end(); }
+
+function posted(url, buf, req, res) {
+  if (SEALED[url]) {
+    const m = unseal(url, buf);
+    if (!m) return deny(res, 401);
+    res.writeHead(204); res.end(); // a hook must not wait
+    try { SEALED[url](JSON.parse(m.body), m.head); } catch (e) { log('bad payload', e.message); }
+  } else if (url === '/key') {
+    if (!K.takeTicket(buf.toString(), PORT)) return deny(res, 401);
+    res.writeHead(200, { 'content-type': 'text/plain', 'cache-control': 'no-store' });
+    res.end(K.keyFor('page'));
+  } else { // /pin: the page reads the result next
+    const no = refuse(req, 'pin');
+    if (no) return deny(res, no);
+    try { if (pin(JSON.parse(buf).id)) broadcast(); } catch (e) { log('bad payload', e.message); }
+    res.writeHead(204); res.end();
+  }
+}
+const POSTS = [...Object.keys(SEALED), '/key', '/pin'], PRIVATE = ['/events', '/state', '/replay'];
 const server = http.createServer((req, res) => {
-  if (!okHost(req)) { res.writeHead(403); return res.end(); }
+  try { serve(req, res); } catch (e) { log('error', e.message); if (!res.headersSent) res.writeHead(500); res.end(); }
+});
+function serve(req, res) {
+  if (!okHost(req)) return deny(res, 403);
   const url = req.url.split('?')[0], words = /[?&]comments=1\b/.test(req.url);
-  if (req.method === 'POST' && POSTS[url]) {
-    if (!okOrigin(req)) { res.writeHead(403); return res.end(); }
-    let body = '';
-    req.setEncoding('utf8');
-    req.on('data', (c) => { body += c; if (body.length > 8e6) req.destroy(); });
-    req.on('end', () => {
-      const own = url === '/pin'; // the page reads the result next; a hook must not wait
-      if (!own) { res.writeHead(204); res.end(); }
-      try { POSTS[url](JSON.parse(body), req); } catch (e) { log('bad payload', e.message); }
-      if (own) { res.writeHead(204); res.end(); }
-    });
+  if (req.method === 'POST' && POSTS.includes(url)) {
+    if (!okOrigin(req)) return deny(res, 403);
+    const max = SEALED[url] ? 13e6 : 1e4, parts = []; // the hook sends 4M characters at most
+    let size = 0;
+    req.on('data', (c) => { parts.push(c); size += c.length; if (size > max) req.destroy(); });
+    req.on('end', safe(() => posted(url, Buffer.concat(parts), req, res)));
     return;
   }
+  if (req.method === 'GET' && PRIVATE.includes(url)) {
+    const no = !okOrigin(req) ? 403 : refuse(req, words ? 'comments' : 'state');
+    if (no) return deny(res, no);
+  }
   if (req.method === 'GET' && url === '/events') {
-    res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
+    res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
     res.write('retry: 3000\n\n');
     res.words = words;
     clients.add(res);
@@ -608,7 +840,7 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (req.method === 'GET' && url === '/state') {
-    res.writeHead(200, { 'content-type': 'application/json' });
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
     return res.end(JSON.stringify(bare(snapshot())));
   }
   if (req.method === 'GET' && url === '/replay') {
@@ -623,14 +855,21 @@ const server = http.createServer((req, res) => {
     res.end(html.replace('<body>', '<body><script>window.DEUS_BRIDGE="' + VERSION + '"</script>'));
     return;
   }
-  if (req.method === 'GET' && url === '/health') { res.writeHead(200, { 'x-deus-pid': String(process.pid), 'x-deus-version': VERSION }); return res.end('ok'); }
+  if (req.method === 'GET' && url === '/health') {
+    const nonce = req.headers['x-deus-nonce'], h = { 'x-deus-pid': String(process.pid), 'x-deus-version': VERSION };
+    if (/^[0-9a-f]{32}$/.test(nonce)) rekey(), h['x-deus-proof'] = K.proof(nonce, PORT, process.pid, VERSION);
+    res.writeHead(200, h);
+    return res.end('ok');
+  }
   res.writeHead(404); res.end();
-});
+}
 
 server.on('error', (e) => {
   if (e.code === 'EADDRINUSE') { log('already running on port ' + PORT); process.exit(0); }
   throw e;
 });
-server.listen(PORT, HOST, () => log('Deus Ex Machina → http://' + HOST + ':' + PORT));
+if (!K.load()) { console.error('Deus Ex Machina: the key could not be saved in ' + K.FILE); process.exit(1); }
+renew(process.env.CLAUDE_CONFIG_DIR);
+server.listen(PORT, HOST, () => log('Deus Ex Machina → http://' + HOST + ':' + PORT + '/#open=' + K.ticket(PORT)));
 
 module.exports = { testOutcome, handle, snapshot, toolLabel, server };

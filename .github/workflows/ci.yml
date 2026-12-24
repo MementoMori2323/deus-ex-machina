@@ -1,4 +1,4 @@
-# Tests every change on Windows. On main, once they pass, it also publishes
+# Tests every change on Windows, macOS and Linux. On main, once they pass, it also publishes
 # the demo (GitHub Pages) and, when the version is new, a release.
 name: CI
 on:
@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest] # for now; add ubuntu-latest or macos-latest here to test there too
+        os: [windows-latest, macos-26-intel, ubuntu-latest] # macos-latest (ARM) can wait so long for a machine that GitHub cancels it
         node: [18, 24]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10

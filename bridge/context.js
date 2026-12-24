@@ -115,38 +115,65 @@ function windowFromLine(o) {
 
 // Newest facts in the transcript. tokens: number, 0 right after a compaction
 // (size not known until the next reply), null when there is nothing yet.
-function readTranscript(file) {
-  const r = { tokens: null, compacted: false, model: null, version: null, ultra: null, window: null };
+// Whether a call is over is only looked for in the last lines: it has just happened.
+const NEAR = 1 << 18;
+const NL = 10;
+function lastBytes(fd, from, size) { const buf = Buffer.alloc(size - from); return buf.subarray(0, fs.readSync(fd, buf, 0, buf.length, from)); }
+// ids: calls to look for. over: those whose result is already there. known: some call is there, so it can be trusted.
+// last: what it gave the time before. Then it goes on from there (pos), and only tells what is new.
+function readTranscript(file, ids, last) {
+  const r = { file, pos: 0, saw: null, over: [], known: false, tokens: null, compacted: false, model: null, version: null, ultra: null, window: null };
   if (!file || typeof file !== 'string') return r;
   let fd;
   try {
     fd = fs.openSync(file, 'r');
     const size = fs.fstatSync(fd).size;
+    if (ids && ids.length) {
+      const end = lastBytes(fd, Math.max(0, size - NEAR), size);
+      r.over = ids.filter((id) => end.includes('"tool_use_id":"' + id + '"'));
+      r.known = r.over.length > 0 || ids.some((id) => end.includes('"id":"' + id + '"'));
+    }
+    if (last && last.file === file && last.pos > 0 && size >= last.pos && size - last.pos < 1 << 20) {
+      const buf = lastBytes(fd, last.pos - 1, size);
+      if (buf[0] === NL) { // or it is not the file it was
+        r.pos = last.pos + buf.lastIndexOf(NL); // a line still being written is read again
+        scan(buf.toString('utf8', 1).split('\n'), r);
+        return windowOf(r, last);
+      }
+    }
     // big tool results can push the last reply far from the end: widen the tail until it shows up
     for (let want = 1 << 20; ; want *= 4) {
       const len = Math.min(size, want);
-      const buf = Buffer.alloc(len);
-      fs.readSync(fd, buf, 0, len, size - len);
+      const buf = lastBytes(fd, size - len, size);
+      r.pos = size - len + buf.lastIndexOf(NL) + 1;
       scan(buf.toString('utf8').split('\n'), r);
       if (r.tokens !== null || len === size || want >= 1 << 26) break;
     }
   } catch (e) { /* unreadable transcript: keep the last known value */ }
   finally { if (fd !== undefined) try { fs.closeSync(fd); } catch (e) {} }
+  return windowOf(r, {});
+}
+// saw: the last window size /context printed (w; 0 if /autocompact changed it later) and the model that had replied
+// before it (by). It is good while that is the model in use.
+function windowOf(r, last) {
+  if (r.saw && !r.saw.by) r.saw.by = last.now || null;
+  if (!r.saw) r.saw = last.saw || null;
+  r.now = r.model || last.now || null;
+  if (r.saw) r.window = !r.saw.w ? 0 : !r.saw.by ? null : r.saw.by === r.now ? r.saw.w : 0;
   return r;
 }
 function scan(lines, r) {
-  let seen = null; // a /context reading, valid if the model hasn't changed since
   for (let i = lines.length - 1; i >= 0; i--) {
     const ln = lines[i];
     const wantTok = r.tokens === null, wantUltra = r.ultra === null && /\/effort|"ultra_effort_e/.test(ln);
-    const wantWin = r.window === null && seen === null && /Context Usage|\/autocompact/.test(ln);
-    const wantModel = seen !== null && r.window === null && ln.includes('"assistant"');
+    const wantWin = r.saw === null && /Context Usage|\/autocompact/.test(ln);
+    const wantModel = (r.model === null || (r.saw !== null && !r.saw.by)) && ln.includes('"assistant"');
     if (!wantTok && !wantUltra && !wantWin && !wantModel) continue;
     let o; try { o = JSON.parse(ln); } catch (e) { continue; }
     if (!o || o.isSidechain) continue;
     if (wantUltra) r.ultra = effortFromLine(o);
     if (!r.version && o.version) r.version = o.version;
-    if (wantWin) { const w = windowFromLine(o); if (w === 0) r.window = 0; else if (w) seen = w; }
+    if (wantWin) { const w = windowFromLine(o); if (w !== null) r.saw = { w, by: null }; }
     if (!wantTok && !wantModel) continue;
     if ((o.type === 'system' && o.subtype === 'compact_boundary') || o.isCompactSummary) { if (wantTok) { r.tokens = 0; r.compacted = true; } continue; }
     const m = o.type === 'assistant' && o.message;
@@ -156,7 +183,7 @@ function scan(lines, r) {
     if (!(tok > 0)) continue;
     if (!r.model) r.model = m.model || null;
     if (wantTok) r.tokens = tok;
-    if (seen !== null && r.window === null) r.window = m.model === r.model ? seen : 0;
+    if (r.saw && !r.saw.by) r.saw.by = m.model || null;
   }
 }
 

@@ -1,6 +1,6 @@
 {
   "name": "deus-ex-machina",
-  "version": "1.21.0",
+  "version": "1.22.0",
   "description": "A live visual environment that reacts to what Claude Code is actually doing.",
   "license": "MIT",
   "private": true,

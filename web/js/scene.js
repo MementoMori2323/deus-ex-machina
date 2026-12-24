@@ -20,9 +20,13 @@ function setRes() {
   lvN = lvT = 0;
   lvSkip = 1;
 }
+// It has rested for a minute and nobody touches the page: half the frames are enough until something happens
+function calm(tt) {
+  return st === 0 && !REC && tt - Math.max(moved, hist.length ? hist[hist.length - 1].t0 : 0) > 60;
+}
 function pace(raw) {
   if (raw > 0.5) return;
-  if (REC) return;
+  if (REC || calm(performance.now() / 1000)) return;
   if (performance.now() / 1000 - finT < 8) return; // a few heavy seconds are no reason to look worse for good
   lvT += raw;
   lvN++;

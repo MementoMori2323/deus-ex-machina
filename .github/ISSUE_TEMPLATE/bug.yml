@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Thanks for reporting. English or Spanish are both fine. · Gracias por avisar. Puedes escribir en inglés o en español.
-        Issues are public. If you paste `http://127.0.0.1:7777/state`, take out project names, files or commands you don't want to share. · Los issues son públicos: si pegas `/state`, quita lo que no quieras compartir.
+        Issues are public. If you paste `http://127.0.0.1:7777/#state`, take out project names, files or commands you don't want to share. · Los issues son públicos: si pegas `/#state`, quita lo que no quieras compartir.
         Security problems go privately, as [SECURITY.md](https://github.com/MementoMori2323/deus-ex-machina/blob/main/SECURITY.md) explains. · Los problemas de seguridad se reportan en privado.
   - type: textarea
     id: what
@@ -41,4 +41,4 @@ body:
   - type: textarea
     id: more
     attributes:
-      label: Anything else (steps, screenshot, /state) · Algo más (pasos, captura, /state)
+      label: Anything else (steps, screenshot, /#state) · Algo más (pasos, captura, /#state)

@@ -84,6 +84,16 @@ test('the version is the same everywhere and has its notes', () => {
   assert.ok(at('CHANGELOG.md').split('\n').includes('## ' + v));
 });
 
+test('the page reads every message of the bridge, whatever is written in it and however it is cut', async () => {
+  const sent = [{ a: 'one\u2028two\u2029three' }, { a: 'ñ — ✓ \r\n data: x' }], got = [];
+  const bytes = new TextEncoder().encode('retry: 3000\n\ndata: ' + JSON.stringify(sent[0]) + '\n\nevent: feed\ndata: ' + JSON.stringify(sent[1]) + '\n\n');
+  const body = new ReadableStream({ start(c) { for (const b of bytes) c.enqueue(new Uint8Array([b])); c.close(); } });
+  const page = { window: { addEventListener() {} }, fetch: async () => ({ ok: true, status: 200, body }), TextDecoder, AbortController, setTimeout: () => {} };
+  vm.runInNewContext(fs.readFileSync(path.join(JS, 'link.js'), 'utf8'), page);
+  await new Promise((end) => page.listen('events', (type, data) => got.push([type, data]), end, end));
+  assert.deepStrictEqual(got.map(([type, data]) => [type, JSON.parse(data)]), [['message', sent[0]], ['feed', sent[1]]]);
+});
+
 test('the page loads nothing from other servers', () => {
   assert.doesNotMatch(page(), /(src|href)=["']?https?:|@import|url\(["']?https?:|fetch\(["'`]https?:/);
 });
@@ -121,6 +131,16 @@ test('the words over the scene grow with it, and only on screens larger than a s
   const over = /(^|[\s>])(\.(hud|badge|bub|pl|hint|say|cm|tip|strip|card13|sum)|#team)\b/;
   for (const [, sel, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g))
     if (over.test(sel)) assert.doesNotMatch(body, /font(-size)?:\s*([\w-]+ )*[\d.]+px/, sel.trim() + ' has a fixed size: write it with var(--u)');
+});
+
+test('a minute after the last thing that happened it draws half the frames, and all of them again at once', () => {
+  const src = fs.readFileSync(path.join(JS, 'scene.js'), 'utf8'), ctx = { st: 0, REC: null, moved: 0, hist: [{ st: 0, t0: 10 }] };
+  vm.runInNewContext(src.slice(src.indexOf('function calm('), src.indexOf('function pace(')), ctx);
+  const at = (t, change) => { Object.assign(ctx, change); return ctx.calm(t); };
+  assert.deepStrictEqual([at(69), at(71)], [false, true]);
+  assert.strictEqual(at(71, { moved: 70 }), false, 'you moved the pointer');
+  assert.strictEqual(at(200, { st: 2 }), false, 'Claude is working');
+  assert.strictEqual(at(200, { st: 0, REC: {} }), false, 'a video is being recorded');
 });
 
 test('the big signs of Terminal and Disco have every letter they need, in both languages, and fit', () => {

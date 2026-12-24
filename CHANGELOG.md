@@ -2,6 +2,29 @@
 
 Each version published from `main` becomes a [release](https://github.com/MementoMori2323/deus-ex-machina/releases) with the notes below.
 
+## 1.22.0
+
+**After updating, start Claude Code again and type `/deus` once.** Sessions that were open keep the old hook, which the new bridge no longer listens to, and your browser needs its key.
+
+- **The bridge is only yours.** It now talks only to who has your key, a random one it keeps in your user folder. Other users of the computer and programs without it can't see your activity or send events.
+- **What the hook sends is sealed** (AES-256-GCM). If another program takes the bridge's port, it can't read your prompts, change them or use them again, and `/deus` tells you.
+- **Each client can do only what it needs.** The page sees the scene and chooses the session. Your own scripts get a key that can only look: [how to use it](docs/REFERENCE.md#the-key). `/state` in the browser is now http://127.0.0.1:7777/#state.
+- [SECURITY.md](SECURITY.md) explains what all this covers and what it can't.
+- Another website, or another program's page on `localhost`, can no longer make the bridge read Claude's comments or change the session on the scene.
+- An event with unexpected data no longer stops the bridge.
+- A session whose terminal you closed leaves the scene in a few seconds instead of half an hour. One that is still open stays, however long it waits for a permission.
+- If the bridge starts in the middle of a turn, it follows it from the next call instead of waiting for your next prompt.
+- The scene no longer stays on "done" when the last call reports after the turn ended.
+- With several calls at once, or subagents that start apart, it keeps working until the last one ends.
+- **A permission you refuse clears the alert.** It used to stay amber, or on the tool, until something else happened; so did a call that a rule blocked. The bridge now sees in the transcript that the call is over: [what it reads](PRIVACY.md). An open question also stays in sight while other calls go on, and with several at once, until you have answered them all.
+- Pressing `Esc` with a message waiting no longer stops the turn that starts with it.
+- A session you ended no longer comes back because one of its last hooks was slow.
+- `/deus` also writes a link in the chat, to open the view in another browser.
+- **Lighter.** The bridge reads only what is new in the transcript instead of its last megabyte every time, so each event costs it about 18 times less. The hook takes less than in 1.21.0 even though it now seals what it sends. After a minute at rest the scene draws half the frames, which is 30 to 40% less work, and all of them again as soon as anything happens.
+- After compacting, the context no longer takes a model you used before for the one in use.
+- Tested on macOS and Linux too, with every change.
+- The first call of a turn no longer disappears when it arrives before the prompt.
+
 ## 1.21.0
 
 - **Clawd is back**, in its room at night, with a hat for each kind of tool. It had been out since 1.18.0. The labels now keep off its face.
