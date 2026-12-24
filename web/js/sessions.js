@@ -4,7 +4,7 @@ var OPEN = [],
   sesKey = '',
   asked = null;
 function pinTo(id) {
-  fetch('pin', { method: 'POST', body: JSON.stringify({ id: id }) }).catch(function () {});
+  askBridge('pin', { method: 'POST', body: JSON.stringify({ id: id }) }).catch(function () {});
 }
 // P: stay on this one, or go back to following the latest
 function pinKey() {

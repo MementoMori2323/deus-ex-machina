@@ -34,37 +34,44 @@ function dropLive() {
 setInterval(function () {
   if (live && Date.now() - lastTs > (src === 'sse' ? 60000 : 600000)) dropLive();
 }, 5000);
-var es = null;
+var es = null; // stops the stream that is open
 // the bridge reads Claude's comments only when this asks for them
 function connect() {
-  if (!window.DEUS_BRIDGE || !window.EventSource) return;
+  if (!window.DEUS_BRIDGE) return;
+  if (!KEY) return setLocked(true);
   src = 'sse';
-  if (es) es.close();
-  es = new EventSource('events' + (cmOn ? '?comments=1' : ''));
-  es.onmessage = function (m) {
-    try {
-      fromClaude(JSON.parse(m.data));
-    } catch (e) {}
-  };
-  es.addEventListener('feed', function (m) {
-    try {
-      var f = JSON.parse(m.data) || [];
-      if (RP) RP.feed = f;
-      else {
-        feed = f;
-        feedDraw();
-      }
-    } catch (e) {}
-  });
-  es.onerror = function () {
-    if (live && es.readyState !== 1) {
+  if (es) es();
+  es = listen(
+    'events' + (cmOn ? '?comments=1' : ''),
+    function (type, data) {
+      setLocked(false);
+      try {
+        var d = JSON.parse(data);
+        if (type === 'message') fromClaude(d);
+        else if (type === 'feed') {
+          if (RP) RP.feed = d || [];
+          else {
+            feed = d || [];
+            feedDraw();
+          }
+        }
+      } catch (e) {}
+    },
+    function () {
+      if (!live) return;
       say(t('lost'));
       lastTs = 0;
       dropLive();
-    }
-  };
+    },
+    function () {
+      setLocked(true); // the key it has is not the one of this bridge
+    },
+  );
 }
-connect();
+unlock(function () {
+  connect();
+  stateView();
+});
 getDraw();
 if (window.claude && window.claude.use) {
   window.claude

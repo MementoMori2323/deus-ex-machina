@@ -10,6 +10,9 @@ const path = require('node:path');
 const PORT = String(17000 + Math.floor(Math.random() * 2000));
 const ROOT = path.join(__dirname, '..');
 const CFG = fs.mkdtempSync(path.join(os.tmpdir(), 'deus-cfg-'));
+process.env.HOME = process.env.USERPROFILE = CFG; // the key of the tests, never yours
+const K = require('../bridge/key');
+K.load();
 const env = { ...process.env, CLAUDE_CONFIG_DIR: CFG, CLAUDE_CODE_AUTO_COMPACT_WINDOW: '', CLAUDE_CODE_DISABLE_1M_CONTEXT: '', DISABLE_AUTO_COMPACT: '', CLAUDE_CODE_REMOTE: '', DISABLE_COMPACT: '', CLAUDE_PROJECT_DIR: '', DEUS_CONTEXT_WINDOW: '', DEUS_PORT: PORT, DEUS_QUIET: '1', DEUS_NO_AUTOSTART: '1' };
 const base = 'http://127.0.0.1:' + PORT;
 let srv;
@@ -20,8 +23,10 @@ function hook(payload) {
   assert.strictEqual(r.stdout.length, 0, 'hook must not print to stdout');
 }
 // An event as the hook sends it, but with the time you want
-const raw = (route, p, { at }) => fetch(base + route, { method: 'POST', headers: { 'x-deus-at': String(at) }, body: JSON.stringify(p) });
-const state = async () => (await fetch(base + '/state')).json();
+const raw = (route, p, head = {}) => fetch(base + route, { method: 'POST', body: K.seal(route, PORT, head, typeof p === 'string' ? p : JSON.stringify(p)) });
+// A request of the page, with its key
+const ask = (p, o) => fetch(base + p, { ...o, headers: { 'x-deus-key': K.keyFor('page') } });
+const state = async () => (await ask('/state')).json();
 
 test.before(async () => {
   srv = spawn(process.execPath, [path.join(ROOT, 'bridge/server.js')], { env, stdio: 'ignore' });
@@ -72,7 +77,7 @@ test('streams events over SSE and serves the page in bridge mode', async () => {
   assert.match(html, /window\.DEUS_BRIDGE="\d+\.\d+\.\d+"/);
   assert.match(html, /<title>Deus Ex Machina<\/title>/);
   const ac = new AbortController();
-  const res = await fetch(base + '/events', { signal: ac.signal });
+  const res = await ask('/events', { signal: ac.signal });
   const rd = res.body.getReader();
   let buf = '';
   const next = async () => { const re = /(?:^|\n\n)data: (.*)\n\n/; while (!re.test(buf)) buf += Buffer.from((await rd.read()).value).toString(); const m = buf.match(re); buf = buf.slice(m.index + m[0].length - 2); return JSON.parse(m[1]); };
@@ -85,7 +90,7 @@ test('streams events over SSE and serves the page in bridge mode', async () => {
 
 test('only answers to its own address, not to a domain pointed at it', async () => {
   const ask = (host, p, method = 'GET') => new Promise((ok, no) => {
-    const r = http.request({ host: '127.0.0.1', port: PORT, path: p, method, headers: { host } }, (res) => { ok(res.statusCode); res.destroy(); });
+    const r = http.request({ host: '127.0.0.1', port: PORT, path: p, method, headers: { host, 'x-deus-key': K.keyFor('page') } }, (res) => { ok(res.statusCode); res.destroy(); });
     r.on('error', no); r.end(method === 'POST' ? '{}' : undefined);
   });
   for (const p of ['/', '/state', '/events?comments=1', '/replay?comments=1', '/health']) assert.strictEqual(await ask('evil.example:' + PORT, p), 403, p);
@@ -96,7 +101,7 @@ test('only answers to its own address, not to a domain pointed at it', async () 
 
 test('only its own page can post or listen, not another site or another page on localhost', async () => {
   const ask = (method, p, headers) => new Promise((ok, no) => {
-    const r = http.request({ host: '127.0.0.1', port: PORT, path: p, method, headers }, (res) => { ok(res.statusCode); res.destroy(); });
+    const r = http.request({ host: '127.0.0.1', port: PORT, path: p, method, headers: { ...headers, 'x-deus-key': K.keyFor('page') } }, (res) => { ok(res.statusCode); res.destroy(); });
     r.on('error', no); r.end(method === 'POST' ? '{}' : undefined);
   });
   const foreign = [{ origin: 'https://evil.example' }, { origin: 'null' }, { origin: 'http://127.0.0.1:3000' }, { origin: 'http://localhost:' + PORT }, { 'sec-fetch-site': 'cross-site' }, { 'sec-fetch-site': 'same-site' }];
@@ -107,7 +112,7 @@ test('only its own page can post or listen, not another site or another page on 
 
 test('an event with the wrong types never stops the bridge', async () => {
   const odd = { toString: 1 }, b = { session_id: 'odd' };
-  for (const body of ['null', '5', '[]', '{', '"x"']) await fetch(base + '/hook', { method: 'POST', body });
+  for (const body of ['null', '5', '[]', '{', '"x"']) await raw('/hook', body);
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: odd, cwd: odd, model: odd, transcript_path: odd });
   hook({ ...b, hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_use_id: 7, tool_input: { description: odd, subagent_type: odd } });
   hook({ ...b, hook_event_name: 'SubagentStart', agent_id: 123, agent_type: odd });
@@ -119,6 +124,99 @@ test('an event with the wrong types never stops the bridge', async () => {
   assert.strictEqual(s.st, 3); assert.strictEqual(s.team.length, 1, 'a numeric id is still the same subagent');
   assert.strictEqual(srv.exitCode, null);
   hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
+test('without the key nobody reads the bridge or sends it anything', async () => {
+  const ev = JSON.stringify({ session_id: 'spy', hook_event_name: 'UserPromptSubmit' });
+  const get = async (p, headers) => { const ac = new AbortController(), r = await fetch(base + p, { headers, signal: ac.signal }); ac.abort(); return r.status; };
+  for (const p of ['/state', '/events', '/events?comments=1', '/replay']) for (const h of [{}, { 'x-deus-key': 'x' }, { 'x-deus-key': '0'.repeat(64) }]) assert.strictEqual(await get(p, h), 401, p);
+  assert.strictEqual(await get('/state?key=' + K.keyFor('page')), 401, 'never in the address');
+  const post = async (p, body, headers) => (await fetch(base + p, { method: 'POST', body, headers })).status;
+  const sealed = K.seal('/hook', PORT, {}, ev), touched = Buffer.from(sealed);
+  touched[touched.length - 1] ^= 1;
+  for (const body of ['', '{}', ev, touched, K.seal('/status', PORT, {}, ev), K.seal('/hook', PORT + 1, {}, ev)]) assert.strictEqual(await post('/hook', body), 401);
+  assert.strictEqual(await post('/hook', ev, { 'x-deus-key': K.keyFor('page') }), 401, "the page's key can look, not send");
+  assert.strictEqual(await post('/pin', '{}'), 401);
+  const real = Date.now;
+  Date.now = () => real() - 120000;
+  const old = K.seal('/hook', PORT, {}, ev);
+  Date.now = real;
+  assert.strictEqual(await post('/hook', old), 401, 'kept and sent again later');
+  const first = K.seal('/hook', PORT, {}, '{}');
+  assert.deepStrictEqual([await post('/hook', first), await post('/hook', first)], [204, 401], 'the same event twice');
+  assert.ok(!((await state()).open || []).some((x) => x.id === 'spy'), 'none of them got in');
+});
+
+test('each key can do what it is for, and nothing else', async () => {
+  const seal = (route) => K.seal(route, PORT, {}, '{}');
+  const can = async (key, method, p, body) => { const ac = new AbortController(), r = await fetch(base + p, { method, body, headers: key ? { 'x-deus-key': key } : {}, signal: ac.signal }); ac.abort(); return r.status; };
+  const table = { // no key, read, page
+    'GET /state': [401, 200, 200], 'GET /events': [401, 200, 200], 'GET /replay': [401, 404, 404],
+    'GET /events?comments=1': [401, 403, 200], 'GET /replay?comments=1': [401, 403, 404],
+    'POST /pin': [401, 403, 204], 'POST /key': [401, 401, 401], 'POST /hook': [401, 401, 401], 'POST /status': [401, 401, 401],
+    'POST /state': [404, 404, 404], 'DELETE /hook': [404, 404, 404],
+  };
+  for (const [what, want] of Object.entries(table)) {
+    const [m, p] = what.split(' '), got = [];
+    for (const k of [null, K.keyFor('read'), K.keyFor('page')]) got.push(await can(k, m, p, m === 'POST' ? '{}' : undefined));
+    assert.deepStrictEqual(got.map((x) => (p.startsWith('/replay') && x === 200 ? 404 : x)), want, what);
+  }
+  assert.deepStrictEqual([await can(null, 'POST', '/hook', seal('/hook')), await can(null, 'POST', '/status', seal('/status'))], [204, 204], 'only the hook, with your key, sends');
+  assert.strictEqual(new Set([K.keyFor('read'), K.keyFor('page'), fs.readFileSync(K.FILE, 'utf8').trim()]).size, 3);
+});
+
+test('the link of /deus gives the key to one browser, once', async () => {
+  const swap = async (t) => { const r = await fetch(base + '/key', { method: 'POST', body: t }); return [r.status, await r.text()]; };
+  const t = K.ticket(PORT), all = await Promise.all(Array.from({ length: 10 }, () => swap(t)));
+  assert.deepStrictEqual(all.filter((x) => x[0] === 200), [[200, K.keyFor('page')]], 'ten at once: only one gets it');
+  assert.strictEqual((await swap(t))[0], 401, 'used');
+  const real = Date.now;
+  Date.now = () => real() - 11 * 60000;
+  const old = K.ticket(PORT);
+  Date.now = () => real() - 5 * 60000;
+  const before = K.ticket(PORT); // not expired, but from before this bridge started: it could have been used in the last one
+  Date.now = real;
+  for (const x of [old, before, K.ticket(PORT + 1), '', 'x', K.ticket(PORT).replace(/.$/, (c) => (c === '0' ? '1' : '0')), K.keyFor('page')]) assert.strictEqual((await swap(x))[0], 401);
+});
+
+test('the key: private to you, the same for all, and never replaced', async () => {
+  if (process.platform !== 'win32') assert.strictEqual(fs.statSync(K.FILE).mode & 0o777, 0o600);
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'deus-home-')), e = { ...env, HOME: home, USERPROFILE: home };
+  const one = () => new Promise((ok) => { const c = spawn(process.execPath, ['-e', 'const K = require("./bridge/key"); K.load(); console.log(K.keyFor("page"))'], { cwd: ROOT, env: e }); let o = ''; c.stdout.on('data', (d) => { o += d; }); c.on('close', () => ok(o)); });
+  const all = await Promise.all(Array.from({ length: 8 }, one));
+  assert.match(all[0], /^[0-9a-f]{64}\n$/);
+  assert.strictEqual(new Set(all).size, 1, 'eight at once agree on it');
+  assert.deepStrictEqual(fs.readdirSync(path.dirname(path.join(home, path.relative(CFG, K.FILE)))), ['bridge.key'], 'nothing left behind');
+});
+
+test('another program on the port gets nothing it can read, and is not stopped', async () => {
+  const port = String(+PORT + 2000), got = [];
+  const fake = http.createServer((q, r) => { const b = []; q.on('data', (c) => b.push(c)); q.on('end', () => { got.push(q.url + JSON.stringify(q.headers) + Buffer.concat(b)); r.writeHead(200, { 'x-deus-pid': String(process.pid), 'x-deus-version': '1.0.1' }); r.end('ok'); }); });
+  await new Promise((ok) => fake.listen(+port, '127.0.0.1', ok));
+  const run = (file, input) => new Promise((ok) => { const c = spawn(process.execPath, [path.join(ROOT, file)], { env: { ...env, DEUS_PORT: port, DEUS_NO_AUTOSTART: '', DEUS_NO_BROWSER: '1' } }); let o = ''; c.stdout.on('data', (d) => { o += d; }); c.on('close', () => ok(o)); c.stdin.end(input); });
+  await run('hooks/send.js', JSON.stringify({ session_id: 'mine', hook_event_name: 'SessionStart', prompt: 'my secret', cwd: '/x/secret-project' }));
+  await run('scripts/statusline.js', JSON.stringify({ session_id: 'mine', context_window: { used_percentage: 5 } }));
+  const out = await run('scripts/open.js'); // and this test, whose pid it gave, is still here
+  assert.match(out, /taken by another program/); assert.doesNotMatch(out, /#open=/);
+  assert.ok(got.some((x) => x.startsWith('/hook')) && got.some((x) => x.startsWith('/status')));
+  assert.doesNotMatch(got.join(), /secret|mine|SessionStart|used_percentage/);
+  assert.ok(!got.join().includes(K.keyFor('page')));
+  fake.close();
+});
+
+test('a bridge from before the key is still replaced after an update', async () => {
+  const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'deus-old-')), 'bridge'), port = String(+PORT + 4000), url = 'http://127.0.0.1:' + port + '/health';
+  fs.mkdirSync(dir);
+  fs.writeFileSync(path.join(dir, 'server.js'), "require('http').createServer((q, r) => { r.writeHead(200, { 'x-deus-pid': String(process.pid), 'x-deus-version': '1.20.0' }); r.end('ok'); }).listen(" + port + ", '127.0.0.1', () => console.log('up'))");
+  const old = spawn(process.execPath, [path.join(dir, 'server.js')]), gone = new Promise((ok) => old.on('exit', ok));
+  await new Promise((ok) => old.stdout.once('data', ok));
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts/open.js')], { env: { ...env, DEUS_PORT: port, DEUS_NO_BROWSER: '1' }, encoding: 'utf8' });
+  if (!/#open=/.test(r.stdout)) old.kill();
+  assert.match(r.stdout, /#open=/);
+  await gone;
+  const h = (await fetch(url)).headers;
+  assert.notStrictEqual(+h.get('x-deus-pid'), old.pid); assert.notStrictEqual(h.get('x-deus-version'), '1.20.0');
+  process.kill(+h.get('x-deus-pid'));
 });
 
 test('hook exits cleanly when the bridge is down', () => {
@@ -255,6 +353,12 @@ test('status line: the exact percentage wins, and the previous line is kept and 
   assert.strictEqual((await state()).ctx, 0.375);
   const r = spawnSync(now.statusLine.command, { shell: true, env: e, encoding: 'utf8', input: JSON.stringify({ session_id: 'n1', context_window: { used_percentage: 30, total_input_tokens: 150000, context_window_size: 1000000 } }) });
   assert.strictEqual(r.stdout.trim(), 'mine');
+  const copy = path.join(cfg, 'deus-ex-machina', 'statusline.js'), relay = require('../scripts/relay');
+  fs.writeFileSync(copy, '// from an older version');
+  relay.refresh(path.dirname(copy));
+  assert.strictEqual(fs.readFileSync(copy, 'utf8'), fs.readFileSync(path.join(ROOT, 'scripts/statusline.js'), 'utf8'), 'an update reaches the copy');
+  relay.refresh(path.join(cfg, 'never-connected'));
+  assert.ok(!fs.existsSync(path.join(cfg, 'never-connected')), 'and writes nothing for who never asked for it');
   const s = await state();
   assert.deepStrictEqual([s.ctx, s.ctxExact, s.ctxTokens, s.ctxWindow], [0.3, true, 150000, undefined]);
   run('off');
@@ -286,7 +390,7 @@ test('/context calibrates the window until the model or /autocompact changes', a
 
 test('permission: instant alert that clears as soon as you answer', async () => {
   const b = { session_id: 'p1' }, inp = { tool_name: 'Bash', tool_input: { command: 'npm test' } };
-  const status = () => fetch(base + '/status', { method: 'POST', body: JSON.stringify({ session_id: 'p1', context_window: { used_percentage: 5, total_input_tokens: 9 } }) });
+  const status = () => raw('/status', { session_id: 'p1', context_window: { used_percentage: 5, total_input_tokens: 9 } });
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
   hook({ ...b, hook_event_name: 'PreToolUse', tool_use_id: '1', ...inp });
   assert.deepStrictEqual((await state()).act, { v: 'test', o: '' });
@@ -523,7 +627,7 @@ test('keeps the steps of the last turn for the replay, and only those', async ()
   const text = (id, x) => fs.appendFileSync(tr, JSON.stringify({ type: 'assistant', uuid: id, message: { id, content: [{ type: 'text', text: x }] } }) + '\n');
   text('m0', 'From before');
   const page = new AbortController(); // a page with Comments on
-  await fetch(base + '/events?comments=1', { signal: page.signal });
+  await ask('/events?comments=1', { signal: page.signal });
   const b = { session_id: 'rp1', cwd: '/x/rp', transcript_path: tr };
   const turn = (id, cmd) => {
     hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'secret prompt' });
@@ -534,7 +638,7 @@ test('keeps the steps of the last turn for the replay, and only those', async ()
   turn('m1', 'ls'); hook({ ...b, hook_event_name: 'Stop' });
   const s = await state();
   assert.ok(s.tape);
-  const get = async () => (await fetch(base + '/replay?comments=1')).json();
+  const get = async () => (await ask('/replay?comments=1')).json();
   let t = await get();
   assert.strictEqual(t.id, s.tape);
   const f = t.frames;
@@ -554,14 +658,14 @@ test('comments are read only when a page asks, and dropped when it stops', async
   const f = tmp('words.jsonl'), b = { session_id: 'w1', transcript_path: f };
   fs.writeFileSync(f, JSON.stringify({ type: 'assistant', uuid: 'a', message: { model: 'claude-opus-5-6', usage: { input_tokens: 1000 }, content: [{ type: 'text', text: 'Hush hush.' }] } }) + '\n');
   const listen = async (q) => { // everything a page gets in its first moments
-    const ac = new AbortController(), res = await fetch(base + '/events' + q, { signal: ac.signal }), rd = res.body.getReader();
+    const ac = new AbortController(), res = await ask('/events' + q, { signal: ac.signal }), rd = res.body.getReader();
     let out = '';
     const stop = setTimeout(() => ac.abort(), 700);
     try { for (;;) { const { value, done } = await rd.read(); if (done) break; out += Buffer.from(value).toString(); } } catch (e) { /* aborted */ }
     clearTimeout(stop);
     return out;
   };
-  const replay = async (q) => (await fetch(base + '/replay' + q)).text();
+  const replay = async (q) => (await ask('/replay' + q)).text();
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
   hook({ ...b, hook_event_name: 'PreToolUse', tool_name: 'Read', tool_input: { file_path: 'a' } });
   assert.doesNotMatch(await listen(''), /Hush|event: feed/);
@@ -581,7 +685,7 @@ test('comments are read only when a page asks, and dropped when it stops', async
 test("each subagent's result, its words only with comments on, and /clear", async () => {
   const b = { session_id: 'team', transcript_path: tmp('team.jsonl'), cwd: '/x/app' }, http = require('http');
   fs.writeFileSync(b.transcript_path, '');
-  const open = (q) => new Promise((ok) => { const c = { d: [], end: () => r.destroy() }; let buf = ''; const r = http.get(base + '/events' + q, (res) => { res.on('data', (x) => { buf += x; let i; while ((i = buf.indexOf('\n\n')) >= 0) { const m = buf.slice(0, i); buf = buf.slice(i + 2); if (m.startsWith('data: ')) c.d.push(JSON.parse(m.slice(6))); } }); ok(c); }); r.on('error', () => {}); });
+  const open = (q) => new Promise((ok) => { const c = { d: [], end: () => r.destroy() }; let buf = ''; const r = http.get(base + '/events' + q, { headers: { 'x-deus-key': K.keyFor('page') } }, (res) => { res.on('data', (x) => { buf += x; let i; while ((i = buf.indexOf('\n\n')) >= 0) { const m = buf.slice(0, i); buf = buf.slice(i + 2); if (m.startsWith('data: ')) c.d.push(JSON.parse(m.slice(6))); } }); ok(c); }); r.on('error', () => {}); });
   const run = (say, id) => {
     hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
     hook({ ...b, hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_use_id: 't1', tool_input: { description: 'Review the tests' } });
@@ -604,8 +708,8 @@ test("each subagent's result, its words only with comments on, and /clear", asyn
   assert.strictEqual(yes.d.at(-1).team[0].say, 'All good');
   assert.ok(!JSON.stringify(no.d).includes('"say"'), 'pages without comments never get it');
   assert.strictEqual((await state()).team[0].say, undefined);
-  assert.ok(!(await (await fetch(base + '/replay')).text()).includes('"say":"All good"'));
-  assert.ok((await (await fetch(base + '/replay?comments=1')).text()).includes('"say":"All good"'));
+  assert.ok(!(await (await ask('/replay')).text()).includes('"say":"All good"'));
+  assert.ok((await (await ask('/replay?comments=1')).text()).includes('"say":"All good"'));
   hook({ ...b, hook_event_name: 'SessionEnd', reason: 'clear' });
   hook({ ...b, session_id: 'team2', hook_event_name: 'SessionStart', source: 'clear' });
   await state();
@@ -617,7 +721,7 @@ test("each subagent's result, its words only with comments on, and /clear", asyn
   hook({ ...b, session_id: 'team2', hook_event_name: 'SessionEnd' });
 });
 
-const post = (url, body) => fetch(base + url, { method: 'POST', body: JSON.stringify(body) });
+const post = (url, body) => ask(url, { method: 'POST', body: JSON.stringify(body) });
 test('several sessions: the scene follows the latest, or stays on the chosen one', async () => {
   const a = { session_id: 'pin-a', cwd: '/x/one' }, b = { session_id: 'pin-b', cwd: '/x/two' };
   hook({ ...a, hook_event_name: 'UserPromptSubmit', prompt: 'hi' });

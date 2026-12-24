@@ -2,7 +2,7 @@
 
 Ideas, bug reports and themes are welcome, in English or Spanish.
 
-- **A bug**: [open an issue](https://github.com/MementoMori2323/deus-ex-machina/issues) with your system, `claude --version`, `node --version` and what you expected to see. Issues are public: `http://127.0.0.1:7777/state` helps, but it names your project, files and commands, so take out what you don't want to share.
+- **A bug**: [open an issue](https://github.com/MementoMori2323/deus-ex-machina/issues) with your system, `claude --version`, `node --version` and what you expected to see. Issues are public: `http://127.0.0.1:7777/#state` helps, but it names your project, files and commands, so take out what you don't want to share.
 - **A security problem**: report it privately, as [SECURITY.md](SECURITY.md) explains.
 - **A theme**: [docs/THEMES.md](docs/THEMES.md) has a template and what to look after.
 - **Code**: for anything big, open an issue first so we can agree on it.

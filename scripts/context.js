@@ -5,6 +5,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { install } = require('./relay');
 
 const CFG = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
 const FILE = path.join(CFG, 'settings.json');
@@ -36,8 +37,7 @@ if (off) {
   save();
   console.log('Disconnected. Your previous status line is back.');
 } else {
-  fs.mkdirSync(DIR, { recursive: true });
-  fs.copyFileSync(path.join(__dirname, 'statusline.js'), RELAY);
+  install(DIR);
   if (!ours) {
     fs.writeFileSync(PREV, JSON.stringify(cur || null));
     settings.statusLine = Object.assign({}, cur, { type: 'command', command: 'node "' + RELAY.replace(/\\/g, '/') + '"' });

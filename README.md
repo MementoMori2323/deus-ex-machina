@@ -79,7 +79,7 @@ This is an independent project. It is not made or endorsed by Anthropic. Claude,
 3. Trabaja con Claude Code. La insignia pasa a **En vivo**.
 4. Para actualizar tras cambios en `main`: `/plugin marketplace update deus-ex-machina`.
 
-**Ultracode:** con `/effort ultracode on` todos los estados se encienden en fuego. Para comprobar que se detecta, abre http://127.0.0.1:7777/state y busca `"ultra":true`. Se enciende y se apaga solo, según lo que tenga activo Claude. Guía completa: [docs/GUIA.md](docs/GUIA.md).
+**Ultracode:** con `/effort ultracode on` todos los estados se encienden en fuego. Para comprobar que se detecta, abre http://127.0.0.1:7777/#state y busca `"ultra": true`. Se enciende y se apaga solo, según lo que tenga activo Claude. Guía completa: [docs/GUIA.md](docs/GUIA.md).
 
 **Privacidad:** todo se queda en tu equipo. La primera vez, la página te pregunta si quieres ver los comentarios de Claude; hasta que digas que sí, no se leen. Detalles en [PRIVACY.md](PRIVACY.md).
 

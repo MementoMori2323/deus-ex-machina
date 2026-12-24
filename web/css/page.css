@@ -1230,6 +1230,20 @@ body.amb.summed .stage .bub {
 button.mid {
   text-align: center;
 }
+#raw {
+  position: fixed;
+  inset: 0;
+  z-index: 99;
+  margin: 0;
+  padding: 20px;
+  overflow: auto;
+  background: #0b0e14;
+  color: #dfe5ee;
+  font: 13px/1.5 monospace;
+}
+#raw[hidden] {
+  display: none;
+}
 #get a {
   color: var(--acc);
   font: 14px/1.6 var(--f-body);

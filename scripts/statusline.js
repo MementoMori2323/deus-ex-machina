@@ -8,6 +8,8 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
+let K = null;
+try { K = require('./key.js'); } catch (e) { try { K = require('../bridge/key.js'); } catch (e2) { /* only the ring goes without */ } }
 
 let raw = '';
 process.stdin.setEncoding('utf8');
@@ -16,9 +18,10 @@ process.stdin.on('end', () => {
   let d = {};
   try { d = JSON.parse(raw) || {}; } catch (e) { /* print the previous line anyway */ }
   // only what the ring needs leaves this process
-  const body = JSON.stringify({ session_id: d.session_id, context_window: d.context_window });
-  const req = http.request({ host: '127.0.0.1', port: +(process.env.DEUS_PORT || 7777), path: '/status', method: 'POST',
-    headers: { 'content-type': 'application/json', 'content-length': Buffer.byteLength(body) }, timeout: 500 }, (r) => r.resume());
+  if (!K || !K.load()) return print(d);
+  const port = +(process.env.DEUS_PORT || 7777), body = K.seal('/status', port, {}, JSON.stringify({ session_id: d.session_id, context_window: d.context_window }));
+  const req = http.request({ host: '127.0.0.1', port, path: '/status', method: 'POST',
+    headers: { 'content-type': 'application/octet-stream', 'content-length': body.length }, timeout: 500 }, (r) => r.resume());
   req.on('timeout', () => req.destroy());
   req.on('error', () => {});
   req.on('close', () => print(d));

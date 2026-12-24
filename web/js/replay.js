@@ -114,7 +114,7 @@ function replay(save) {
     tab();
   }
   if (live)
-    fetch('replay' + (cmOn ? '?comments=1' : ''))
+    askBridge('replay' + (cmOn ? '?comments=1' : ''))
       .then(function (r) {
         return r.json();
       })

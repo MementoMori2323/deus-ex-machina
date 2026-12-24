@@ -23,13 +23,14 @@ To find those figures the bridge has to go through the end of the transcript, wh
 ## Where it stays
 
 - Everything is kept **in memory** by the bridge and disappears when it stops. No activity is written to disk.
-- The page saves your preferences (theme, language, buttons) in your browser.
-- The bridge listens on `127.0.0.1`, so other computers can't reach it. Other programs on your own computer can.
+- One small file is: `~/.claude/deus-ex-machina/bridge.key`, a random key that keeps other users and programs that don't have it out of the bridge. It says nothing about you or your work and is never sent anywhere.
+- The page saves your preferences (theme, language, buttons) and its own key, which can't send or open events, in your browser.
+- The bridge listens on `127.0.0.1`, so other computers can't reach it, and only answers to who has your key. [SECURITY.md](SECURITY.md) says what that covers and what it doesn't.
 - A video you save goes wherever you save it. It shows the project name, file names, commands and, if Comments is on, what Claude wrote. Look at it before you share it.
 
 ## What it changes
 
-Nothing, unless you run `/deus-context`. That command edits `statusLine` in Claude Code's `settings.json` and saves two small files in the `deus-ex-machina` folder next to it: the script and your previous status line. `/deus-context off` puts your status line back.
+Nothing, unless you run `/deus-context`. That command edits `statusLine` in Claude Code's `settings.json` and saves three small files in the `deus-ex-machina` folder next to it: the script, the part of it that uses the key, and your previous status line. After an update of the plugin the bridge renews the first two. `/deus-context off` puts your status line back.
 
 ## Questions
 
@@ -43,6 +44,7 @@ Deus Ex Machina funciona por completo en tu equipo. No tiene servidores, cuentas
 
 - **Qué lee:** los eventos de Claude Code (tu mensaje, las herramientas y sus resultados) y, de los archivos locales de la sesión, las cifras que necesita: tokens, modelo, ventana de contexto y si Ultracode está activo.
 - **Qué conserva:** etiquetas cortas como `Edit · auth.ts`, duraciones, fallos, resultado de los tests y líneas cambiadas. Solo en memoria: se borra al cerrar el puente.
+- **Tu clave:** lo único que guarda en disco es `~/.claude/deus-ex-machina/bridge.key`, una clave al azar para que el puente solo hable contigo. No dice nada de ti y no se envía a ningún sitio.
 - **Comentarios de Claude:** tú decides. La página te pregunta la primera vez y recuerda tu respuesta. Hasta que digas que sí, el puente no extrae ese texto, y al apagarlos borra lo que había leído, también de la repetición. Incluye la primera línea de lo que informó cada subagente.
 - **Tus mensajes y el razonamiento privado de Claude** no se muestran nunca.
 - **Qué cambia:** nada, salvo que uses `/deus-context`, que envuelve tu línea de estado. `/deus-context off` la deja como estaba.

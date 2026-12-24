@@ -7,8 +7,11 @@
 const http = require('http');
 const net = require('net');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const C = require('./context');
+const K = require('./key');
+const relay = require('../scripts/relay');
 const VERSION = require('../package.json').version;
 
 const PORT = +(process.env.DEUS_PORT || 7777);
@@ -601,38 +604,57 @@ function okOrigin(req) {
   return !o || o.toLowerCase() === 'http://' + req.headers.host.toLowerCase(); // hooks send neither
 }
 
-// The hook runs with the session's environment; the bridge may outlive it or serve several sessions.
-function hookEnv(req) {
-  try { return JSON.parse(decodeURIComponent(req.headers['x-deus-env'])) || {}; } catch (e) { return { window: process.env.DEUS_CONTEXT_WINDOW }; }
-}
-
-const POSTS = {
-  '/hook': (p, req) => handle(p, hookEnv(req), +req.headers['x-deus-at']),
+// What the hook and the status line send, sealed with your key (see key.js). The hook adds its session's
+// environment: the bridge may outlive it or serve several sessions.
+const SEALED = {
+  '/hook': (p, head) => handle(p, head.env, head.at),
   '/status': (p) => handleStatus(p),
-  '/pin': (p) => { if (pin(p.id)) broadcast(); },
 };
+// The key may have been deleted and made again since the bridge started
+function unseal(route, buf) { return K.unseal(route, PORT, buf) || (K.load() && K.unseal(route, PORT, buf)); }
+// What the page and your integrations ask for. The key goes in a header, never in the address, which ends up in logs.
+// 0: go ahead. 401: no key, or not a good one. 403: a good key that may not do this.
+function refuse(req, what) { const k = req.headers['x-deus-key']; return K.may(k, what) ? 0 : K.known(k) ? 403 : 401; }
+function deny(res, code) { res.writeHead(code); res.end(); }
+
+function posted(url, buf, req, res) {
+  if (SEALED[url]) {
+    const m = unseal(url, buf);
+    if (!m) return deny(res, 401);
+    res.writeHead(204); res.end(); // a hook must not wait
+    try { SEALED[url](JSON.parse(m.body), m.head); } catch (e) { log('bad payload', e.message); }
+  } else if (url === '/key') {
+    if (!K.takeTicket(buf.toString(), PORT)) return deny(res, 401);
+    res.writeHead(200, { 'content-type': 'text/plain', 'cache-control': 'no-store' });
+    res.end(K.keyFor('page'));
+  } else { // /pin: the page reads the result next
+    const no = refuse(req, 'pin');
+    if (no) return deny(res, no);
+    try { if (pin(JSON.parse(buf).id)) broadcast(); } catch (e) { log('bad payload', e.message); }
+    res.writeHead(204); res.end();
+  }
+}
+const POSTS = [...Object.keys(SEALED), '/key', '/pin'], PRIVATE = ['/events', '/state', '/replay'];
 const server = http.createServer((req, res) => {
   try { serve(req, res); } catch (e) { log('error', e.message); if (!res.headersSent) res.writeHead(500); res.end(); }
 });
 function serve(req, res) {
-  if (!okHost(req)) { res.writeHead(403); return res.end(); }
+  if (!okHost(req)) return deny(res, 403);
   const url = req.url.split('?')[0], words = /[?&]comments=1\b/.test(req.url);
-  if (req.method === 'POST' && POSTS[url]) {
-    if (!okOrigin(req)) { res.writeHead(403); return res.end(); }
-    let body = '';
-    req.setEncoding('utf8');
-    req.on('data', (c) => { body += c; if (body.length > 8e6) req.destroy(); });
-    req.on('end', () => {
-      const own = url === '/pin'; // the page reads the result next; a hook must not wait
-      if (!own) { res.writeHead(204); res.end(); }
-      try { POSTS[url](JSON.parse(body), req); } catch (e) { log('bad payload', e.message); }
-      if (own) { res.writeHead(204); res.end(); }
-    });
+  if (req.method === 'POST' && POSTS.includes(url)) {
+    if (!okOrigin(req)) return deny(res, 403);
+    const max = SEALED[url] ? 13e6 : 1e4, parts = []; // the hook sends 4M characters at most
+    let size = 0;
+    req.on('data', (c) => { parts.push(c); size += c.length; if (size > max) req.destroy(); });
+    req.on('end', safe(() => posted(url, Buffer.concat(parts), req, res)));
     return;
   }
+  if (req.method === 'GET' && PRIVATE.includes(url)) {
+    const no = !okOrigin(req) ? 403 : refuse(req, words ? 'comments' : 'state');
+    if (no) return deny(res, no);
+  }
   if (req.method === 'GET' && url === '/events') {
-    if (!okOrigin(req)) { res.writeHead(403); return res.end(); } // opening it can turn Comments on
-    res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
+    res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
     res.write('retry: 3000\n\n');
     res.words = words;
     clients.add(res);
@@ -643,7 +665,7 @@ function serve(req, res) {
     return;
   }
   if (req.method === 'GET' && url === '/state') {
-    res.writeHead(200, { 'content-type': 'application/json' });
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
     return res.end(JSON.stringify(bare(snapshot())));
   }
   if (req.method === 'GET' && url === '/replay') {
@@ -658,7 +680,12 @@ function serve(req, res) {
     res.end(html.replace('<body>', '<body><script>window.DEUS_BRIDGE="' + VERSION + '"</script>'));
     return;
   }
-  if (req.method === 'GET' && url === '/health') { res.writeHead(200, { 'x-deus-pid': String(process.pid), 'x-deus-version': VERSION }); return res.end('ok'); }
+  if (req.method === 'GET' && url === '/health') {
+    const nonce = req.headers['x-deus-nonce'], h = { 'x-deus-pid': String(process.pid), 'x-deus-version': VERSION };
+    if (/^[0-9a-f]{32}$/.test(nonce)) h['x-deus-proof'] = K.proof(nonce, PORT, process.pid, VERSION);
+    res.writeHead(200, h);
+    return res.end('ok');
+  }
   res.writeHead(404); res.end();
 }
 
@@ -666,6 +693,8 @@ server.on('error', (e) => {
   if (e.code === 'EADDRINUSE') { log('already running on port ' + PORT); process.exit(0); }
   throw e;
 });
-server.listen(PORT, HOST, () => log('Deus Ex Machina → http://' + HOST + ':' + PORT));
+if (!K.load()) { console.error('Deus Ex Machina: the key could not be saved in ' + K.FILE); process.exit(1); }
+safe(() => relay.refresh(path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'deus-ex-machina')))();
+server.listen(PORT, HOST, () => log('Deus Ex Machina → http://' + HOST + ':' + PORT + '/#open=' + K.ticket(PORT)));
 
 module.exports = { testOutcome, handle, snapshot, toolLabel, server };
