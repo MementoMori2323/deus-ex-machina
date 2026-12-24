@@ -847,6 +847,18 @@ test('an update reaches the status line of every config folder, not only that of
   hook({ session_id: 'two', hook_event_name: 'SessionEnd' });
 });
 
+test('a call that fails as the turn ends is still marked', async () => {
+  const b = { session_id: 'cut' }, read = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: 'a' } };
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  hook({ ...b, hook_event_name: 'PreToolUse', ...read });
+  const at = Date.now();
+  hook({ ...b, hook_event_name: 'Stop' });
+  await raw('/hook', { ...b, hook_event_name: 'PostToolUseFailure', error: 'gone', ...read }, { at });
+  const s = await state();
+  assert.deepStrictEqual([s.st, s.calls[0][0], s.sum.fails], [3, 'r!', ['Read · a']]);
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
 test('a call that reports after the turn ended does not hold the scene', async () => {
   const b = { session_id: 'late' }, read = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: '/a/x.ts' } };
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });

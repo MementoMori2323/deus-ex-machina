@@ -178,8 +178,8 @@ function callStart(s, p) {
 }
 function callEnd(s, p, st) {
   s.callAt = Date.now();
-  const c = s.calls.find((x) => x.id === p.tool_use_id && x.st === '~');
-  if (c) { c.st = st; c.ms = Date.now() - c.t0; }
+  const c = s.calls.find((x) => x.id === p.tool_use_id && (x.st === '~' || x.cut));
+  if (c) { if (!c.cut) c.ms = Date.now() - c.t0; c.st = st; c.cut = false; }
 }
 // ---------- what the turn did ----------
 // Files changed with the edit tools, the last test run and what failed for good.
@@ -302,7 +302,9 @@ function adopt(s, p, ev, at) {
   s.adopted = true;
   if (done) { callStart(s, p); s.calls[0].t0 -= took; setSt(s, ST.TOOL); } // it was running when the bridge started, and has just ended
 }
-function turnEnd(s, by) { s.endBy = by; if (s.turnAt && !s.turnEnd) s.turnEnd = Date.now(); s.calls.forEach((c) => { if (c.st === '~') { c.st = ''; c.ms = Date.now() - c.t0; } }); }
+// Over, though its hook hasn't said how it went. It still can: see callEnd.
+function cut(c, at) { if (c.st === '~') { c.st = ''; c.ms = at - c.t0; c.cut = true; } }
+function turnEnd(s, by) { s.endBy = by; if (s.turnAt && !s.turnEnd) s.turnEnd = Date.now(); s.calls.forEach((c) => cut(c, Date.now())); }
 
 // ---------- sessions that end without saying so ----------
 // A closed terminal sends no SessionEnd, but its process is gone. Signal 0 only asks whether a process is there.
