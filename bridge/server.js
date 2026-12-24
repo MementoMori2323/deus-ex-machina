@@ -239,10 +239,11 @@ function resume(s) {
   s.waiting = false;
 }
 function finishTurn(s) {
+  const seen = !s.turnEnd; // or it is the end of a turn whose prompt is late, which will leave the star: see missed
   s.waiting = false; s.reports.clear();
   setSt(s, ST.DONE);
   turnEnd(s, 'done');
-  star(s);
+  if (seen) star(s);
   endSubs(s);
   later(s, 12000, () => { if (s.st === ST.DONE) { s.st = ST.IDLE; broadcast(); } });
 }
@@ -296,9 +297,17 @@ function tapeNow() {
 }
 // at: when the prompt was sent. Its hook runs in the background, so the first calls can get here before it: they stay.
 function turnStart(s, at) {
+  s.owed = s.adopted; s.lastBy = s.endBy;
   s.waiting = false; s.adopted = false; s.turn++; s.sum = newSum(); s.endBy = null; s.calls = s.calls.filter((c) => late(at, c.t0));
   for (const id of s.reports) if (!s.calls.some((c) => c.id === id)) s.reports.delete(id);
   s.callsTotal = s.calls.length; s.subTally = {}; s.team = s.subs.filter((x) => x.st !== ST.DONE); s.turnAt = s.askedAt = at; s.turnEnd = null;
+}
+// The prompt of the turn before this one, which was over so soon that it had looked like part of an earlier one
+function missed(s) {
+  if (!s.turnEnd && s.lastBy === 'done') s.past.push([++s.starN, 'o', 0]);
+  if (s.tape && s.tape.turn === s.turn) s.tape.turn++;
+  if (s.starTurn === s.turn) s.starTurn++;
+  s.turn++;
 }
 // A call from a session with no turn: the bridge started, or forgot the session, while Claude was at work. The turn is
 // followed from here. What it did before is not looked up: that would mean keeping activity on disk or reading the chat.
@@ -351,7 +360,7 @@ setInterval(safe(() => { if (sweep()) broadcast(); }), 2000).unref();
 function sess(p) {
   const id = String(p.session_id || 'default');
   let s = sessions.get(id);
-  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, past: [], starN: 0, starTurn: 0, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], team: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, act: null, alert: null, feed: null, subTally: {}, sum: newSum(), endBy: null, waiting: false, reports: new Set(), asks: [], askedAt: 0, endAt: 0, callAt: 0, tells: false, pid: 0, goneAt: 0, timer: null }; sessions.set(id, s); }
+  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, past: [], starN: 0, starTurn: 0, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], team: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, act: null, alert: null, feed: null, subTally: {}, sum: newSum(), endBy: null, waiting: false, reports: new Set(), asks: [], owed: false, lastBy: null, askedAt: 0, endAt: 0, callAt: 0, tells: false, pid: 0, goneAt: 0, timer: null }; sessions.set(id, s); }
   if (p.cwd) s.proj = base(p.cwd);
   return s;
 }
@@ -563,11 +572,16 @@ function handle(raw, env, sent) {
         setSt(s, ST.THINK);
         break;
       }
-      if (late(at, s.askedAt)) { if (s.adopted) { s.turnAt = s.askedAt = at; s.adopted = false; } break; } // of the turn it is following, or of one before
+      if (late(at, s.askedAt)) {
+        if (s.adopted) { s.turnAt = s.askedAt = at; s.adopted = false; } // of the turn it is following
+        else if (s.owed) s.owed = false; // of the one before, counted without it
+        else missed(s);
+        break;
+      }
       if (late(at, s.endAt)) { // so late that its turn is already over
-        if (s.waiting) break;
-        const by = s.endBy;
+        const by = s.endBy, waiting = s.waiting;
         turnStart(s, at);
+        if (waiting) { s.waiting = true; break; } // or over but for its subagents
         s.turnEnd = s.endAt; s.endBy = by;
         if (by === 'done') star(s);
         break;

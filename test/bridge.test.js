@@ -1122,6 +1122,52 @@ test('Esc ends the subagents that were asking even if the next prompt gets here 
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });
 
+test('a turn counts even if its prompt gets here after the next one', async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms)), late = async (b, first) => { // a short turn, whose prompt takes longer than the turn, and the next one
+    await wait(20); const at = Date.now(); await wait(20);
+    if (first) hook({ ...b, hook_event_name: 'PreToolUse', tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: 'a' } });
+    hook({ ...b, hook_event_name: 'Stop' });
+    hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'next' });
+    const before = await state();
+    await raw('/hook', { ...b, hook_event_name: 'UserPromptSubmit', prompt: 'short' }, { at });
+    return [before, await state()];
+  };
+  const b = { session_id: 'short' };
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  hook({ ...b, hook_event_name: 'Stop' });
+  let [, s] = await late(b);
+  assert.deepStrictEqual([s.st, s.turn, s.turnOn, s.past.length], [1, 3, true, 2]);
+  hook({ ...b, hook_event_name: 'Stop' });
+  assert.deepStrictEqual((await state()).past.map((x) => x[0]), [1, 2, 3]);
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+  // a short turn after one you stopped: only the short one leaves a star
+  const d = { session_id: 'short3' };
+  hook({ ...d, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  hook({ ...d, hook_event_name: 'Interrupt' });
+  [, s] = await late(d);
+  assert.deepStrictEqual([s.turn, s.past], [3, [[1, 'o', 0]]]);
+  hook({ ...d, hook_event_name: 'SessionEnd' });
+  // one that waits for a background subagent when its prompt gets here
+  const e = { session_id: 'short4' }, launch = { tool_name: 'Agent', tool_use_id: 'ag', tool_input: { description: 'look' } };
+  hook({ ...e, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  hook({ ...e, hook_event_name: 'Interrupt' });
+  await wait(20); const at = Date.now(); await wait(20);
+  hook({ ...e, hook_event_name: 'PreToolUse', ...launch });
+  hook({ ...e, hook_event_name: 'SubagentStart', agent_id: 'w1' });
+  hook({ ...e, hook_event_name: 'PostToolUse', ...launch, tool_response: { status: 'async_launched' } });
+  hook({ ...e, hook_event_name: 'Stop' });
+  await raw('/hook', { ...e, hook_event_name: 'UserPromptSubmit', prompt: 'y' }, { at });
+  s = await state();
+  assert.deepStrictEqual([s.st, s.turn, s.turnOn, s.callsTotal], [2, 2, true, 1]);
+  hook({ ...e, hook_event_name: 'SessionEnd' });
+  // the bridge had already counted it, from its first call
+  const c = { session_id: 'short2' };
+  hook({ ...c, hook_event_name: 'SessionStart' });
+  [, s] = await late(c, true);
+  assert.deepStrictEqual([s.st, s.turn], [1, 2]);
+  hook({ ...c, hook_event_name: 'SessionEnd' });
+});
+
 test('a call that reports after the turn ended does not hold the scene', async () => {
   const b = { session_id: 'late' }, read = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: '/a/x.ts' } };
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
