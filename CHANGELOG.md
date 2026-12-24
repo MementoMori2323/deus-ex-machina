@@ -20,7 +20,7 @@ Each version published from `main` becomes a [release](https://github.com/Mement
 - Pressing `Esc` with a message waiting no longer stops the turn that starts with it.
 - A session you ended no longer comes back because one of its last hooks was slow.
 - `/deus` also writes a link in the chat, to open the view in another browser.
-- **Lighter.** The bridge reads only what is new in the transcript instead of its last megabyte every time, so each event costs it about 18 times less. The hook takes less than in 1.21.0 even though it now seals what it sends. After a minute at rest the scene draws half the frames, which is about 40% less work, and all of them again as soon as anything happens.
+- **Lighter.** The bridge reads only what is new in the transcript instead of its last megabyte every time, so each event costs it about 18 times less. The hook takes less than in 1.21.0 even though it now seals what it sends. After a minute at rest the scene draws half the frames, which is 30 to 40% less work, and all of them again as soon as anything happens.
 - After compacting, the context no longer takes a model you used before for the one in use.
 - Tested on macOS and Linux too, with every change.
 - The first call of a turn no longer disappears when it arrives before the prompt.
