@@ -926,6 +926,27 @@ test('a background subagent whose launch is reported after Claude stops is waite
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });
 
+test('a prompt slower than the launch of a background subagent does not lose it, nor does what the last turn left count in this one', async () => {
+  const b = { session_id: 'mix' }, pause = () => new Promise((r) => setTimeout(r, 20)), call = { tool_name: 'Agent', tool_use_id: 'g', tool_input: { description: 'look around' } }, edit = { tool_name: 'Edit', tool_use_id: 'e', tool_input: { file_path: '/a/old.ts' } };
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  hook({ ...b, hook_event_name: 'PreToolUse', ...edit });
+  const last = Date.now(); await pause();
+  hook({ ...b, hook_event_name: 'Stop' });
+  await pause(); const at = Date.now(); await pause();
+  hook({ ...b, hook_event_name: 'PreToolUse', ...call });
+  hook({ ...b, hook_event_name: 'SubagentStart', agent_id: 'ag' });
+  hook({ ...b, hook_event_name: 'PostToolUse', ...call, tool_response: { status: 'async_launched' } });
+  await raw('/hook', { ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' }, { at });
+  await raw('/hook', { ...b, hook_event_name: 'PostToolUse', ...edit, tool_response: { structuredPatch: [{ lines: ['+a'] }] } }, { at: last });
+  hook({ ...b, hook_event_name: 'Stop' });
+  let s = await state();
+  assert.deepStrictEqual([s.st, s.turn, s.turnOn], [2, 2, true]);
+  hook({ ...b, hook_event_name: 'Interrupt' });
+  s = await state();
+  assert.strictEqual(s.sum, null);
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
 test('a call that reports after the turn ended does not hold the scene', async () => {
   const b = { session_id: 'late' }, read = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: '/a/x.ts' } };
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
