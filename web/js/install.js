@@ -4,6 +4,7 @@ function getDraw() {
   var el = $('get');
   el.hidden = live || (!!window.DEUS_BRIDGE && !locked);
   if (el.hidden) return;
+  el.classList.toggle('first', locked);
   el.textContent = '';
   var h = document.createElement('h2'),
     a = document.createElement('a'),
