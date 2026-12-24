@@ -298,7 +298,7 @@ function tapeNow() {
 function turnStart(s, at) {
   s.waiting = false; s.adopted = false; s.turn++; s.sum = newSum(); s.endBy = null; s.calls = s.calls.filter((c) => late(at, c.t0));
   for (const id of s.reports) if (!s.calls.some((c) => c.id === id)) s.reports.delete(id);
-  s.callsTotal = s.calls.length; s.subTally = {}; s.team = s.subs.filter((x) => x.st !== ST.DONE); s.turnAt = at; s.turnEnd = null;
+  s.callsTotal = s.calls.length; s.subTally = {}; s.team = s.subs.filter((x) => x.st !== ST.DONE); s.turnAt = s.askedAt = at; s.turnEnd = null;
 }
 // A call from a session with no turn: the bridge started, or forgot the session, while Claude was at work. The turn is
 // followed from here. What it did before is not looked up: that would mean keeping activity on disk or reading the chat.
@@ -351,7 +351,7 @@ setInterval(safe(() => { if (sweep()) broadcast(); }), 2000).unref();
 function sess(p) {
   const id = String(p.session_id || 'default');
   let s = sessions.get(id);
-  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, past: [], starN: 0, starTurn: 0, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], team: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, act: null, alert: null, feed: null, subTally: {}, sum: newSum(), endBy: null, waiting: false, reports: new Set(), endAt: 0, callAt: 0, tells: false, pid: 0, goneAt: 0, timer: null }; sessions.set(id, s); }
+  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, past: [], starN: 0, starTurn: 0, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], team: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, act: null, alert: null, feed: null, subTally: {}, sum: newSum(), endBy: null, waiting: false, reports: new Set(), askedAt: 0, endAt: 0, callAt: 0, tells: false, pid: 0, goneAt: 0, timer: null }; sessions.set(id, s); }
   if (p.cwd) s.proj = base(p.cwd);
   return s;
 }
@@ -521,7 +521,7 @@ function handle(raw, env, sent) {
   const fromSub = p.agent_id && /ToolUse/.test(ev);
   if (!s.turn && !p.agent_id && /^(Pre|Post)ToolUse/.test(ev) && !late(at, s.endAt)) adopt(s, p, ev, at);
   if (/^(Stop|StopFailure|Interrupt)$/.test(ev)) {
-    if (late(at, s.turnAt)) return; // the end of a turn that another one has already followed
+    if (late(at, s.askedAt)) return; // the end of a turn that another one has already followed
     s.endAt = at;
   }
 
@@ -539,7 +539,7 @@ function handle(raw, env, sent) {
         if (!asking(s)) setSt(s, ST.THINK);
         break;
       }
-      if (late(at, s.turnAt)) { if (s.adopted) { s.turnAt = at; s.adopted = false; } break; } // of the turn it is following, or of one before
+      if (late(at, s.askedAt)) { if (s.adopted) { s.turnAt = s.askedAt = at; s.adopted = false; } break; } // of the turn it is following, or of one before
       if (late(at, s.endAt)) { // so late that its turn is already over
         if (s.waiting) break;
         const by = s.endBy;
@@ -568,7 +568,7 @@ function handle(raw, env, sent) {
       }
       break;
     case 'PostToolUse':
-      if (!fromSub && late(at, s.turnAt)) break; // of the turn before
+      if (!fromSub && late(at, s.askedAt)) break; // of the turn before
       sumCall(s, p, false);
       settled(s, p);
       if (fromSub) { subCallEnd(s, p, ''); break; }
@@ -582,7 +582,7 @@ function handle(raw, env, sent) {
       rest(s);
       break;
     case 'PostToolUseFailure': // Claude goes on by itself: the page marks the call, and nothing waits for you
-      if (!fromSub && late(at, s.turnAt)) break;
+      if (!fromSub && late(at, s.askedAt)) break;
       sumCall(s, p, true);
       settled(s, p);
       if (fromSub) { subCallEnd(s, p, '!'); break; }

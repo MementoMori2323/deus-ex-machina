@@ -1037,6 +1037,18 @@ test('a question that Esc took away does not come back', async () => {
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });
 
+test('a turn counts after a very short one, though its prompt is slower than its first call', async () => {
+  const b = { session_id: 'brief' }, pause = (ms) => new Promise((r) => setTimeout(r, ms));
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  hook({ ...b, hook_event_name: 'Stop' });
+  await pause(20); const at = Date.now(); await pause(400);
+  hook({ ...b, hook_event_name: 'PreToolUse', tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: 'a' } });
+  await raw('/hook', { ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' }, { at });
+  const s = await state();
+  assert.deepStrictEqual([s.st, s.turn, s.callsTotal], [2, 2, 1]);
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
 test('a call that reports after the turn ended does not hold the scene', async () => {
   const b = { session_id: 'late' }, read = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: '/a/x.ts' } };
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
