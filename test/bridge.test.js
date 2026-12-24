@@ -451,6 +451,21 @@ test('background subagents: one turn until they have all reported', async () => 
   hook({ ...b, hook_event_name: 'SessionEnd' });
 });
 
+test('a call that reports after the turn ended does not hold the scene', async () => {
+  const b = { session_id: 'late' }, read = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: '/a/x.ts' } };
+  hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
+  hook({ ...b, hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_use_id: 't', tool_input: { description: 't' } });
+  hook({ ...b, hook_event_name: 'PostToolUse', tool_name: 'Agent', tool_use_id: 't', tool_input: {}, tool_response: { status: 'async_launched' } });
+  hook({ ...b, hook_event_name: 'SubagentStart', agent_id: 'ag' });
+  hook({ ...b, hook_event_name: 'PreToolUse', ...read });
+  hook({ ...b, hook_event_name: 'SubagentStop', agent_id: 'ag' });
+  hook({ ...b, hook_event_name: 'Stop' }); // done in 3 s, unless the report comes
+  hook({ ...b, hook_event_name: 'PostToolUse', ...read });
+  await new Promise((r) => setTimeout(r, 3200));
+  assert.strictEqual((await state()).st, 3);
+  hook({ ...b, hook_event_name: 'SessionEnd' });
+});
+
 test('keeps the steps of the last turn for the replay, and only those', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'deus-')), tr = path.join(dir, 't.jsonl');
   const text = (id, x) => fs.appendFileSync(tr, JSON.stringify({ type: 'assistant', uuid: id, message: { id, content: [{ type: 'text', text: x }] } }) + '\n');

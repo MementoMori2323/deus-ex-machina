@@ -318,7 +318,8 @@ function settled(s, p) {
   const a = s.alert;
   if (a && a.kind === 'permission' && a.what === toolLabel(p.tool_name, p.tool_input)) setSt(s, ST.TOOL);
 }
-const rest = (s) => later(s, 1500, () => { if (s.st === ST.TOOL) { s.st = ST.THINK; broadcast(); } });
+// PostToolUse runs in the background, so it can land after the turn ended: then it must not touch the timer that ends the scene.
+const rest = (s) => s.st === ST.TOOL && !s.waiting && later(s, 1500, () => { if (s.st === ST.TOOL) { s.st = ST.THINK; broadcast(); } });
 // ---------- subagents ----------
 function newSub(s, id, name, type) {
   if (s.subs.length >= 32) return null;
