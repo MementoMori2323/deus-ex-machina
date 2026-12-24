@@ -80,7 +80,7 @@ function refresh(s) {
   if (sig === s.sig) return false;
   s.sig = sig;
   // those going on or, until one is seen there, only the last two
-  const calls = (s.tells ? s.calls.filter((c) => c.st === '~' && !c.over) : s.calls.slice(-2)).filter((c) => c.id), t = C.readTranscript(s.file, calls.map((c) => c.id));
+  const calls = (s.tells ? s.calls.filter((c) => c.st === '~' && !c.over) : s.calls.slice(-2)).filter((c) => c.id), t = s.read = C.readTranscript(s.file, calls.map((c) => c.id), s.read);
   if (t.known && !s.tells) { s.tells = true; s.sig = null; } // no need to guess in this session (see running), and look again for the rest
   told(s, calls.filter((c) => t.over.includes(c.id)));
   if (wantsWords()) s.feed = C.readFeed(s.file, s.feed, (n, i) => [KIND[n] || 'o', toolLabel(n, i)]);
@@ -360,7 +360,7 @@ setInterval(safe(() => { if (sweep()) broadcast(); }), 2000).unref();
 function sess(p) {
   const id = String(p.session_id || 'default');
   let s = sessions.get(id);
-  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, past: [], starN: 0, starTurn: 0, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, ts: Date.now(), proj: '', subs: [], team: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, act: null, alert: null, feed: null, subTally: {}, sum: newSum(), endBy: null, waiting: false, reports: new Set(), asks: [], owed: false, lastBy: null, askedAt: 0, endAt: 0, callAt: 0, tells: false, pid: 0, goneAt: 0, timer: null }; sessions.set(id, s); }
+  if (!s) { s = { id, st: ST.IDLE, tokens: null, tokensAt: 0, native: null, compacted: false, past: [], starN: 0, starTurn: 0, model: null, size: null, version: null, env: {}, settings: [], file: null, sig: null, read: null, ts: Date.now(), proj: '', subs: [], team: [], calls: [], callsTotal: 0, turn: 0, turnAt: null, turnEnd: null, act: null, alert: null, feed: null, subTally: {}, sum: newSum(), endBy: null, waiting: false, reports: new Set(), asks: [], owed: false, lastBy: null, askedAt: 0, endAt: 0, callAt: 0, tells: false, pid: 0, goneAt: 0, timer: null }; sessions.set(id, s); }
   if (p.cwd) s.proj = base(p.cwd);
   return s;
 }

@@ -1168,6 +1168,28 @@ test('a turn counts even if its prompt gets here after the next one', async () =
   hook({ ...c, hook_event_name: 'SessionEnd' });
 });
 
+test('the transcript is read once: after that, only what is new', () => {
+  const C = require('../bridge/context.js'), J = (o) => JSON.stringify(o) + '\n', reply = (model, n) => J({ type: 'assistant', message: { model, usage: { input_tokens: n } } });
+  const file = tmp('big.jsonl'), compact = J({ type: 'system', subtype: 'compact_boundary' }), context = J({ type: 'user', message: { content: '<local-command-stdout>## Context Usage\n**Tokens:** 20k / 400k (5%)</local-command-stdout>' } });
+  fs.writeFileSync(file, reply('one', 5) + J({ type: 'user', message: { content: 'x'.repeat(9e5) } }) + reply('one', 10));
+  let bytes = 0, r = null; const real = fs.readSync, facts = () => [r.model, r.tokens, r.window];
+  const read = (add) => { fs.appendFileSync(file, add); bytes = 0; r = C.readTranscript(file, [], r); return facts(); };
+  fs.readSync = (...a) => { const n = real(...a); bytes += n; return n; };
+  try {
+    assert.deepStrictEqual(read(''), ['one', 10, null]);
+    assert.ok(bytes > 9e5);
+    const line = reply('two', 20);
+    assert.deepStrictEqual(read(line.slice(0, 30)), [null, null, null], 'half a line says nothing yet');
+    assert.deepStrictEqual(read(line.slice(30)), ['two', 20, null]);
+    assert.ok(bytes < 1000, 'read ' + bytes);
+    assert.deepStrictEqual(read(context), [null, null, 400000]);
+    assert.deepStrictEqual(read(reply('one', 30) + compact), ['one', 0, 0], 'another model: that size is not its own');
+    assert.deepStrictEqual(read(reply('two', 40)), ['two', 40, 400000]);
+    fs.writeFileSync(file, reply('new', 7));
+    assert.deepStrictEqual(read(''), ['new', 7, null], 'another file in its place');
+  } finally { fs.readSync = real; }
+});
+
 test('a call that reports after the turn ended does not hold the scene', async () => {
   const b = { session_id: 'late' }, read = { tool_name: 'Read', tool_use_id: 'r', tool_input: { file_path: '/a/x.ts' } };
   hook({ ...b, hook_event_name: 'UserPromptSubmit', prompt: 'x' });
